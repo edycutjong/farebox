@@ -61,6 +61,6 @@ npm run report              # docs/ROUTING-REPORT.md again, from the evidence
 npm run smoke               # live: two lanes read BSC testnet through the mixnet, about half a minute
 ```
 
-Using it with your own wallet or script: [DEMO.md](DEMO.md). What we learned about Nym and BSC while building: [docs/DX-REPORT.md](docs/DX-REPORT.md).
+Using it with your own wallet or script: [DEMO.md](DEMO.md). With BNB Chain's MCP server, for an AI agent: [docs/MCP.md](docs/MCP.md). What we learned about Nym and BSC while building: [docs/DX-REPORT.md](docs/DX-REPORT.md).
 
 Node 22 (from 22.18), Node 24 (from 24.2) or Node 26 and later; tested on Node 22 only. Testnet software, not audited. Licence: MIT.

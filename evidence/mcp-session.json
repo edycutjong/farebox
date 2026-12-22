@@ -1,0 +1,86 @@
+{
+ "what": "@bnb-chain/mcp 1.6.0, one line patched to take its node address from the environment, pointed at two local farebox endpoints. Live gateway, live mixnet; tickets from books our test buyer bought on a local copy of BSC testnet.",
+ "at": "2026-12-22T23:25:52.244Z",
+ "server": {
+  "name": "BNBChain MCP Server",
+  "version": "1.0.0"
+ },
+ "firstReads": [
+  {
+   "port": 18545,
+   "seconds": 50.4,
+   "block": 150047519
+  },
+  {
+   "port": 18546,
+   "seconds": 55.3,
+   "block": 236690452
+  }
+ ],
+ "steps": [
+  {
+   "tool": "get_latest_block",
+   "arguments": {
+    "network": "opbnb-testnet"
+   },
+   "seconds": 0,
+   "ok": true,
+   "answer": "{\n  \"number\": \"236690452\",\n  \"hash\": \"0xce53b78f88035599f8751e6129ea8aed32a737f99fcb6d9686f919fff568aa8d\",\n  \"timestamp\": \"1797981939\",\n  \"gasUsed\": \"71007\",\n  \"gasLimit\": \"100000000\",\n  \"transactionCount\": 0,\n  \"transactionHashes\": [],\n  \"hasMoreTransactions\": false\n}"
+  },
+  {
+   "tool": "get_chain_info",
+   "arguments": {
+    "network": "opbnb-testnet"
+   },
+   "seconds": 0,
+   "ok": true,
+   "answer": "{\n  \"network\": \"opbnb-testnet\",\n  \"chainId\": 5611,\n  \"blockNumber\": \"236690452\",\n  \"rpcUrl\": \"http://127.0.0.1:18546\"\n}"
+  },
+  {
+   "tool": "get_erc20_token_info",
+   "arguments": {
+    "network": "opbnb-testnet",
+    "tokenAddress": "0x4200000000000000000000000000000000000006"
+   },
+   "seconds": 5.8,
+   "ok": true,
+   "answer": "{\n  \"name\": \"Wrapped BNB\",\n  \"symbol\": \"WBNB\",\n  \"decimals\": 18,\n  \"totalSupply\": \"333703397902375827914\",\n  \"formattedTotalSupply\": \"333.703397902375827914\"\n}"
+  },
+  {
+   "tool": "get_latest_block",
+   "arguments": {
+    "network": "bsc-testnet"
+   },
+   "seconds": 1.1,
+   "ok": true,
+   "answer": "{\n  \"number\": \"150047658\",\n  \"hash\": \"0xc8b08d6fc6f4d8582601aeb86a8a67df9285ec2a9e47c6f9a12abc12ba5b1971\",\n  \"timestamp\": \"1797981946\",\n  \"gasUsed\": \"94836\",\n  \"gasLimit\": \"100000000\",\n  \"transactionCount\": 0,\n  \"transactionHashes\": [],\n  \"hasMoreTransactions\": false\n}"
+  },
+  {
+   "tool": "get_erc20_token_info",
+   "arguments": {
+    "network": "bsc-testnet",
+    "tokenAddress": "0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd"
+   },
+   "seconds": 4.7,
+   "ok": true,
+   "answer": "{\n  \"name\": \"Wrapped BNB\",\n  \"symbol\": \"WBNB\",\n  \"decimals\": 18,\n  \"totalSupply\": \"277927838034022766554125\",\n  \"formattedTotalSupply\": \"277927.838034022766554125\"\n}"
+  }
+ ],
+ "fareboxPrinted": [
+  "23:23:54  lane lane-0: start",
+  "23:23:54  endpoint http://127.0.0.1:18545, chain 97, 472 tickets",
+  "23:23:54  learning mode: every address you ask about counts as yours. Declare your wallets with --address",
+  "23:24:10  tunnel options: {\"debug\":true,\"disableCoverTraffic\":false,\"disablePoissonTraffic\":false,\"dohEndpoints\":[\"https://9.9.9.9/dns-query\",\"https://1.1.1.1/dns-query\"]}",
+  "23:24:10  lane lane-0: ready 138.226.252.47 after 15.8 s",
+  "23:24:38  record of the gateway (ERC-8004, agent 3332) matches: farebox",
+  "23:23:54  lane lane-0: start",
+  "23:23:54  endpoint http://127.0.0.1:18546, chain 5611, 460 tickets",
+  "23:23:54  learning mode: every address you ask about counts as yours. Declare your wallets with --address",
+  "23:24:54  lane lane-0: failed (start timed out)",
+  "23:24:54  lane lane-0: start",
+  "23:25:10  tunnel options: {\"debug\":true,\"disableCoverTraffic\":false,\"disablePoissonTraffic\":false,\"dohEndpoints\":[\"https://9.9.9.9/dns-query\",\"https://1.1.1.1/dns-query\"]}",
+  "23:25:10  lane lane-0: ready 195.238.126.176 after 15.6 s",
+  "23:25:31  record of the gateway (ERC-8004, agent 3332) matches: farebox"
+ ],
+ "pass": true
+}
