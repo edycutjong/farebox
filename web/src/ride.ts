@@ -12,7 +12,8 @@ import { connect } from './connect.ts';
 import { MixnetDown, type Tunnel } from './door.ts';
 import { $, el, link, short, sleep, Steps } from './dom.ts';
 import { attempts, untouched } from './guard.ts';
-import { act, button, mixnetDown, notice, recorded } from './notices.ts';
+import { act, button, lostAnswer, notice, recorded } from './notices.ts';
+import { replay } from './replay.ts';
 import { again, loadBook, loadSeat, saveSeat, settled, takeTicket, type Seat } from './session.ts';
 import { stub } from './slip.ts';
 
@@ -143,7 +144,7 @@ function verdict(seat: Seat): HTMLElement {
   const help = 'What helps: buy ahead, wait until 20 new buyers came after you, and start new wallets on different days. The local client does this.';
   return seat.guess === book.id
     ? notice('It found you.', `The simplest guess a node can make is the newest book when a new wallet gets on. That was book ${seat.guess}, and it is yours. An empty bus hides nobody. ${help}`)
-    : notice('It picked another buyer.', `It guessed the newest book when you got on, number ${seat.guess}. Yours is number ${book.id}: ${Number(seat.guess) - Number(book.id)} books were issued after yours. ${help}`);
+    : notice('It picked another buyer.', `It guessed the newest book when you got on, number ${seat.guess}. Yours is number ${book.id}, ${Number(seat.guess) - Number(book.id) === 1 ? '1 book was' : `${Number(seat.guess) - Number(book.id)} books were`} issued after yours. ${help}`);
 }
 
 function epilogue(tunnel: Tunnel, seat: Seat): void {
@@ -194,10 +195,11 @@ async function run(): Promise<void> {
   steps.run('tunnel');
   const tunnel = await connect(steps, after, (step, _state, seconds) => step === 'exit' && seconds !== undefined && fact('exit', 'Exit', 'found, first call…'));
   if (!tunnel) return;
-  // The counter saw one exit. The bus must see another, or the node could join the two.
-  const same = tunnel.exitIp === book.counterExit;
+  // The counter saw one exit, and the other wallet had its own. This one must differ, or the node could join them.
+  const other = loadSeat(seatNumber === 2 ? 1 : 2)?.exit;
+  const same = tunnel.exitIp === book.counterExit || tunnel.exitIp === other;
   if (same && seat.used.length === 0 && again('same-exit', 3)) {
-    steps.fail('Same exit as the counter. Loading again.');
+    steps.fail('Same exit as before. Loading again.');
     await sleep(1500);
     location.reload();
     return;
@@ -205,7 +207,8 @@ async function run(): Promise<void> {
   settled('same-exit');
   fact('exit', 'Exit', tunnel.exitIp);
   fact('counter', 'Exit at the counter', book.counterExit);
-  steps.done('tunnel', same ? 'Still the same exit as at the counter. The node can join your order and this ride.' : `The node sees ${tunnel.exitIp}, the counter saw ${book.counterExit}`);
+  steps.done('tunnel', same ? 'Still an exit the node has seen from you. It can join the two.' : `The node sees ${tunnel.exitIp}, the counter saw ${book.counterExit}`);
+  seat.exit = tunnel.exitIp;
   for (const header of seat.used) void row(tunnel, header);
   void others(tunnel);
 
@@ -214,19 +217,25 @@ async function run(): Promise<void> {
 
   if (!seat.dripped) {
     steps.run('drip');
-    const a = await ride(tunnel, seat, [{ method: 'farebox_drip', params: [account.address] }]);
-    if (a.error) throw new Error(a.error.message);
+    // "New wallets only" from the gateway means an earlier drip arrived and its answer got lost.
+    const refusedAsOld = (why: string) => why.includes('new wallets only');
+    const a = await ride(tunnel, seat, [{ method: 'farebox_drip', params: [account.address] }]).catch((e: unknown) => {
+      if (e instanceof Refusal && refusedAsOld(e.message)) return null;
+      throw e;
+    });
+    if (a?.error && !refusedAsOld(a.error.message)) throw new Error(a.error.message);
     seat.dripped = true;
     saveSeat(seatNumber, seat);
   }
   steps.done('drip');
   steps.run('balance');
-  if (!seat.sent && (await balanceOf(tunnel, seat, account.address)) === 0n) throw new Error('the test gas has not arrived yet');
+  if (!seat.done && !seat.sent && (await balanceOf(tunnel, seat, account.address)) === 0n) throw new Error('the test gas has not arrived yet');
   steps.done('balance');
 
   const finish = async (hash: Hex) => {
     steps.run('send');
-    const ok = await receipt(tunnel, seat, hash);
+    // A reload of a finished ride spends nothing more.
+    const ok = seat.done || (await receipt(tunnel, seat, hash));
     seat.done = true;
     saveSeat(seatNumber, seat);
     steps.done('send', link(`${EXPLORER}/tx/${hash}`, ok ? `confirmed: ${short(hash, 8)}` : `sent, not yet in a block: ${short(hash, 8)}`));
@@ -258,13 +267,16 @@ function guarded(work: () => Promise<void>): void {
   work().catch(async (e: unknown) => {
     const why = e instanceof Error ? e.message : String(e);
     if (e instanceof MixnetDown && again('dead-exit', 2)) {
-      after.replaceChildren(notice('The exit stopped answering.', 'That ticket is spent. Sending again through a new exit, with the next ticket.'));
+      after.replaceChildren(notice('The exit stopped answering.', 'That ticket is spent. Going on through a new exit with the next one. If you had pressed Send, the transfer may already be out.'), await replay());
       await sleep(2500);
       location.reload();
       return;
     }
+    settled('dead-exit');
     after.replaceChildren(
-      e instanceof MixnetDown ? mixnetDown() : notice('The ride stopped.', why, button('Try again', () => location.reload()), recorded()),
+      e instanceof MixnetDown
+        ? lostAnswer('Your last ticket is spent and its request may have arrived. Try again takes a new exit and the next ticket.', button('Try again', () => location.reload()))
+        : notice('The ride stopped.', why, button('Try again', () => location.reload()), recorded()),
     );
   });
 }

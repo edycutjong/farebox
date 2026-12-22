@@ -21,6 +21,8 @@ export interface Seat {
   /** The newest issued book at the moment of getting on: the simplest timing guess. */
   guess: string | null;
   startedAt: number;
+  /** The exit this wallet rode from. */
+  exit?: string;
 }
 
 const read = <T>(key: string): T | null => {

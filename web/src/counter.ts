@@ -11,15 +11,16 @@ import { BOOKS, BOOKS_AN_HOUR, CHAIN_ID, EXPLORER, gateway, nodes, REPO } from '
 import { connect } from './connect.ts';
 import { MixnetDown, type Tunnel } from './door.ts';
 import { $, breathe, el, link, short, sleep, Steps } from './dom.ts';
-import { act, button, mixnetDown, notice, recorded } from './notices.ts';
+import { act, button, lostAnswer, mixnetDown, notice, recorded } from './notices.ts';
 import { replay } from './replay.ts';
-import { again, forgetSeats, saveBook, settled } from './session.ts';
+import { again, forgetSeats, loadBook, saveBook, settled } from './session.ts';
 import { DIE, slip } from './slip.ts';
 
 const stage = $('#stage');
 const after = $('#after');
 const steps = new Steps({
   gateway: 'Finding a way into the mixnet',
+  exit: 'Way out found',
   call: 'First call through the mixnet',
   key: 'Epoch key read from two public BSC nodes, and equal',
   numbers: `${TICKETS_PER_BOOK} secret numbers made in this tab`,
@@ -61,19 +62,29 @@ async function lookAround(tunnel: Tunnel, title: string, why: string): Promise<v
 
 /** Once an order has left, a reload would buy a second book: from there on the visitor decides. */
 let ordered = false;
+/** The purchase, once it is on the chain. */
+let bought: Hex | null = null;
 
 async function run(): Promise<void> {
+  // A visit or a refresh must not buy a second book over one that still has tickets.
+  const held = loadBook();
+  if (held && held.next < held.headers.length && !new URLSearchParams(location.search).has('another')) {
+    after.replaceChildren(
+      notice(`You already hold ${held.headers.length - held.next} tickets.`, 'This tab has a book. Ride with it, or buy another one.', act('/ride', 'Board the bus', 'ticket'), act('/counter?another', 'Buy another book', 'line')),
+    );
+    return;
+  }
   const tunnel = await connect(steps, after, (step, state, seconds) => {
-    const key = step === 'call' ? 'call' : 'gateway';
-    if (state === 'run') steps.run(key);
-    else if (step === 'exit') steps.done('gateway', `after ${seconds!.toFixed(1)} s`);
-    else if (step === 'call') steps.done('call');
+    if (state === 'run') steps.run(step);
+    else steps.done(step, step === 'gateway' ? `after ${seconds!.toFixed(1)} s` : undefined);
   });
   if (!tunnel) return;
   steps.done('gateway');
+  steps.done('exit');
   steps.done('call', `The other end sees exit ${tunnel.exitIp}`);
 
   const health = await json<{ onSale?: boolean; funded?: boolean; left?: { books: { hour: number; total: number; nextInMinutes: number } } }>(tunnel, `${gateway}/api/health`);
+  if (health.status !== 200) return lookAround(tunnel, 'The gateway did not answer properly.', `It said ${health.status} instead of whether books are on sale. Try again in a minute.`);
   if (!health.body.onSale) {
     return lookAround(
       tunnel,
@@ -127,6 +138,7 @@ async function run(): Promise<void> {
     return;
   }
   const { id, buyTx } = order.body as { id: string; buyTx: Hex };
+  bought = buyTx;
   steps.done('order', `by throwaway wallet ${short(buyer.address)}; our test relay pays`);
   steps.done('bought', link(`${EXPLORER}/tx/${buyTx}`, `book ${id}: ${short(buyTx, 8)}`));
 
@@ -180,10 +192,27 @@ run().catch(async (e: unknown) => {
   const why = e instanceof Error ? e.message : String(e);
   steps.fail(why);
   if (e instanceof MixnetDown && !ordered && again('dead-exit', 2)) {
-    after.replaceChildren(notice('The exit stopped answering.', 'No order had left yet. Starting the counter again through another one.'));
+    after.replaceChildren(notice('The exit stopped answering.', 'No order had left yet. Starting the counter again through another one.'), await replay());
     await sleep(2500);
     location.reload();
     return;
   }
-  after.replaceChildren(e instanceof MixnetDown ? mixnetDown() : notice('The counter stopped.', why, button('Try again', () => location.reload()), recorded()));
+  settled('dead-exit');
+  if (bought) {
+    after.replaceChildren(
+      notice(
+        'Paid, but not issued yet.',
+        `${why}. The book is bought and the money is held by the contract: after one hour the payer, our test relay, can take it back. Buying again takes another test book.`,
+        link(`${EXPLORER}/tx/${bought}`, 'The purchase on the explorer'),
+        button('Buy another book', () => location.reload()),
+        recorded(),
+      ),
+    );
+    return;
+  }
+  if (e instanceof MixnetDown) {
+    after.replaceChildren(ordered ? lostAnswer('Your order had left and may have arrived. Trying again orders a second test book.', button('Order again', () => location.reload())) : mixnetDown());
+    return;
+  }
+  after.replaceChildren(notice('The counter stopped.', why, button('Try again', () => location.reload()), recorded()));
 });

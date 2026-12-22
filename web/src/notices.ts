@@ -13,3 +13,5 @@ export function button(text: string, onClick: () => void, style = ''): HTMLButto
 export const recorded = () => act('/#lever', 'Watch the recorded run', 'line');
 export const mixnetDown = () =>
   notice('The mixnet did not answer.', 'No mixnet, no request: nothing was sent to the node. A new attempt picks another way in.', button('Try again', () => location.reload()), recorded());
+/** The exit died after something had left: say so, never "nothing was sent". */
+export const lostAnswer = (what: string, ...acts: Node[]) => notice('The exit stopped answering.', what, ...acts, recorded());

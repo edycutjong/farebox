@@ -133,6 +133,7 @@ try {
   await page.click('#cheat');
   check((await page.textContent('#cheated'))!.includes('leak guard: WebSocket'), 'a planted WebSocket is stopped by the guard');
   await shot(page, '04-ride');
+  await page.evaluate(() => sessionStorage.setItem('test-exit', '198.51.100.25'));
   await page.getByRole('link', { name: 'Ride again as a second wallet' }).click();
   await page.waitForSelector('text=Send 0.000001 tBNB', { timeout: 60_000 });
   check(true, 'second wallet boards with the same book');
@@ -174,6 +175,7 @@ try {
       for (const tx of block.transactions) {
         const at = Number(block.timestamp) * 1000;
         if (tx.from.toLowerCase() === relayAddress && tx.input === '0x' && tx.to) riders.push({ wallet: tx.to.toLowerCase(), at, what: 'drip' });
+        else if (tx.to?.toLowerCase() === relayAddress && tx.value > 0n) riders.push({ wallet: tx.from.toLowerCase(), at, what: 'transfer' });
       }
       // Blocks mined to move the chain on are empty; the walk skips nothing that holds a transfer.
     }

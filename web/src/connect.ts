@@ -24,7 +24,7 @@ export async function connect(steps: Steps, after: HTMLElement, onStep: OnStep):
     record();
   }
   const slow = window.setTimeout(() => {
-    box.prepend(el('p', { class: 'small' }, 'Still connecting. At 30 seconds this way in is dropped and another is tried. Meanwhile:'));
+    box.prepend(el('p', { class: 'small' }, 'Still connecting. A way in that stays silent for about a minute is dropped and another is tried. Meanwhile:'));
     record();
   }, SHOW_RECORDING_MS);
   try {

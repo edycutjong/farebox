@@ -1,10 +1,14 @@
 # An AI agent's BNB Chain tools, paid with tickets
 
-[`@bnb-chain/mcp`](https://github.com/bnb-chain/bnbchain-mcp) is BNB Chain's MCP server. Every question an agent asks through it goes to a public node from the agent's own address. Pointed at `farebox run`, the same questions go out paid with one-use tickets, over the mixnet, with no key in the request.
+[`@bnb-chain/mcp`](https://github.com/bnb-chain/bnbchain-mcp) is BNB Chain's MCP server. Every question an agent asks through it goes to a public node from the agent's own address. Pointed at `farebox run`, the same questions go out over the mixnet with no API key: a question about an address or a contract is paid with a one-use ticket, and the latest block and gas price come free from a shared timetable.
 
 ## The one line it needs
 
-Version 1.6.0 has no setting for its node address. Until it does, change one line of your own copy (`node_modules/@bnb-chain/mcp/dist/index.js`, in `getRpcUrl`):
+Version 1.6.0 has no setting for its node address. Until it does, install it and change one line of your own copy (`node_modules/@bnb-chain/mcp/dist/index.js`, in `getRpcUrl`; the same diff is in [`patches/`](../patches/bnbchain-mcp-1.6.0.patch)):
+
+```sh
+npm i @bnb-chain/mcp@1.6.0   # the scoped name: the package called `bnbchain-mcp` on npm is somebody else's
+```
 
 ```diff
 -  return rpcUrlMap[chainId] || DEFAULT_RPC_URL;
@@ -18,12 +22,14 @@ One endpoint serves one chain. Each needs its own folder with a bought book.
 ```sh
 node client/src/main.ts run --chain 97   --port 18545 --home ~/.farebox-97
 node client/src/main.ts run --chain 5611 --port 18546 --home ~/.farebox-5611
-RPC_URL_97=http://127.0.0.1:18545 RPC_URL_5611=http://127.0.0.1:18546 npx bnbchain-mcp
+RPC_URL_97=http://127.0.0.1:18545 RPC_URL_5611=http://127.0.0.1:18546 node node_modules/@bnb-chain/mcp/dist/index.js
 ```
 
 Send one request to each endpoint before the agent does. A tunnel takes longer to start (50 to 55 s in the recorded run, two at once) than the ten seconds the server's library waits.
 
 ## What was recorded
+
+A patched run, reads only: no transaction was sent through the server.
 
 [`evidence/mcp-session.json`](../evidence/mcp-session.json): the server answered five tool calls on opBNB testnet and BSC testnet through two local endpoints, on the live gateway and mixnet. The tickets came from books our test buyer bought on a local copy of BSC testnet. `node report/src/mcp-session.ts PATCHED_SERVER HOME_97 HOME_5611` runs it again.
 

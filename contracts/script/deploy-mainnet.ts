@@ -45,6 +45,9 @@ try {
 
   // A rehearsal signs nothing anybody will use, so it takes keys made on the spot.
   const secret = (e: number) => (v.send ? BigInt(need(`MAINNET_EPOCH_SK_${e}`)) : BigInt(toHex(bls12_381.utils.randomSecretKey())));
+  // Anybody who saw a testnet key must not be able to sign mainnet tickets.
+  const testnet = [process.env.EPOCH_SK_0, process.env.EPOCH_SK_1].filter(Boolean).map((k) => BigInt(k!));
+  if (v.send && [0, 1].some((e) => testnet.includes(secret(e)))) throw new Error('a mainnet signing key equals a testnet one: make new keys');
   const keys = [0, 1].map((e) => toHex(encodeG2(bls12_381.G2.Point.BASE.multiply(secret(e)))));
   const genesis = (await chain.getBlock()).timestamp - 60n;
   const gasPrice = await chain.getGasPrice();

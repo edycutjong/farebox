@@ -62,6 +62,8 @@ npm run smoke               # live: two lanes read BSC testnet through the mixne
 node contracts/script/deploy-mainnet.ts --price 1   # rehearses a mainnet deploy on a local fork; sends nothing
 ```
 
-Using it with your own wallet or script: [DEMO.md](DEMO.md). With BNB Chain's MCP server, for an AI agent: [docs/MCP.md](docs/MCP.md). What we learned about Nym and BSC while building: [docs/DX-REPORT.md](docs/DX-REPORT.md).
+Using it with your own wallet or script: [DEMO.md](DEMO.md). With BNB Chain's MCP server, for an AI agent: [docs/MCP.md](docs/MCP.md).
+
+On the web page, **Try to cheat** on the bus makes two direct requests on purpose: the page's content policy (it allows `connect-src wss: https://validator.nymtech.net` and nothing else) refuses the `fetch`, and the leak guard in the page refuses the `WebSocket`. Both events, from five clean browser profiles on the live site, are in [evidence/clean-browser.json](evidence/clean-browser.json). What we learned about Nym and BSC while building: [docs/DX-REPORT.md](docs/DX-REPORT.md).
 
 Node 22 (from 22.18), Node 24 (from 24.2) or Node 26 and later; tested on Node 22 only. Testnet software, not audited. Licence: MIT.

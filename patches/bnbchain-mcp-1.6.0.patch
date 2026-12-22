@@ -1,0 +1,4 @@
+--- a/node_modules/@bnb-chain/mcp/dist/index.js   (@bnb-chain/mcp 1.6.0, function getRpcUrl)
++++ b/node_modules/@bnb-chain/mcp/dist/index.js
+-  return rpcUrlMap[chainId] || DEFAULT_RPC_URL;
++  return process.env[`RPC_URL_${chainId}`] || rpcUrlMap[chainId] || DEFAULT_RPC_URL;
