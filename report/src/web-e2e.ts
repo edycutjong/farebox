@@ -20,6 +20,7 @@ import type { Forward, RpcAnswer } from '@farebox/gateway/nodes';
 import { Relay } from '@farebox/gateway/relay';
 import { toNode } from '@farebox/gateway/server';
 import { Store } from '@farebox/gateway/store';
+import { join, type PublicRow, type Seen } from './public-join.ts';
 import { deploy, GENESIS } from '../../contracts/script/deploy.ts';
 
 const FORK = process.env.FORK_URL ?? 'https://bsc-testnet-rpc.publicnode.com';
@@ -42,6 +43,7 @@ try {
   await chain.getBlockNumber();
   for (const a of [privateKeyToAccount(env('DEPLOYER_KEY')).address, relayAccount.address]) await test.setBalance({ address: a, value: parseEther('1') });
   await deploy(NODE);
+  const firstBlock = await chain.getBlockNumber();
   await test.mine({ blocks: 70 });
 
   const db = new PGlite();
@@ -140,6 +142,46 @@ try {
     await page.waitForTimeout(500);
     await shot(page, `05-${path}`);
   }
+  // E2E-10, the other verdict: somebody buys after you and before you board, so the newest book is not yours.
+  {
+    const open = async () => {
+      const p = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+      p.on('pageerror', (e) => errors.push(e.message));
+      await p.goto(`${SITE}/counter`);
+      await p.waitForSelector('text=You hold 50 tickets.', { timeout: 90_000 });
+      return p;
+    };
+    const first = await open();
+    await open();
+    await first.evaluate(() => sessionStorage.setItem('test-exit', '198.51.100.24'));
+    await first.getByRole('link', { name: 'Board the bus' }).click();
+    await first.click('text=Send 0.000001 tBNB', { timeout: 60_000 });
+    await first.waitForSelector('text=Now try it on me', { timeout: 60_000 });
+    await first.click('text=Now try it on me');
+    check(await first.isVisible('text=It picked another buyer.'), 'somebody bought after you: the guess is wrong, and the page says so');
+    await first.waitForTimeout(800);
+    await shot(first, '08-wrong-guess');
+  }
+
+  // E2E-12: try to tie the public log to the wallets the chain shows.
+  {
+    const published = (await (await fetch(`${SITE}/api/log`)).json()) as { rows: PublicRow[] };
+    const riders: Seen[] = [];
+    const relayAddress = relayAccount.address.toLowerCase();
+    const head = await chain.getBlockNumber();
+    for (let n = firstBlock; n <= head; n++) {
+      const block = await chain.getBlock({ blockNumber: n, includeTransactions: true });
+      for (const tx of block.transactions) {
+        const at = Number(block.timestamp) * 1000;
+        if (tx.from.toLowerCase() === relayAddress && tx.input === '0x' && tx.to) riders.push({ wallet: tx.to.toLowerCase(), at, what: 'drip' });
+      }
+      // Blocks mined to move the chain on are empty; the walk skips nothing that holds a transfer.
+    }
+    const got = join(published.rows, riders);
+    check(got.extraFields.length === 0 && got.assignedByContent === 0, `public log: ${got.rows} rows, nothing but minute, chain and method, none names a wallet`);
+    console.log(`     by time alone: ${got.guessableByTime} of ${got.further} rider rows had one wallet in their minute, ${got.ambiguous} had several (${got.wallets} wallets)`);
+  }
+
   // E2E-7: every state a visitor can meet, made on purpose in this test build and photographed.
   const state = async (name: string, path: string, set: Record<string, string>, wait: string, what: string) => {
     const fresh = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();

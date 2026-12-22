@@ -1,0 +1,1 @@
+Screenshots of each page state (E2E-7, E2E-10), from the local test build: a local fork of BSC testnet, no mixnet, the failure made on purpose. Made by `npm run web:e2e`. The same "mixnet down" state on the live site is in ../clean-browser.json.

@@ -88,6 +88,7 @@ export async function openTunnel(onStep: OnStep): Promise<Tunnel> {
  * gives now and then by setting `test-mixnet`: "down", "slow", or "die:N" (the exit stops answering after N requests, once).
  */
 async function directDoor(onStep: OnStep, seconds: () => number): Promise<Tunnel> {
+  document.body.dataset.localTest = `local fork, no mixnet: ${nodes[0]}`;
   const test = sessionStorage.getItem('test-mixnet') ?? '';
   onStep('gateway', 'run');
   if (test === 'down') throw new MixnetDown('no tunnel');
@@ -95,7 +96,6 @@ async function directDoor(onStep: OnStep, seconds: () => number): Promise<Tunnel
   onStep('gateway', 'done', seconds());
   onStep('exit', 'done', seconds());
   onStep('call', 'done', seconds());
-  document.body.dataset.localTest = `local fork, no mixnet: ${nodes[0]}`;
   let left = test.startsWith('die:') ? Number(test.slice(4)) : Infinity;
   return {
     exitIp: sessionStorage.getItem('test-exit') ?? '198.51.100.7',
