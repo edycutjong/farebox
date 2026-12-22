@@ -15,3 +15,8 @@ condition = "AND"
 regexTarget = "match"
 paths = ['''^evidence/linking/.*trace\.csv$''', '''^client/src/''', '''^report/src/''', '''^gateway/src/''']
 regexes = ['''(?i)^token(,| = ')0x[0-9a-f]{40}'?$''']
+
+[[allowlists]]
+description = "Wrapped BNB's public contract address on BSC testnet, asked about in the recorded MCP session"
+regexTarget = "line"
+regexes = ['''(?i)tokenAddress.{0,6}0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd''']
