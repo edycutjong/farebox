@@ -60,9 +60,10 @@ export class Lane {
     this.ready.catch(() => {}); // a caller that never waits for it must not crash the process
   }
 
-  #ask(m: { type: 'bypass' } | { type: 'fetch'; url: string; init: LaneInit; timeoutMs: number }): Promise<Reply> {
+  async #ask(m: { type: 'bypass' } | { type: 'fetch'; url: string; init: LaneInit; timeoutMs: number }): Promise<Reply> {
     // There is no fallback: without a lane there is no request.
-    if (this.#dead) return Promise.reject(new LaneError('lane died'));
+    await this.ready; // the deadline below must not run while the tunnel still starts
+    if (this.#dead) throw new LaneError('lane died');
     const id = this.#next++;
     return new Promise((resolve, reject) => {
       // The worker keeps the real deadline. If it hangs so badly that it misses it, the whole lane is closed.

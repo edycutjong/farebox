@@ -19,6 +19,11 @@ test('answers reach the request they belong to', async () => {
   expect(got.map((r) => r.body)).toEqual(['a', 'b', 'c']);
 });
 
+test('a request made before the tunnel is up waits for it, and fails with it', async () => {
+  expect((await lane('ok').fetch('a')).body).toBe('a');
+  await expect(lane('failed').fetch('a')).rejects.toThrow('exit forwards nothing');
+});
+
 test('a tunnel error rejects only its own request', async () => {
   const l = lane('ok');
   await l.ready;
