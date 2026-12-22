@@ -178,7 +178,7 @@ export async function finishBook(p: Purchase, book: StoredBook): Promise<StoredB
     const res = await p.door.fetch(`${p.gateway}/api/issue/${book.id}`, { method: 'POST' });
     const body = JSON.parse(res.body) as { tx?: Hex; error?: string };
     if (res.status === 200 && body.tx) book.issueTx = body.tx;
-    else if (res.status !== 425 || i >= 30) throw new Error(`the operator did not issue book ${book.id}: ${body.error ?? res.status}. After one hour: farebox refund`);
+    else if ((res.status !== 425 && res.status !== 502) || i >= 30) throw new Error(`the operator did not issue book ${book.id}: ${body.error ?? res.status}. After one hour: farebox refund`);
     else await sleep(p.pollMs ?? 2000);
   }
   p.store.save();

@@ -1,0 +1,61 @@
+{
+  "what": "a book bought blind, checked by the contract, issued and paid out; and one that was refunded",
+  "where": "local fork of BSC testnet (anvil, hardfork prague), not the live testnet: these transactions open in no explorer",
+  "why": "the deployer has no test BNB yet; on the live testnet the contract gets the same address",
+  "command": "npm run fork-books",
+  "date": "2026-12-22",
+  "forkedAtBlock": 150017226,
+  "contract": "0xe9f0b06d09d53cbf105f044106460cd7746a30f2",
+  "deploy": {
+    "operator": "0x23F7025EeA25017b426CfaB4c1067A50F659B1A4",
+    "token": {
+      "hash": "0x6f036b8ed531ab83d84db1d2e2f5862551b3c4d1079d354e43949d6dd3bbf725",
+      "gas": 554090,
+      "address": "0xfa408ab62a3c21dd5c95c67f000c978b8d5c18bd"
+    },
+    "books": {
+      "hash": "0x364ecbad8a7aa697023b1b6a5f8876c106c6e502f0181c1cf0cbe34e032e6b14",
+      "gas": 3025930,
+      "address": "0xe9f0b06d09d53cbf105f044106460cd7746a30f2"
+    }
+  },
+  "example": {
+    "buyer": "0xe31747B2cCFC43f02206E5252fC2aA989e0c2c2A",
+    "id": "2",
+    "buyTx": "0xb7a31af76daec517514db367312e1ad19d974432251b2a8d277cc5afe996741e",
+    "issueTx": "0x1614f457a18392d7eb7a5cc488ff2e76cb5f0e31d8a39cf2df1b1f2ba3260aee",
+    "epoch": 0,
+    "buy": {
+      "status": "success",
+      "gas": 264800
+    },
+    "issue": {
+      "status": "success",
+      "gas": 1219101
+    },
+    "ticketsThatVerifyUnderTheKeyOnChain": 50
+  },
+  "operatorPaid": "24 tFBX for 24 books",
+  "refund": {
+    "book": 25,
+    "buy": {
+      "hash": "0x6bb27c08b3e713017aab5d1d386892af0cc0a80dd26b84cbc666155947dc1657",
+      "gas": 276980,
+      "block": 150017571
+    },
+    "refund": {
+      "hash": "0xae796dd87b491ed5db438c3621f6737ecf1125a524a93215134d09b090675fd6",
+      "gas": 60639,
+      "block": 150017600
+    }
+  },
+  "testBuyers": {
+    "buyers": 24,
+    "books": 24,
+    "tickets": 1200,
+    "ours": true,
+    "seconds": 52
+  },
+  "booksIssued": 24,
+  "newBuyers": 24
+}

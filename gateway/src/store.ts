@@ -69,6 +69,9 @@ export class Store {
     const old = (await this.#db.query('select tx, bad from issues where book_id = $1', [String(id)])).rows[0];
     return { mine: false, tx: (old?.tx as string | null) ?? null, bad: old?.bad === true };
   }
+  async releaseBook(id: bigint): Promise<void> {
+    await this.#db.query('update issues set claimed_ms = 0 where book_id = $1 and tx is null', [String(id)]);
+  }
   async finishBook(id: bigint, result: { tx: string } | { bad: true }): Promise<void> {
     if ('tx' in result) await this.#db.query('update issues set tx = $2 where book_id = $1', [String(id), result.tx]);
     else await this.#db.query('update issues set bad = true where book_id = $1', [String(id)]);

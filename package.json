@@ -24,7 +24,9 @@
     "smoke": "npm run smoke -w @farebox/report",
     "fixture": "node client/test/make-fixture.ts",
     "gas": "node contracts/script/gas.ts",
-    "farebox": "node client/src/main.ts"
+    "farebox": "node client/src/main.ts",
+    "fork-books": "node report/src/fork-books.ts",
+    "deploy:testnet": "node contracts/script/deploy.ts --rpc https://bsc-testnet-rpc.publicnode.com"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",
