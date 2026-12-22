@@ -20,7 +20,6 @@ const dir = fileURLToPath(new URL('../../../evidence/linking/', import.meta.url)
 const src = (f: string) => readFileSync(new URL(f, import.meta.url), 'utf8');
 export const BUSY = ['final-1', 'final-2', 'final-3'];
 export const QUIET = ['quiet-1', 'quiet-2', 'quiet-3', 'quiet-4', 'quiet-5', 'quiet-6'];
-const TUNE = { busy: ['tune'], quiet: ['quiet-tune-1', 'quiet-tune-2', 'quiet-tune-3'] };
 type RowMode = Mode | 'no-credential';
 const ROWS: { mode: RowMode; hour: 'busy' | 'quiet' }[] = [
   { mode: 'key-direct', hour: 'busy' },
@@ -36,6 +35,10 @@ const LABEL = {
   busy: 'In this test 5 exits carried all 48 wallets, and the client never switched off.',
   quiet: 'In this test 5 exits carried all 14 wallets, and the client never switched off.',
 };
+
+const QUIET_TUNE = ['quiet-tune-1', 'quiet-tune-2', 'quiet-tune-3'];
+/** Labelled logs to learn from. Where little is left to see, one trace teaches mostly noise, so the attacker gets three. */
+const tuneOf = (mode: RowMode, hour: 'busy' | 'quiet') => (hour === 'quiet' ? QUIET_TUNE : mode === 'tickets-own-clock' || mode === 'no-credential' ? ['tune', 'tune-2', 'tune-3'] : ['tune']);
 
 function load(seed: string, mode: RowMode, sub = ''): { rows: LogRow[]; tags: Tags } {
   // What a keyless public node would have seen from the same client: the same log without its ticket fields.
@@ -66,7 +69,7 @@ const codeHash = () => sha256(CODE.map(src).join('\n'));
 
 function trainRow(mode: RowMode, hour: 'busy' | 'quiet'): Trained {
   return train(
-    TUNE[hour].map((seed) => {
+    tuneOf(mode, hour).map((seed) => {
       const t = truth(seed);
       return { pairs: see(seed, mode), same: (a, b) => t.get(a) === t.get(b) };
     }),
@@ -81,7 +84,7 @@ const table = (name: string, s: Score) =>
 
 if (values.freeze) {
   const models = Object.fromEntries(ROWS.map(({ mode, hour }) => [`${mode} ${hour}`, trainRow(mode, hour)]));
-  const seeds = [...TUNE.busy, ...TUNE.quiet, ...BUSY, ...QUIET];
+  const seeds = ['tune', 'tune-2', 'tune-3', ...QUIET_TUNE, ...BUSY, ...QUIET];
   const freeze: Freeze = {
     frozen: 'Attacker code, weights, thresholds and truth hashes, written before any final run.',
     attackerSha256: codeHash(),
@@ -94,9 +97,10 @@ if (values.freeze) {
 } else if (values.tune) {
   // Training score, optimistic by construction. For looking at the client on `tune`, never quoted.
   for (const { mode, hour } of ROWS) {
-    if (!TUNE[hour].every((s) => has(s, mode))) continue;
+    const seeds = tuneOf(mode, hour);
+    if (!seeds.every((s) => has(s, mode))) continue;
     const m = trainRow(mode, hour);
-    const g = TUNE[hour].map((s) => ({ g: guess(see(s, mode), m), truth: truth(s) }));
+    const g = seeds.map((s) => ({ g: guess(see(s, mode), m), truth: truth(s) }));
     for (const which of ['regression', 'ratios'] as const) table(`${mode} ${hour} ${which}`, score(g.map((x) => ({ guesses: x.g[which], truth: x.truth }))));
   }
 } else {
