@@ -23,7 +23,7 @@ cast balance 0xYourWallet --rpc-url http://127.0.0.1:8545 --rpc-timeout 120
 createPublicClient({ chain: bscTestnet, transport: http('http://127.0.0.1:8545', { timeout: 120_000 }), ccipRead: false })
 ```
 
-`ccipRead: false` matters. A contract can answer "look it up at this web address", and viem then fetches that address directly, past farebox and the mixnet. ethers has the same habit; there it is `enableCcipRead: false` on the call.
+`ccipRead: false` matters. A contract can answer "look it up at this web address", and viem then fetches that address directly, past farebox and the mixnet. ethers has the same habit; there it is `provider.disableCcipRead = true`.
 
 **A browser wallet.** Add a network with the RPC address `http://127.0.0.1:8545` and chain id 97. Use a browser profile of its own with one account in it. Wallets keep asking the default nodes of their *other* networks about all your accounts, and farebox cannot stop that.
 
