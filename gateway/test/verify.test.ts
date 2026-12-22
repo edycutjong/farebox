@@ -23,6 +23,10 @@ test('refuses a ticket before its epoch opens', () => {
   expect(checkTicket(encodeHeader(ticket(1)), domain, keys, 0)).toEqual({ ok: false, status: 401 });
 });
 
+test.each([NaN, -1, undefined as unknown as number])('refuses everything when the current epoch is %s', (current) => {
+  expect(checkTicket(encodeHeader(ticket(0)), domain, keys, current)).toEqual({ ok: false, status: 401 });
+});
+
 test('refuses another key, another contract, a changed serial and noise', () => {
   const no = { ok: false, status: 401 };
   const good = ticket(0);

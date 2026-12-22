@@ -11,6 +11,8 @@ export function checkTicket(
   keys: ReadonlyMap<number, bigint>,
   current: number,
 ): Verdict {
+  // An epoch that could not be read must never let a ticket through.
+  if (!Number.isInteger(current) || current < 0) return { ok: false, status: 401 };
   let ticket: Ticket;
   try {
     ticket = decodeHeader(header);
