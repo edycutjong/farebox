@@ -1,0 +1,17 @@
+# Two things in the published test logs look like keys and are not.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Pseudonyms: 12 hex characters of a hash, put in place of the test rig's API keys"
+condition = "AND"
+regexTarget = "match"
+paths = ['''^evidence/linking/.*node-log-key-(direct|mixnet)\.jsonl$''']
+regexes = ['''^api_key":"key-[0-9a-f]{12}"$''']
+
+[[allowlists]]
+description = "Public token contract addresses, 20 bytes"
+condition = "AND"
+regexTarget = "match"
+paths = ['''^evidence/linking/.*trace\.csv$''', '''^client/src/''', '''^report/src/''', '''^gateway/src/''']
+regexes = ['''(?i)^token(,| = ')0x[0-9a-f]{40}'?$''']
