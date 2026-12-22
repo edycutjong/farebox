@@ -23,7 +23,8 @@
     "build": "npm run build -w @farebox/web",
     "smoke": "npm run smoke -w @farebox/report",
     "fixture": "node client/test/make-fixture.ts",
-    "gas": "node contracts/script/gas.ts"
+    "gas": "node contracts/script/gas.ts",
+    "farebox": "node client/src/main.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",

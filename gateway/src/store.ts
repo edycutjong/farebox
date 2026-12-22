@@ -95,6 +95,7 @@ export class Store {
 }
 
 function toRow(r: Record<string, unknown>): LogRow {
-  const { id: _, t_ms, ticket_serial, ticket_sig, ...rest } = r;
+  const { t_ms, ticket_serial, ticket_sig, ...rest } = r;
+  delete rest.id; // a running number would tell a reader how many rides there were
   return { ...rest, t_ms: Number(t_ms), ticket_serial: hex(ticket_serial), ticket_sig: hex(ticket_sig) } as LogRow;
 }

@@ -149,7 +149,8 @@ export async function readNames(call: Call, recover: (raw: Hex) => Promise<Hex>)
     case 'eth_createAccessList': {
       if (typeof first !== 'object' || first === null || Array.isArray(first)) throw new Unreadable('expected a call object');
       const c = first as Record<string, unknown>;
-      if (c.from != null) names.sender = address(c.from);
+      // Scripts often send the zero address as a sender, which names nobody.
+      if (c.from != null && isRealAddress(address(c.from))) names.sender = address(c.from);
       if (c.data != null && c.input != null && c.data !== c.input) throw new Unreadable('data and input differ');
       const data = (c.input ?? c.data ?? '0x') as Hex;
       if (typeof data !== 'string') throw new Unreadable('call data must be hex');

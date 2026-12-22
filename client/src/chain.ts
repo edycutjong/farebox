@@ -1,0 +1,199 @@
+/** Reads and purchases on BSC through one lane. Everything read is asked at two public nodes and has to agree. */
+import { bls12_381 } from '@noble/curves/bls12-381.js';
+import {
+  bytesToHex, decodeAbiParameters, decodeEventLog, decodeFunctionResult, encodeFunctionData, hexToBytes, parseAbi,
+  type Hex, type LocalAccount,
+} from 'viem'; // prettier-ignore
+import type { Random } from './clock.ts';
+import type { Books, StoredBook } from './books.ts';
+import type { LaneInit } from './lane.ts';
+import { decodeG1, encodeG1, openTicket, sealTicket, TICKETS_PER_BOOK, type Domain, type G2Point, type Ticket } from './tickets.ts';
+import { rpcRequest } from './wire.ts';
+
+/** Anything that can carry a request: a lane, or in tests and on a local fork a stand-in. */
+export interface Door {
+  fetch(url: string, init: LaneInit): Promise<{ status: number; body: string; ms: number }>;
+}
+export const ABI = parseAbi([
+  'function price() view returns (uint256)',
+  'function genesis() view returns (uint64)',
+  'function currentEpoch() view returns (uint32)',
+  'function epochKey(uint32 epoch) view returns (bytes)',
+  'function booksIssued(uint32 epoch) view returns (uint256)',
+  'function newBuyers(uint32 epoch) view returns (uint256)',
+  'function buy(uint32 epoch, bytes blinded) returns (uint256 id)',
+  'function refund(uint256 id)',
+  'function approve(address spender, uint256 amount) returns (bool)',
+  'function tokenURI(uint256 agentId) view returns (string)',
+  'event BookBought(uint256 indexed id, address indexed buyer, uint32 indexed epoch, bytes blinded)',
+  'event BookIssued(uint256 indexed id, bytes signatures)',
+]);
+interface Receipt {
+  status: Hex;
+  blockNumber: Hex;
+  logs: { address: Hex; topics: [Hex, ...Hex[]]; data: Hex }[];
+}
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+export class Chain {
+  readonly #door: Door;
+  readonly #nodes: readonly string[];
+  readonly books: Hex;
+  constructor(door: Door, nodes: readonly string[], books: Hex) {
+    this.#door = door;
+    this.#nodes = nodes;
+    this.books = books;
+  }
+
+  async rpc<T>(method: string, params: unknown[], node = this.#nodes[0]!): Promise<T> {
+    const { init, read } = rpcRequest([{ method, params }]);
+    const res = await this.#door.fetch(node, init);
+    if (res.status !== 200) throw new Error(`${new URL(node).host} answered ${res.status}`);
+    const [a] = read(res.body);
+    if (a!.error) throw new Error(`${new URL(node).host}: ${a!.error.message}`);
+    return a!.result as T;
+  }
+
+  /** One contract read at both nodes. A single lying node cannot show you a key of your own. */
+  async read<T>(functionName: string, args: unknown[] = [], to: Hex = this.books): Promise<T> {
+    const data = encodeFunctionData({ abi: ABI, functionName, args } as never);
+    const answers: Hex[] = [];
+    // Finalized, so that two nodes a block apart do not seem to disagree.
+    for (const node of this.#nodes) answers.push(await this.rpc<Hex>('eth_call', [{ to, data }, 'finalized'], node));
+    if (new Set(answers).size !== 1) throw new Error(`two public nodes disagree about ${functionName}: do not buy or ride`);
+    if (answers[0] === '0x') throw new Error(`nothing answers at ${to}: the contract is not on this chain`);
+    return decodeFunctionResult({ abi: ABI, functionName, data: answers[0] } as never) as T;
+  }
+
+  async epochKey(epoch: number): Promise<G2Point> {
+    const raw = hexToBytes(await this.read<Hex>('epochKey', [epoch]));
+    if (raw.length !== 256) throw new Error(`epoch ${epoch} has no key yet`);
+    const [x0, x1, y0, y1] = decodeAbiParameters([{ type: 'bytes32[8]' }], bytesToHex(raw))[0].reduce<bigint[]>(
+      (out, w, i, all) => (i % 2 ? [...out, (BigInt(all[i - 1]!) << 256n) | BigInt(w)] : out),
+      [],
+    ) as [bigint, bigint, bigint, bigint];
+    const p = bls12_381.G2.Point.fromAffine({ x: { c0: x0, c1: x1 }, y: { c0: y0, c1: y1 } });
+    p.assertValidity();
+    if (p.is0()) throw new Error('the epoch key is infinity');
+    return p;
+  }
+
+  async receipt(hash: Hex, finalized: boolean, tries = 60, everyMs = 2000): Promise<Receipt> {
+    for (let i = 0; i < tries; i++) {
+      const r = await this.rpc<Receipt | null>('eth_getTransactionReceipt', [hash]);
+      if (r && r.status !== '0x1') throw new Error(`transaction ${hash} failed`);
+      if (r && !finalized) return r;
+      if (r) {
+        const { number } = await this.rpc<{ number: Hex }>('eth_getBlockByNumber', ['finalized', false]);
+        if (BigInt(number) >= BigInt(r.blockNumber)) return r;
+      }
+      await sleep(everyMs);
+    }
+    throw new Error(`transaction ${hash} is not ${finalized ? 'finalized' : 'in a block'} yet; run the command again to continue`);
+  }
+
+  async send(account: LocalAccount, chainId: number, txs: { to: Hex; data: Hex; gas: bigint }[]): Promise<Hex[]> {
+    const nonce = Number(await this.rpc<Hex>('eth_getTransactionCount', [account.address, 'pending']));
+    const gasPrice = BigInt(await this.rpc<Hex>('eth_gasPrice', []));
+    const out: Hex[] = [];
+    for (const [i, tx] of txs.entries()) {
+      const raw = await account.signTransaction({ ...tx, chainId, nonce: nonce + i, gasPrice, type: 'legacy' });
+      out.push(await this.rpc<Hex>('eth_sendRawTransaction', [raw]));
+    }
+    return out;
+  }
+}
+
+/** 50 fresh serials, blinded and saved, before anything is sent. */
+export function sealBook(domain: Domain, buyer: Hex, store: Books, random: Random): { book: StoredBook; blinded: Hex } {
+  const sealed = Array.from({ length: TICKETS_PER_BOOK }, () => sealTicket(domain));
+  const book: StoredBook = {
+    epoch: domain.epoch,
+    buyer,
+    id: null,
+    buyTx: null,
+    issueTx: null,
+    status: 'sealed',
+    newBuyersAtIssue: null,
+    waitFor: 20 + Math.floor(random() * 21),
+    notBefore: null,
+    tickets: sealed.map(({ sealed: s }) => ({ serial: bytesToHex(s.serial), r: `0x${s.r.toString(16)}`, signature: null, state: 'sealed' })),
+  };
+  store.books.push(book);
+  store.save();
+  return { book, blinded: bytesToHex(Buffer.concat(sealed.map((s) => encodeG1(s.blinded)))) };
+}
+
+export interface Purchase {
+  chain: Chain;
+  door: Door;
+  gateway: string;
+  chainId: number;
+  token: Hex;
+  store: Books;
+  random: Random;
+  now: () => number;
+  say: (step: string) => void;
+  pollMs?: number;
+}
+
+/** Buys one book: approve and buy in escrow, ask for the issue, take the signatures from the chain, open the tickets. */
+export async function buyBook(p: Purchase, account: LocalAccount, epochsAhead: 0 | 1 = 0): Promise<StoredBook> {
+  const epoch = (await p.chain.read<number>('currentEpoch')) + epochsAhead;
+  const price = await p.chain.read<bigint>('price');
+  await p.chain.epochKey(epoch); // no key, no purchase
+  p.say(`epoch ${epoch}, price ${price}; making 50 secret tickets`);
+  const { book, blinded } = sealBook({ chainId: p.chainId, contract: p.chain.books, epoch }, account.address, p.store, p.random);
+  const [, buyTx] = await p.chain.send(account, p.chainId, [
+    { to: p.token, data: encodeFunctionData({ abi: ABI, functionName: 'approve', args: [p.chain.books, price] }), gas: 80_000n },
+    { to: p.chain.books, data: encodeFunctionData({ abi: ABI, functionName: 'buy', args: [epoch, blinded] }), gas: 450_000n },
+  ]);
+  book.buyTx = buyTx!;
+  p.store.save();
+  return finishBook(p, book);
+}
+
+/** Continues a purchase from wherever it stopped. */
+export async function finishBook(p: Purchase, book: StoredBook): Promise<StoredBook> {
+  const event = (r: Receipt, name: 'BookBought' | 'BookIssued') => {
+    for (const log of r.logs) {
+      if (log.address.toLowerCase() !== p.chain.books.toLowerCase()) continue;
+      try {
+        const e = decodeEventLog({ abi: ABI, eventName: name, topics: log.topics, data: log.data });
+        return e.args as unknown as { id: bigint; signatures: Hex };
+      } catch {
+        // another event of the same contract
+      }
+    }
+    throw new Error(`no ${name} in this transaction`);
+  };
+  if (book.id === null) {
+    if (book.buyTx === null) throw new Error('this book was never sent');
+    p.say(`paid into escrow: ${book.buyTx}`);
+    book.id = String(event(await p.chain.receipt(book.buyTx, true, 60, p.pollMs), 'BookBought').id);
+    book.status = 'bought';
+    p.store.save();
+  }
+  for (let i = 0; book.issueTx === null; i++) {
+    const res = await p.door.fetch(`${p.gateway}/api/issue/${book.id}`, { method: 'POST' });
+    const body = JSON.parse(res.body) as { tx?: Hex; error?: string };
+    if (res.status === 200 && body.tx) book.issueTx = body.tx;
+    else if (res.status !== 425 || i >= 30) throw new Error(`the operator did not issue book ${book.id}: ${body.error ?? res.status}. After one hour: farebox refund`);
+    else await sleep(p.pollMs ?? 2000);
+  }
+  p.store.save();
+  p.say(`issued, checked by the contract: ${book.issueTx}`);
+  const { signatures, id } = event(await p.chain.receipt(book.issueTx, true, 60, p.pollMs), 'BookIssued');
+  if (String(id) !== book.id) throw new Error('the operator named the issue of another book');
+  book.newBuyersAtIssue = Number(await p.chain.read<bigint>('newBuyers', [book.epoch]));
+  book.notBefore = p.now() + (10 + 50 * p.random()) * 60_000;
+  const key = await p.chain.epochKey(book.epoch);
+  const raw = hexToBytes(signatures);
+  const domain = { chainId: p.chainId, contract: p.chain.books, epoch: book.epoch };
+  const tickets: Ticket[] = book.tickets.map((t, i) =>
+    openTicket(domain, { serial: hexToBytes(t.serial), r: BigInt(t.r!) }, decodeG1(raw.subarray(i * 128, (i + 1) * 128)), key),
+  );
+  p.store.open(book, tickets);
+  p.say(`50 tickets are good. Book ${book.id}`);
+  return book;
+}

@@ -9,15 +9,18 @@ export interface LaneInit {
 }
 export type ToWorker =
   | { type: 'fetch'; id: number; url: string; init: LaneInit; timeoutMs: number }
+  | { type: 'probe'; id: number }
   | { type: 'bypass'; id: number };
-export type Ready = { type: 'ready'; exitIp: string; exitAddress: string | null; setupMs: number; readyMs: number };
+export type Ready = { type: 'ready'; exitIp: string; exitAddress: string | null; setupMs: number; readyMs: number; options: unknown };
 type Reply =
-  | { type: 'response'; id: number; status: number; body: string; ms: number }
+  | { type: 'response'; id: number; status: number; body: string; ms: number; ref: string | null }
+  | { type: 'probe'; id: number; exitIp: string }
   | { type: 'error'; id: number; reason: string; state: string; ms: number }
   | { type: 'bypass'; id: number; result: BypassResult };
 export type FromWorker = Ready | { type: 'failed'; reason: string; ms: number } | Reply;
 
 const GRACE_MS = 2_000;
+export const PROBE_MS = 20_000;
 
 export class LaneError extends Error {
   override name = 'LaneError';
@@ -60,14 +63,14 @@ export class Lane {
     this.ready.catch(() => {}); // a caller that never waits for it must not crash the process
   }
 
-  async #ask(m: { type: 'bypass' } | { type: 'fetch'; url: string; init: LaneInit; timeoutMs: number }): Promise<Reply> {
+  async #ask(m: { type: 'bypass' | 'probe' } | { type: 'fetch'; url: string; init: LaneInit; timeoutMs: number }): Promise<Reply> {
     // There is no fallback: without a lane there is no request.
     await this.ready; // the deadline below must not run while the tunnel still starts
     if (this.#dead) throw new LaneError('lane died');
     const id = this.#next++;
     return new Promise((resolve, reject) => {
       // The worker keeps the real deadline. If it hangs so badly that it misses it, the whole lane is closed.
-      const limit = (m.type === 'fetch' ? m.timeoutMs : 0) + GRACE_MS;
+      const limit = (m.type === 'fetch' ? m.timeoutMs : m.type === 'probe' ? PROBE_MS : 0) + GRACE_MS;
       const timer = setTimeout(() => {
         this.#waiting.delete(id);
         reject(new LaneError('lane does not answer'));
@@ -87,10 +90,17 @@ export class Lane {
     });
   }
 
-  async fetch(url: string, init: LaneInit = {}, timeoutMs = 30_000): Promise<{ status: number; body: string; ms: number }> {
+  async fetch(url: string, init: LaneInit = {}, timeoutMs = 30_000): Promise<{ status: number; body: string; ms: number; ref: string | null }> {
     const r = await this.#ask({ type: 'fetch', url, init, timeoutMs });
     if (r.type !== 'response') throw new LaneError('unexpected reply');
-    return { status: r.status, body: r.body, ms: r.ms };
+    return { status: r.status, body: r.body, ms: r.ms, ref: r.ref };
+  }
+
+  /** Asks an echo service through the tunnel. Rejects when the exit has gone silent. */
+  async probe(): Promise<string> {
+    const r = await this.#ask({ type: 'probe' });
+    if (r.type !== 'probe') throw new LaneError('unexpected reply');
+    return r.exitIp;
   }
 
   async bypass(): Promise<BypassResult> {

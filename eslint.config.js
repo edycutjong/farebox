@@ -41,12 +41,14 @@ const wall = ({ allow = [], dynamicImport = false } = {}) => ({
 });
 
 export default ts.config(
-  { ignores: ['**/node_modules', '**/dist', 'contracts/{out,cache,broadcast}'] },
+  { ignores: ['**/node_modules', '**/dist', '.vercel', 'contracts/{out,cache,broadcast}'] },
   js.configs.recommended,
   ...ts.configs.recommended,
   { languageOptions: { globals: { process: 'readonly', setInterval: 'readonly' } } },
   { files: ['client', 'report', 'web'].map((d) => `${d}/src/${code}`), rules: wall() },
   { files: ['client/src/lane.ts'], rules: wall({ allow: ['child_process'] }) },
+  // These two listen on this machine; the second one also talks to the first through a socket file.
+  { files: ['client/src/{endpoint,control}.ts'], rules: wall({ allow: ['http'] }) },
   // Loads the Nym package only after the bypass check is on. It has no native fetch either.
   { files: ['client/src/lane-worker.ts'], rules: wall({ dynamicImport: true }) },
 );
