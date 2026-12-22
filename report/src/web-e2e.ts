@@ -140,6 +140,36 @@ try {
     await page.waitForTimeout(500);
     await shot(page, `05-${path}`);
   }
+  // E2E-7: every state a visitor can meet, made on purpose in this test build and photographed.
+  const state = async (name: string, path: string, set: Record<string, string>, wait: string, what: string) => {
+    const fresh = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+    fresh.on('pageerror', (e) => errors.push(e.message));
+    await fresh.goto(SITE);
+    await fresh.evaluate((entries) => entries.forEach(([k, v]) => sessionStorage.setItem(k!, v!)), Object.entries(set));
+    await fresh.goto(`${SITE}/${path}`);
+    const seen = await fresh.waitForSelector(wait, { timeout: 90_000 }).then(
+      () => true,
+      () => false,
+    );
+    check(seen, what);
+    await fresh.waitForTimeout(800); // entries drop in: photograph them landed
+    await shot(fresh, `07-state-${name}`);
+    return fresh;
+  };
+  await state('slow', 'counter', { 'test-mixnet': 'slow' }, 'text=Still connecting', 'slow tunnel: says so and shows the dated recorded run');
+  await state('retry', 'counter', { 'test-mixnet': 'down' }, 'text=Trying another way in: 2 of 3', 'dead way in: a visible retry');
+  const down = await state('down', 'counter', { 'test-mixnet': 'down' }, 'text=The mixnet did not answer.', 'mixnet down: refuses and says why');
+  check((await down.locator('.replay h3').innerText()).startsWith('Recorded run, not live'), 'mixnet down: the recorded run is on the page, labelled');
+  const died = await state('exit-died', 'counter', { 'test-mixnet': 'die:2' }, 'text=The exit stopped answering.', 'exit dies before the order: the page says it starts again');
+  check(await died.waitForSelector('text=You hold 50 tickets.', { timeout: 90_000 }).then(() => true, () => false), 'exit died, second try: 50 tickets');
+  await db.query("insert into counters (name, hour, n) values ('book', date_trunc('hour', now()), 20) on conflict (name, hour) do update set n = 20");
+  await state('used-up', 'counter', {}, 'text=books were handed out this hour', 'books used up for the hour: says when the next one is');
+  await db.query("delete from counters where name = 'book'");
+  await test.setBalance({ address: relayAccount.address, value: 0n });
+  await new Promise((r) => setTimeout(r, 61_000));
+  await state('relay-empty', 'counter', {}, 'text=The test wallet that pays for you is empty.', 'empty relay: says so');
+  await test.setBalance({ address: relayAccount.address, value: parseEther('1') });
+
   const phone = await (await browser.newContext({ viewport: { width: 375, height: 800 }, deviceScaleFactor: 2 })).newPage();
   phone.on('pageerror', (e) => errors.push(e.message));
   for (const path of ['', 'counter', 'ride', 'report']) {

@@ -38,6 +38,9 @@ export const loadSeat = (n: number) => read<Seat>(`farebox.seat.${n}`);
 export const saveSeat = (n: number, s: Seat) => write(`farebox.seat.${n}`, s);
 export const forgetSeats = () => [1, 2].forEach((n) => sessionStorage.removeItem(`farebox.seat.${n}`));
 
+/** How many reloads one reason has cost so far. */
+export const tried = (reason: string) => read<number>(`farebox.again.${reason}`) ?? 0;
+
 /** Counts reloads for one reason, so a page never loads itself for ever. */
 export function again(reason: string, limit: number): boolean {
   const n = (read<number>(`farebox.again.${reason}`) ?? 0) + 1;

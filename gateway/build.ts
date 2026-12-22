@@ -51,6 +51,8 @@ const headers = (policy: string) => ({ 'content-security-policy': policy, 'refer
 const page = (name: string) => ({ src: `^/${name}$`, dest: `/${name}.html`, headers: headers(name === 'baseline' ? BASELINE_POLICY : PAGE_POLICY) });
 const config = {
   version: 3,
+  // The issuer's sweep for books nobody asked about, and the 7-day purge of the log.
+  crons: [{ path: '/api/issue-sweep', schedule: '*/10 * * * *' }],
   routes: [
     { src: '^/api/(.*)$', dest: '/api?__path=$1' },
     { src: '^/sw\\.js$', headers: { 'content-security-policy': "default-src 'none'; connect-src 'self'", 'cache-control': 'no-cache' }, continue: true },

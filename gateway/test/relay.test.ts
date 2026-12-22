@@ -5,7 +5,7 @@ import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { beforeEach, expect, test } from 'vitest';
 import { ORDER_DOMAIN, ORDER_TYPES } from '@farebox/client/order';
 import { encodeG1, sealTicket, TICKETS_PER_BOOK } from '@farebox/client/tickets';
-import { BOOK_CAPS, capMessage, DRIP_WEI, HALF_UNTIL, Relay } from '../src/relay.ts';
+import { BOOK_CAPS, capMessage, DRIP_WEI, HALF_UNTIL, Relay, RELAY_FLOOR } from '../src/relay.ts';
 import { Store } from '../src/store.ts';
 
 const contract = `0x${'ab'.repeat(20)}` as const;
@@ -101,4 +101,13 @@ test('gas goes to a new wallet once, and nowhere else', async () => {
   expect(await relay.dripRefusal(to)).toMatchObject({ status: 400 });
   await relay.drip(to);
   expect(sent).toEqual([{ to, value: DRIP_WEI }]);
+});
+
+test('an empty relay says so instead of taking orders it cannot pay for', async () => {
+  const at = (balance: bigint) => {
+    wallet = { nonce: 0, balance };
+    return new Relay({ chain: chain as never, account: privateKeyToAccount(`0x${'42'.repeat(32)}`), send: async () => '0x', contract, token, store, now: () => now }).funded();
+  };
+  expect(await at(RELAY_FLOOR - 1n)).toBe(false);
+  expect(await at(RELAY_FLOOR)).toBe(true);
 });

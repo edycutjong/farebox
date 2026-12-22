@@ -178,7 +178,7 @@ export function createGateway(env: Env): (req: Request) => Promise<Response> {
       if (path === '/api/health' && req.method === 'GET') {
         const current = await currentEpoch();
         const onSale = env.relay ? await env.relay.onSale() : false;
-        return json(200, { epoch: current, contract: env.contract, contractChain: CONTRACT_CHAIN, chains: Object.keys(NODES).map(Number), issuing: env.issuer !== null, onSale, ...(onSale ? { left: await env.relay!.left() } : {}) });
+        return json(200, { epoch: current, contract: env.contract, contractChain: CONTRACT_CHAIN, chains: Object.keys(NODES).map(Number), issuing: env.issuer !== null, onSale, ...(onSale ? { funded: await env.relay!.funded(), left: await env.relay!.left() } : {}) });
       }
       return json(404, { error: 'not found' });
     } catch (e) {

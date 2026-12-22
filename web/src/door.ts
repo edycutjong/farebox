@@ -11,7 +11,7 @@ export type StepName = 'gateway' | 'exit' | 'call';
 export type OnStep = (step: StepName, state: 'run' | 'done', seconds?: number) => void;
 
 const ECHO = ['https://api.ipify.org', 'https://icanhazip.com'];
-const SLOW_MS = 40_000;
+const SLOW_MS = 30_000;
 
 export class MixnetDown extends Error {
   override name = 'MixnetDown';
@@ -83,15 +83,27 @@ export async function openTunnel(onStep: OnStep): Promise<Tunnel> {
   };
 }
 
-/** The local test build: no mixnet, a local fork. It says so on every page. */
-function directDoor(onStep: OnStep, seconds: () => number): Tunnel {
+/**
+ * The local test build: no mixnet, a local fork. It says so on every page. The browser test makes the states a real mixnet
+ * gives now and then by setting `test-mixnet`: "down", "slow", or "die:N" (the exit stops answering after N requests, once).
+ */
+async function directDoor(onStep: OnStep, seconds: () => number): Promise<Tunnel> {
+  const test = sessionStorage.getItem('test-mixnet') ?? '';
+  onStep('gateway', 'run');
+  if (test === 'down') throw new MixnetDown('no tunnel');
+  if (test === 'slow') await new Promise((r) => setTimeout(r, 16_000));
   onStep('gateway', 'done', seconds());
   onStep('exit', 'done', seconds());
   onStep('call', 'done', seconds());
   document.body.dataset.localTest = `local fork, no mixnet: ${nodes[0]}`;
+  let left = test.startsWith('die:') ? Number(test.slice(4)) : Infinity;
   return {
     exitIp: sessionStorage.getItem('test-exit') ?? '198.51.100.7',
     async fetch(url, init = {}) {
+      if (left-- <= 0) {
+        sessionStorage.removeItem('test-mixnet');
+        throw new MixnetDown('the exit stopped answering');
+      }
       const t = performance.now();
       const res = await untouched.fetch(url, init);
       return { status: res.status, body: await res.text(), ms: Math.round(performance.now() - t) };

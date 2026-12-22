@@ -9,5 +9,7 @@ export const LOCAL_TEST = !!parts;
 export const gateway = parts?.[0] ?? GATEWAY;
 export const nodes: readonly string[] = parts ? [parts[1]!, parts[2]!] : PUBLIC_NODES;
 export { BOOKS, CHAIN_ID, TOKEN };
+/** The gateway's cap, as `relay.ts` sets it. */
+export const BOOKS_AN_HOUR = 20;
 export const EXPLORER = 'https://testnet.bscscan.com';
 export const REPO = 'https://github.com/edycutjong/farebox';

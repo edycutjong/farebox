@@ -32,11 +32,12 @@ async function once(n: number) {
     await page.click('#take');
     await page.waitForURL('**/counter', { timeout: 60_000 });
     result.counterOpenedS = at();
-    await page.waitForSelector('#after .notice', { timeout: 200_000 });
+    // The answer is a notice right under the steps; retry notices sit one level deeper. Three ways in may be tried first.
+    await page.waitForSelector('#after > .notice, #after h3:text("The mixnet did not answer.")', { timeout: 200_000 });
     result.counterS = at();
-    const title = await page.locator('#after .notice h3').innerText();
+    const title = await page.locator('#after > .notice h3, #after h3:text("The mixnet did not answer.")').first().innerText();
     result.counter = title;
-    const text = await page.locator('#after .notice p').first().innerText();
+    const text = await page.locator('#after .notice p').last().innerText();
     result.counterExit = /exit (\d+\.\d+\.\d+\.\d+)/i.exec(`${text} ${await page.locator('.steps').innerText()}`)?.[1] ?? null;
     if (shots) await page.screenshot({ path: `${shots}/live-${n}-counter.png`, fullPage: true });
     if (title === 'Test books are not on sale yet.') {
@@ -73,7 +74,29 @@ async function once(n: number) {
   return result;
 }
 
+/** Mixnet down, for real: the page is loaded, then the browser is taken off the network before it can open a tunnel. */
+async function down() {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  const started = Date.now();
+  // The list of nodes and the way in are refused; our own host still serves the page.
+  await context.route('https://validator.nymtech.net/**', (r) => r.abort());
+  await page.routeWebSocket(/.*/, (ws) => void ws.close());
+  await page.goto(`${site}/counter`, { timeout: 60_000 });
+  const seen = await page.waitForSelector('text=The mixnet did not answer.', { timeout: 200_000 }).then(
+    () => true,
+    () => false,
+  );
+  const recordedRun = seen ? await page.locator('.replay h3').innerText() : null;
+  if (shots) await page.screenshot({ path: `${shots}/live-mixnet-down.png`, fullPage: true });
+  await context.close();
+  const result = { refusedAfterS: Math.round((Date.now() - started) / 100) / 10, saysSo: seen, recordedRun };
+  console.log('mixnet down', JSON.stringify(result));
+  return result;
+}
+
 const results = [];
 for (let n = 1; n <= runs; n++) results.push(await once(n));
+const mixnetDown = await down();
 await browser.close();
-writeFileSync(out, JSON.stringify({ site, date: new Date().toISOString(), browser: 'headless Chromium, fresh profile each run', runs: results }, null, 2) + '\n');
+writeFileSync(out, JSON.stringify({ site, date: new Date().toISOString(), browser: 'headless Chromium, fresh profile each run', runs: results, mixnetDown }, null, 2) + '\n');

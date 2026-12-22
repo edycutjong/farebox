@@ -7,11 +7,13 @@ import { ABI, Chain } from '@farebox/client/chain';
 import { ORDER_DOMAIN, ORDER_TYPES } from '@farebox/client/order';
 import { decodeG1, encodeG1, encodeG2, encodeHeader, openTicket, sealTicket, TICKETS_PER_BOOK, type Domain, type SealedTicket } from '@farebox/client/tickets';
 import { gatewayHead } from '@farebox/client/wire';
-import { BOOKS, CHAIN_ID, EXPLORER, gateway, nodes } from './config.ts';
-import { openTunnel, MixnetDown, type Tunnel } from './door.ts';
+import { BOOKS, BOOKS_AN_HOUR, CHAIN_ID, EXPLORER, gateway, nodes, REPO } from './config.ts';
+import { connect } from './connect.ts';
+import { MixnetDown, type Tunnel } from './door.ts';
 import { $, breathe, el, link, short, sleep, Steps } from './dom.ts';
 import { act, button, mixnetDown, notice, recorded } from './notices.ts';
-import { forgetSeats, saveBook } from './session.ts';
+import { replay } from './replay.ts';
+import { again, forgetSeats, saveBook, settled } from './session.ts';
 import { DIE, slip } from './slip.ts';
 
 const stage = $('#stage');
@@ -47,8 +49,9 @@ async function json<T>(tunnel: Tunnel, url: string, init: { method?: string; bod
 
 /** Where books are not sold, the visitor still sees the mixnet work: a real question, a real answer, the exit it came from. */
 async function lookAround(tunnel: Tunnel, title: string, why: string): Promise<void> {
-  const box = notice(title, why, recorded(), act('/report', 'Read the routing report', 'line'));
+  const box = notice(title, why, act(`${REPO}#run-it`, 'Run it yourself', 'line'), recorded(), act('/report', 'Read the routing report', 'line'));
   after.replaceChildren(box);
+  void replay().then((r) => after.append(r));
   const head = await json<{ block: { number: Hex }; gasPrice: Hex }>(tunnel, gatewayHead(gateway, CHAIN_ID)).catch(() => null);
   if (head?.status !== 200) return;
   box.querySelector('p')!.append(
@@ -56,25 +59,21 @@ async function lookAround(tunnel: Tunnel, title: string, why: string): Promise<v
   );
 }
 
+/** Once an order has left, a reload would buy a second book: from there on the visitor decides. */
+let ordered = false;
+
 async function run(): Promise<void> {
-  let tunnel: Tunnel;
-  try {
-    tunnel = await openTunnel((step, state, seconds) => {
-      const key = step === 'call' ? 'call' : 'gateway';
-      if (state === 'run') steps.run(key);
-      else if (step === 'exit') steps.done('gateway', `after ${seconds!.toFixed(1)} s`);
-      else if (step === 'call') steps.done('call');
-    });
-  } catch (e) {
-    if (!(e instanceof MixnetDown)) throw e;
-    steps.fail('no tunnel');
-    after.replaceChildren(mixnetDown());
-    return;
-  }
+  const tunnel = await connect(steps, after, (step, state, seconds) => {
+    const key = step === 'call' ? 'call' : 'gateway';
+    if (state === 'run') steps.run(key);
+    else if (step === 'exit') steps.done('gateway', `after ${seconds!.toFixed(1)} s`);
+    else if (step === 'call') steps.done('call');
+  });
+  if (!tunnel) return;
   steps.done('gateway');
   steps.done('call', `The other end sees exit ${tunnel.exitIp}`);
 
-  const health = await json<{ onSale?: boolean; left?: { books: { hour: number; total: number; nextInMinutes: number } } }>(tunnel, `${gateway}/api/health`);
+  const health = await json<{ onSale?: boolean; funded?: boolean; left?: { books: { hour: number; total: number; nextInMinutes: number } } }>(tunnel, `${gateway}/api/health`);
   if (!health.body.onSale) {
     return lookAround(
       tunnel,
@@ -82,9 +81,10 @@ async function run(): Promise<void> {
       'The ticket contract is not on BSC testnet yet: its deployer is waiting for free test BNB. Nothing is faked in the meantime.',
     );
   }
+  if (health.body.funded === false) return lookAround(tunnel, 'The test wallet that pays for you is empty.', 'Our test relay has run out of free test BNB, so nobody can be given a book right now.');
   const left = health.body.left!.books;
   if (left.total === 0) return lookAround(tunnel, 'All test books are handed out.', 'The test relay has a fixed number, so that nobody can drain it.');
-  if (left.hour === 0) return lookAround(tunnel, 'Test books are used up for this hour.', `Next one in ${left.nextInMinutes} minutes.`);
+  if (left.hour === 0) return lookAround(tunnel, 'Test books are used up for this hour.', `${BOOKS_AN_HOUR} books were handed out this hour. Next one in ${left.nextInMinutes} minutes.`);
 
   const chain = new Chain(tunnel, nodes, BOOKS);
   steps.run('key');
@@ -114,6 +114,7 @@ async function run(): Promise<void> {
   const signature = await buyer.signTypedData({ domain: ORDER_DOMAIN(BOOKS), types: ORDER_TYPES, primaryType: 'BookOrder', message });
   steps.run('order');
   steps.run('bought');
+  ordered = true;
   const order = await json<{ id?: string; buyTx?: Hex; error?: string }>(
     tunnel,
     `${gateway}/api/order`,
@@ -163,6 +164,7 @@ async function run(): Promise<void> {
     if (i % 3 === 2) await breathe();
   }
   forgetSeats();
+  settled('dead-exit');
   saveBook({ headers, next: 0, id, epoch, buyTx, issueTx, counterExit: tunnel.exitIp });
   stage.dataset.at = 'open';
   steps.done('opened', `${headers.length} of ${TICKETS_PER_BOOK} good. The operator has never seen these numbers next to your order.`);
@@ -174,8 +176,14 @@ async function run(): Promise<void> {
   );
 }
 
-run().catch((e: unknown) => {
+run().catch(async (e: unknown) => {
   const why = e instanceof Error ? e.message : String(e);
   steps.fail(why);
+  if (e instanceof MixnetDown && !ordered && again('dead-exit', 2)) {
+    after.replaceChildren(notice('The exit stopped answering.', 'No order had left yet. Starting the counter again through another one.'));
+    await sleep(2500);
+    location.reload();
+    return;
+  }
   after.replaceChildren(e instanceof MixnetDown ? mixnetDown() : notice('The counter stopped.', why, button('Try again', () => location.reload()), recorded()));
 });

@@ -105,6 +105,9 @@ a:hover { text-decoration-thickness: 3px; background: color-mix(in srgb, var(--s
 /* the node's rows */
 .rows { list-style: none; margin: 0 0 22px; padding: 0; border-top: 3px double var(--ink); font: 500 15px/1.4 var(--data); }
 .rows li { padding: 9px 0; border-bottom: 1px solid #cfc7b2; display: grid; grid-template-columns: auto 1fr auto; gap: 3px 14px; animation: drop 0.22s ease-out; }
+.replay { margin: 22px 0; padding-top: 4px; }
+.replay h3 { margin-bottom: 6px; }
+.replay .rows { margin-bottom: 8px; }
 .rows li.mine { border-left: 6px solid var(--after); padding-left: 10px; }
 .rows li .rest { grid-column: 1 / -1; color: var(--muted); overflow-wrap: anywhere; }
 .rows details { grid-column: 1 / -1; }

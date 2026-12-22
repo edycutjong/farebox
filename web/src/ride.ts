@@ -8,7 +8,8 @@ import { decodeHeader } from '@farebox/client/tickets';
 import { gatewayHead, gatewayRpc, rpcRequest, type RpcAnswer } from '@farebox/client/wire';
 import type { Call } from '@farebox/client/names';
 import { BOOKS, CHAIN_ID, EXPLORER, gateway, nodes } from './config.ts';
-import { openTunnel, MixnetDown, type Tunnel } from './door.ts';
+import { connect } from './connect.ts';
+import { MixnetDown, type Tunnel } from './door.ts';
 import { $, el, link, short, sleep, Steps } from './dom.ts';
 import { attempts, untouched } from './guard.ts';
 import { act, button, mixnetDown, notice, recorded } from './notices.ts';
@@ -191,15 +192,8 @@ async function run(): Promise<void> {
   fact('wallet', seatNumber === 2 ? 'Second wallet, made here' : 'Wallet, made here', short(account.address, 6));
 
   steps.run('tunnel');
-  let tunnel: Tunnel;
-  try {
-    tunnel = await openTunnel((step, _state, seconds) => step === 'exit' && seconds !== undefined && fact('exit', 'Exit', 'found, first call…'));
-  } catch (e) {
-    if (!(e instanceof MixnetDown)) throw e;
-    steps.fail('no tunnel');
-    after.replaceChildren(mixnetDown());
-    return;
-  }
+  const tunnel = await connect(steps, after, (step, _state, seconds) => step === 'exit' && seconds !== undefined && fact('exit', 'Exit', 'found, first call…'));
+  if (!tunnel) return;
   // The counter saw one exit. The bus must see another, or the node could join the two.
   const same = tunnel.exitIp === book.counterExit;
   if (same && seat.used.length === 0 && again('same-exit', 3)) {

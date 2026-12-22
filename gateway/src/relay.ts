@@ -14,6 +14,8 @@ export const HALF_UNTIL = Date.UTC(2027, 0, 15);
 export const BOOK_CAPS = { perHour: 20, total: 1000 };
 export const DRIP_CAPS = { perHour: 40, total: 1000 };
 export const DRIP_WEI = parseEther('0.00002');
+/** Below this the relay cannot pay for a book and its issue with room to spare. */
+export const RELAY_FLOOR = parseEther('0.002');
 const totalAt = (total: number, now: number) => (now < HALF_UNTIL ? total / 2 : total);
 
 const RELAY_ABI = parseAbi([
@@ -71,6 +73,13 @@ export class Relay {
       this.#deployed = { at: now(), yes: !!code && code !== '0x' };
     }
     return this.#deployed.yes;
+  }
+
+  #funds: { at: number; yes: boolean } | null = null;
+  async funded(): Promise<boolean> {
+    const { chain, account, now } = this.#o;
+    if (!this.#funds || now() - this.#funds.at > 60_000) this.#funds = { at: now(), yes: (await chain.getBalance({ address: account.address })) >= RELAY_FLOOR };
+    return this.#funds.yes;
   }
 
   async left(): Promise<{ books: Cap; drips: Cap }> {
