@@ -20,7 +20,7 @@ export async function connect(steps: Steps, after: HTMLElement, onStep: OnStep):
   const record = () => void (run ??= replay()).then((r) => box.append(r));
   const before = tried('tunnel');
   if (before > 0) {
-    box.append(notice(`Trying another way in: ${before + 1} of ${WAYS}.`, 'The last one did not answer. Nothing was sent to the node.'));
+    box.append(notice(`Trying another way in: ${before + 1} of ${WAYS}.`, 'The last one did not answer, so nothing went to the node through it.'));
     record();
   }
   const slow = window.setTimeout(() => {

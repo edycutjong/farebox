@@ -1,7 +1,7 @@
 /** The bus: a new tunnel and a new wallet, rides paid with tickets, and the record the node kept of each. */
 import './guard.ts';
 import './styles.css';
-import { bytesToHex, formatEther, parseEther, type Hex } from 'viem';
+import { bytesToHex, formatEther, keccak256, parseEther, type Hex } from 'viem';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { Chain } from '@farebox/client/chain';
 import { decodeHeader } from '@farebox/client/tickets';
@@ -128,14 +128,14 @@ async function balanceOf(tunnel: Tunnel, seat: Seat, address: Hex): Promise<bigi
   return 0n;
 }
 
-async function receipt(tunnel: Tunnel, seat: Seat, hash: Hex): Promise<boolean> {
+async function receipt(tunnel: Tunnel, seat: Seat, hash: Hex): Promise<Seat['outcome']> {
   for (let i = 0; i < 8; i++) {
     const a = await ride(tunnel, seat, [{ method: 'eth_getTransactionReceipt', params: [hash] }]);
     const r = a.result as { status: Hex } | null;
-    if (r) return r.status === '0x1';
+    if (r) return r.status === '0x1' ? 'confirmed' : 'reverted';
     await sleep(2000);
   }
-  return false;
+  return undefined;
 }
 
 function verdict(seat: Seat): HTMLElement {
@@ -196,8 +196,8 @@ async function run(): Promise<void> {
   const tunnel = await connect(steps, after, (step, _state, seconds) => step === 'exit' && seconds !== undefined && fact('exit', 'Exit', 'found, first call…'));
   if (!tunnel) return;
   // The counter saw one exit, and the other wallet had its own. This one must differ, or the node could join them.
-  const other = loadSeat(seatNumber === 2 ? 1 : 2)?.exit;
-  const same = tunnel.exitIp === book.counterExit || tunnel.exitIp === other;
+  const theirs = loadSeat(seatNumber === 2 ? 1 : 2)?.exits ?? [];
+  const same = tunnel.exitIp === book.counterExit || theirs.includes(tunnel.exitIp);
   if (same && seat.used.length === 0 && again('same-exit', 3)) {
     steps.fail('Same exit as before. Loading again.');
     await sleep(1500);
@@ -208,7 +208,7 @@ async function run(): Promise<void> {
   fact('exit', 'Exit', tunnel.exitIp);
   fact('counter', 'Exit at the counter', book.counterExit);
   steps.done('tunnel', same ? 'Still an exit the node has seen from you. It can join the two.' : `The node sees ${tunnel.exitIp}, the counter saw ${book.counterExit}`);
-  seat.exit = tunnel.exitIp;
+  seat.exits = [...new Set([...(seat.exits ?? []), tunnel.exitIp])];
   for (const header of seat.used) void row(tunnel, header);
   void others(tunnel);
 
@@ -234,31 +234,47 @@ async function run(): Promise<void> {
 
   const finish = async (hash: Hex) => {
     steps.run('send');
-    // A reload of a finished ride spends nothing more.
-    const ok = seat.done || (await receipt(tunnel, seat, hash));
+    // Once the chain has answered, a reload spends nothing more. Without an answer it looks again.
+    seat.outcome ??= await receipt(tunnel, seat, hash);
     seat.done = true;
     saveSeat(seatNumber, seat);
-    steps.done('send', link(`${EXPLORER}/tx/${hash}`, ok ? `confirmed: ${short(hash, 8)}` : `sent, not yet in a block: ${short(hash, 8)}`));
+    const said = { confirmed: 'confirmed', reverted: 'in a block, and refused by the chain', unknown: 'sent, not yet in a block' }[seat.outcome ?? 'unknown'];
+    steps.done('send', link(`${EXPLORER}/tx/${hash}`, `${said}: ${short(hash, 8)}`));
     settled('dead-exit');
     epilogue(tunnel, seat);
   };
   if (seat.sent) return finish(seat.sent);
 
-  const send = button('Send 0.000001 tBNB', () => {
+  // Signed before an earlier reload and maybe already out: the same bytes go again, never a second transfer.
+  const send = button(seat.raw ? 'Send the same transfer again' : 'Send 0.000001 tBNB', () => {
     send.disabled = true;
     guarded(async () => {
       steps.run('send');
-      const nonce = await ride(tunnel, seat, [{ method: 'eth_getTransactionCount', params: [account.address, 'pending'] }]);
-      const head = await tunnel.fetch(gatewayHead(gateway, CHAIN_ID));
-      const { gasPrice } = JSON.parse(head.body) as { gasPrice: Hex };
-      const raw = await account.signTransaction({ chainId: CHAIN_ID, nonce: Number(nonce.result), to: RELAY, value: AMOUNT, gas: 21_000n, gasPrice: BigInt(gasPrice), type: 'legacy' });
-      const sent = await ride(tunnel, seat, [{ method: 'eth_sendRawTransaction', params: [raw] }]);
-      if (sent.error) throw new Error(sent.error.message);
-      seat.sent = sent.result as Hex;
-      saveSeat(seatNumber, seat);
-      await finish(seat.sent);
+      if (seat.raw) {
+        const seen = await ride(tunnel, seat, [{ method: 'eth_getTransactionReceipt', params: [keccak256(seat.raw)] }]);
+        if (seen.result) return sent(keccak256(seat.raw));
+      } else {
+        const nonce = await ride(tunnel, seat, [{ method: 'eth_getTransactionCount', params: [account.address, 'pending'] }]);
+        const head = await tunnel.fetch(gatewayHead(gateway, CHAIN_ID));
+        const { gasPrice } = JSON.parse(head.body) as { gasPrice: Hex };
+        seat.raw = await account.signTransaction({ chainId: CHAIN_ID, nonce: Number(nonce.result), to: RELAY, value: AMOUNT, gas: 21_000n, gasPrice: BigInt(gasPrice), type: 'legacy' });
+        saveSeat(seatNumber, seat);
+      }
+      const answer = await ride(tunnel, seat, [{ method: 'eth_sendRawTransaction', params: [seat.raw] }]);
+      // "Already known" and "nonce too low" mean the first try arrived.
+      if (answer.error && !/already known|nonce too low/i.test(answer.error.message)) {
+        delete seat.raw;
+        saveSeat(seatNumber, seat);
+        throw new Error(answer.error.message);
+      }
+      await sent(keccak256(seat.raw));
     });
   });
+  const sent = async (hash: Hex) => {
+    seat.sent = hash;
+    saveSeat(seatNumber, seat);
+    await finish(hash);
+  };
   after.replaceChildren(el('div', { class: 'acts' }, send, el('span', { class: 'small' }, `to ${short(RELAY, 6)}, our test relay`)));
 }
 

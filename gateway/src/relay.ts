@@ -159,10 +159,11 @@ export class Relay {
   async dripRefusal(address: unknown): Promise<{ status: 400 | 429; error: string } | null> {
     if (typeof address !== 'string' || !isAddress(address, { strict: false })) return { status: 400, error: 'farebox_drip needs an address' };
     const { chain, store, now } = this.#o;
-    const full = capMessage('drops of test gas', DRIP_CAPS.perHour, DRIP_CAPS.total, await store.used('drip', now()), now());
-    if (full) return { status: 429, error: full };
+    // The wallet first: a retry after a lost answer must hear "new wallets only", even when the hour is full.
     const [nonce, balance] = await Promise.all([chain.getTransactionCount({ address: address as Hex, blockTag: 'pending' }), chain.getBalance({ address: address as Hex, blockTag: 'pending' })]);
     if (nonce !== 0 || balance !== 0n) return { status: 400, error: 'test gas goes to new wallets only' };
+    const full = capMessage('drops of test gas', DRIP_CAPS.perHour, DRIP_CAPS.total, await store.used('drip', now()), now());
+    if (full) return { status: 429, error: full };
     return null;
   }
 

@@ -206,6 +206,24 @@ try {
   check((await down.locator('.replay h3').innerText()).startsWith('Recorded run, not live'), 'mixnet down: the recorded run is on the page, labelled');
   const died = await state('exit-died', 'counter', { 'test-mixnet': 'die:2' }, 'text=The exit stopped answering.', 'exit dies before the order: the page says it starts again');
   check(await died.waitForSelector('text=You hold 50 tickets.', { timeout: 90_000 }).then(() => true, () => false), 'exit died, second try: 50 tickets');
+  // Paid, then the answer to "issue" is lost: the same purchase is finished after a reload, never bought again.
+  {
+    const p = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+    p.on('pageerror', (e) => errors.push(e.message));
+    let lost = 0;
+    let orders = 0;
+    p.on('request', (r) => r.url().endsWith('/api/order') && r.method() === 'POST' && orders++);
+    await p.route('**/api/issue/**', (route) => (lost++ === 0 ? route.abort() : route.continue()));
+    await p.goto(`${SITE}/counter`);
+    const finish = await p.waitForSelector('text=Finish this book', { timeout: 90_000 }).catch(() => null);
+    check(!!finish, 'answer lost after the purchase: the page offers to finish the same book');
+    await shot(p, '07-state-paid-not-read');
+    await finish?.click();
+    check(await p.waitForSelector('text=You hold 50 tickets.', { timeout: 90_000 }).then(() => true, () => false), 'finished after a reload: 50 tickets');
+    check(orders === 1, `finished after a reload: ${orders} order sent`);
+    await p.context().close();
+  }
+
   await db.query("insert into counters (name, hour, n) values ('book', date_trunc('hour', now()), 20) on conflict (name, hour) do update set n = 20");
   await state('used-up', 'counter', {}, 'text=books were handed out this hour', 'books used up for the hour: says when the next one is');
   await db.query("delete from counters where name = 'book'");
@@ -224,7 +242,7 @@ try {
     await shot(phone, `06-phone-${path || 'home'}`);
   }
   // Expected: no sw.js in the test build, and 425 while a purchase is not final yet.
-  const real = errors.filter((e) => !/425|fetching the script/.test(e));
+  const real = errors.filter((e) => !/425|fetching the script|ERR_FAILED/.test(e));
   check(real.length === 0, `no page errors${real.length ? `: ${real.slice(0, 4).join(' | ')}` : ''}`);
   await browser.close();
   server.close();

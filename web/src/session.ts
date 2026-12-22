@@ -11,18 +11,32 @@ export interface Book {
   issueTx: Hex;
   counterExit: string;
 }
+/** A purchase that is on the chain and not yet a book here: enough to finish it after a reload. The blinding numbers stay in this tab. */
+export interface Pending {
+  id: string;
+  epoch: number;
+  buyTx: Hex;
+  /** Set once the operator has said it issued. */
+  issueTx: Hex | null;
+  counterExit: string;
+  sealed: { serial: Hex; r: string }[];
+}
 export interface Seat {
   key: Hex;
   dripped: boolean;
   sent: Hex | null;
+  /** The signed transfer, kept before it leaves. Sending the same bytes again cannot pay twice. */
+  raw?: Hex;
   done: boolean;
+  /** What the chain said about the transfer, once it said something. */
+  outcome?: 'confirmed' | 'reverted';
   /** The headers this wallet's rides spent, to read the node's rows back. */
   used: string[];
   /** The newest issued book at the moment of getting on: the simplest timing guess. */
   guess: string | null;
   startedAt: number;
-  /** The exit this wallet rode from. */
-  exit?: string;
+  /** Every exit this wallet rode from. */
+  exits?: string[];
 }
 
 const read = <T>(key: string): T | null => {
@@ -36,6 +50,9 @@ const write = (key: string, value: unknown) => sessionStorage.setItem(key, JSON.
 
 export const loadBook = () => read<Book>('farebox.book');
 export const saveBook = (b: Book) => write('farebox.book', b);
+export const loadPending = () => read<Pending>('farebox.pending');
+export const savePending = (p: Pending) => write('farebox.pending', p);
+export const forgetPending = () => sessionStorage.removeItem('farebox.pending');
 export const loadSeat = (n: number) => read<Seat>(`farebox.seat.${n}`);
 export const saveSeat = (n: number, s: Seat) => write(`farebox.seat.${n}`, s);
 export const forgetSeats = () => [1, 2].forEach((n) => sessionStorage.removeItem(`farebox.seat.${n}`));
