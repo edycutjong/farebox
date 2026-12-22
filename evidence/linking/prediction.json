@@ -1,0 +1,70 @@
+{
+ "what": "Written before the quiet runs. Simulated: the client code, delays of the busy final runs, the frozen attacker.",
+ "at": "2026-12-22T20:54:40.901Z",
+ "fittedOn": [
+  "final-1",
+  "final-2",
+  "final-3"
+ ],
+ "delays": {
+  "count": 720,
+  "sha256": "a1d52257adf75bd672d74b429c8ba014df0996ee2d2b3782cbb450fce431cc62"
+ },
+ "simulatedRuns": 120,
+ "modes": {
+  "tickets-own-lanes": {
+   "regression": {
+    "f1": 0.542,
+    "f1Interval": [
+     0.505,
+     0.578
+    ],
+    "auc": 0.992,
+    "aucInterval": [
+     0.986,
+     0.996
+    ]
+   },
+   "ratios": {
+    "f1": 0.369,
+    "f1Interval": [
+     0.339,
+     0.397
+    ],
+    "auc": 0.99,
+    "aucInterval": [
+     0.986,
+     0.995
+    ]
+   },
+   "medianGapMs": 3126.908454105258
+  },
+  "tickets-own-clock": {
+   "regression": {
+    "f1": 0.336,
+    "f1Interval": [
+     0.349,
+     0.389
+    ],
+    "auc": 0.587,
+    "aucInterval": [
+     0.568,
+     0.606
+    ]
+   },
+   "ratios": {
+    "f1": 0.322,
+    "f1Interval": [
+     0.332,
+     0.372
+    ],
+    "auc": 0.579,
+    "aucInterval": [
+     0.561,
+     0.596
+    ]
+   },
+   "medianGapMs": 6375.4428394465795
+  }
+ }
+}
