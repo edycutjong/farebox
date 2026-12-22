@@ -7,12 +7,16 @@
   "exports": {
     "./tickets": "./src/tickets.ts",
     "./bypass": "./src/bypass.ts",
-    "./lane": "./src/lane.ts"
+    "./lane": "./src/lane.ts",
+    "./clock": "./src/clock.ts",
+    "./names": "./src/names.ts",
+    "./tokens": "./src/tokens.ts"
   },
   "dependencies": {
     "@noble/curves": "2.5.2",
     "@noble/hashes": "2.5.1",
     "@nymproject/mix-fetch": "3.1.2",
-    "@nymproject/mix-tunnel": "0.3.7"
+    "@nymproject/mix-tunnel": "0.3.7",
+    "viem": "^2.58.15"
   }
 }
