@@ -1,29 +1,41 @@
 import js from '@eslint/js';
 import ts from 'typescript-eslint';
 
-const code = '**/*.{ts,js,mjs}';
+const code = '**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}';
 const network = ['net', 'http', 'https', 'http2', 'tls', 'dgram', 'dns', 'dns/promises', 'inspector', 'worker_threads'];
-const processes = ['child_process', 'cluster'];
+const processes = ['child_process', 'cluster', 'module', 'vm'];
 const senders = ['fetch', 'WebSocket', 'EventSource', 'XMLHttpRequest', 'RTCPeerConnection', 'WebTransport'];
 const modules = (names) => names.flatMap((m) => [m, `node:${m}`]);
 
 /** Fail closed by design: product code has no way to the network except a lane. */
 const wall = ({ allow = [], dynamicImport = false } = {}) => ({
-  'no-restricted-globals': ['error', ...senders, 'require', 'eval'],
+  'no-restricted-globals': ['error', ...senders, 'require', 'eval', 'Function', 'Reflect'],
   'no-restricted-properties': [
     'error',
     ...['globalThis', 'self', 'window', 'global'].flatMap((object) => senders.map((property) => ({ object, property }))),
     { property: 'sendBeacon' },
     { property: 'getBuiltinModule' },
     { property: 'createRequire' },
+    { property: 'binding' },
+    { property: 'mainModule' },
   ],
-  'no-restricted-syntax': dynamicImport ? 'off' : ['error', { selector: 'ImportExpression', message: 'Use a static import.' }],
+  'no-restricted-syntax': [
+    'error',
+    ...(dynamicImport ? [] : [{ selector: 'ImportExpression', message: 'Use a static import.' }]),
+    // globalThis under another name would get around the property rule above.
+    { selector: ':not(MemberExpression) > Identifier[name=/^(globalThis|self|window|global)$/]', message: 'Name the global you need.' },
+  ],
   '@typescript-eslint/no-restricted-imports': [
     'error',
     {
       paths: [...modules([...network, ...processes].filter((m) => !allow.includes(m))), 'undici', 'ws', 'axios', 'node-fetch'].map(
         (name) => ({ name, allowTypeImports: true, message: 'Use a lane.' }),
-      ),
+      ).concat({
+        // viem's own transports call the native fetch. Only `custom` over a lane is allowed.
+        name: 'viem',
+        importNames: ['http', 'webSocket', 'fallback', 'default'],
+        message: 'Use custom() over a lane.',
+      }),
     },
   ],
 });

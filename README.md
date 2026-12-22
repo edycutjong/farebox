@@ -11,4 +11,4 @@ npm run test:contracts   # contract tests, needs Foundry
 npm run smoke            # live: two lanes over the Nym mixnet read BSC testnet, about half a minute
 ```
 
-Node 22.18 or later in the 22 line, or 24.2 and later. Licence: MIT.
+Node 22 (from 22.18), Node 24 (from 24.2) or Node 26 and later. Licence: MIT.

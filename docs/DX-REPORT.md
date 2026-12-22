@@ -1,6 +1,6 @@
 # Developer notes: Nym and BSC
 
-Written while building, with versions and measured numbers. `@nymproject/mix-fetch` 3.1.2, `@nymproject/mix-tunnel` 0.3.7, `nym-sdk` 4.0.0 (Rust), Node 22.22.0, macOS, one home connection. All runs 23 Dec 2026.
+Written while building, with versions and measured numbers. `@nymproject/mix-fetch` 3.1.2, `@nymproject/mix-tunnel` 0.3.7, `nym-sdk` 4.0.0 (Rust), Node 22.22.0, macOS, one home connection. All runs in the night of 22 to 23 Dec 2026 (UTC).
 
 ## Nym
 
