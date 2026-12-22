@@ -7,7 +7,7 @@
       "version": "22"
     }
   },
-  "postCreateCommand": "(if [ -f package-lock.json ]; then npm ci; elif [ -f pnpm-lock.yaml ]; then corepack enable && pnpm i --frozen-lockfile; elif [ -f package.json ]; then npm install; fi) && (curl -fsSL https://foundry.paradigm.xyz | bash && ~/.foundry/bin/foundryup --install v1.11.0)",
+  "postCreateCommand": "(if [ -f package-lock.json ]; then npm ci; elif [ -f pnpm-lock.yaml ]; then corepack enable && pnpm i --frozen-lockfile; elif [ -f package.json ]; then npm install; fi) && (curl -fsSL https://foundry.paradigm.xyz | bash && ~/.foundry/bin/foundryup --install v1.8.3)",
   "forwardPorts": [
     3000
   ],
