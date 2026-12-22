@@ -10,7 +10,8 @@
     "./lane": "./src/lane.ts",
     "./clock": "./src/clock.ts",
     "./names": "./src/names.ts",
-    "./tokens": "./src/tokens.ts"
+    "./tokens": "./src/tokens.ts",
+    "./methods": "./src/methods.ts"
   },
   "dependencies": {
     "@noble/curves": "2.5.2",

@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@farebox/client": "0.1.0",
-    "viem": "^2.58.15"
+    "viem": "^2.58.15",
+    "@farebox/gateway": "0.1.0"
   }
 }

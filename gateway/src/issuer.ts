@@ -1,0 +1,99 @@
+/** Signs books that were paid for and sends the signatures to the contract. They leave this file only inside `issue`. */
+import { bls12_381 } from '@noble/curves/bls12-381.js';
+import { bytesToHex, encodeFunctionData, hexToBytes, keccak256, parseAbi, parseAbiItem, type Account, type Hex, type PublicClient, type WalletClient } from 'viem';
+import { blindSign, decodeG1, encodeG1, TICKETS_PER_BOOK } from '@farebox/client/tickets';
+import type { Store } from './store.ts';
+import type { Keys } from './verify.ts';
+
+export const BOOKS_ABI = parseAbi([
+  'struct Book { address payer; uint32 epoch; uint64 boughtAt; address buyer; uint8 status; uint64 newBuyersAtIssue; bytes32 pointsHash; }',
+  'function getBook(uint256 id) view returns (Book)',
+  'function lastBookId() view returns (uint256)',
+  'function issue(uint256 id, bytes blinded, bytes signatures)',
+]);
+const BOUGHT_EVENT = parseAbiItem('event BookBought(uint256 indexed id, address indexed buyer, uint32 indexed epoch, bytes blinded)');
+const BOUGHT = 1;
+/** The contract allows an hour. A transaction that lands after it would give the signatures away for nothing. */
+export const SIGN_WITHIN_S = 50 * 60;
+const LOG_STEP = 5000n;
+
+/** Signs all points of a book, or refuses the whole book. */
+export function signBook(blinded: Hex, secretKey: bigint): Hex {
+  const raw = hexToBytes(blinded);
+  if (raw.length !== TICKETS_PER_BOOK * 128) throw new Error('wrong length');
+  const points = Array.from({ length: TICKETS_PER_BOOK }, (_, i) => decodeG1(raw.subarray(i * 128, (i + 1) * 128)));
+  return bytesToHex(Buffer.concat(points.map((p) => encodeG1(blindSign(p, secretKey)))));
+}
+
+interface Options {
+  chain: PublicClient;
+  wallet: WalletClient;
+  account: Account;
+  contract: Hex;
+  keys: Keys;
+  store: Store;
+  now: () => number;
+}
+
+export class Issuer {
+  readonly #o: Options;
+  constructor(o: Options) {
+    this.#o = o;
+    for (const sk of o.keys.values()) if (sk <= 0n || sk >= bls12_381.fields.Fr.ORDER) throw new Error('bad epoch key');
+  }
+
+  #read = <T>(functionName: 'getBook' | 'lastBookId', args: [] | [bigint]) =>
+    // Only what a finalized block says counts: a reorganisation must not turn signatures into free tickets.
+    this.#o.chain.readContract({ address: this.#o.contract, abi: BOOKS_ABI, functionName, args, blockTag: 'finalized' } as never) as Promise<T>;
+
+  async issue(id: bigint): Promise<{ status: number; tx?: string; error?: string }> {
+    const { chain, store, keys, contract } = this.#o;
+    const book = await this.#read<{ epoch: number; boughtAt: bigint; status: number; pointsHash: Hex }>('getBook', [id]);
+    if (book.boughtAt === 0n) return { status: 425, error: 'no such book in a finalized block yet' };
+    const claim = await store.claimBook(id, this.#o.now());
+    if (claim.bad) return { status: 422, error: 'this book holds a point that must not be signed; refund it after the hour' };
+    if (!claim.mine) return claim.tx ? { status: 200, tx: claim.tx } : { status: 425, error: 'being issued' };
+    if (book.status !== BOUGHT) return { status: 409, error: 'already issued or refunded' };
+    const head = await chain.getBlock({ blockTag: 'latest' });
+    const age = Number(head.timestamp - book.boughtAt);
+    if (age > SIGN_WITHIN_S) return { status: 410, error: 'too old to issue safely; refund it after the hour' };
+    const sk = keys.get(book.epoch);
+    if (sk === undefined) return { status: 503, error: 'no key for this epoch' };
+
+    const blinded = await this.#points(id, head.number, age);
+    if (blinded === null || keccak256(blinded) !== book.pointsHash) return { status: 503, error: 'the purchase event was not found' };
+    let signatures: Hex;
+    try {
+      signatures = signBook(blinded, sk);
+    } catch {
+      await store.finishBook(id, { bad: true }); // never tried again, so it cannot burn gas every minute
+      return { status: 422, error: 'this book holds a point that must not be signed; refund it after the hour' };
+    }
+    const data = encodeFunctionData({ abi: BOOKS_ABI, functionName: 'issue', args: [id, blinded, signatures] });
+    const tx = await this.#o.wallet.sendTransaction({ account: this.#o.account, chain: this.#o.wallet.chain, to: contract, data });
+    await store.finishBook(id, { tx });
+    return { status: 200, tx };
+  }
+
+  async #points(id: bigint, head: bigint, ageSeconds: number): Promise<Hex | null> {
+    // Newest first, in steps, because public nodes limit the range. BSC makes at most about three blocks a second.
+    const oldest = head - BigInt(Math.ceil(ageSeconds * 3)) - 200n;
+    for (let to = head; to > oldest && to > 0n; to -= LOG_STEP) {
+      const fromBlock = to - LOG_STEP + 1n > 0n ? to - LOG_STEP + 1n : 0n;
+      const logs = await this.#o.chain.getLogs({ address: this.#o.contract, event: BOUGHT_EVENT, args: { id }, fromBlock, toBlock: to });
+      if (logs[0]?.args.blinded) return logs[0].args.blinded;
+    }
+    return null;
+  }
+
+  /** Every book that waits, oldest first. There is no other reason to skip one than those in `issue`. */
+  async sweep(limit = 50n): Promise<{ issued: string[] }> {
+    const last = await this.#read<bigint>('lastBookId', []);
+    const issued: string[] = [];
+    for (let id = last > limit ? last - limit + 1n : 1n; id <= last; id++) {
+      const { status } = await this.#read<{ status: number }>('getBook', [id]);
+      if (status === BOUGHT && (await this.issue(id)).tx) issued.push(String(id));
+    }
+    return { issued };
+  }
+}

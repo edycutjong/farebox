@@ -129,16 +129,22 @@ export function encodeHeader(t: Ticket): string {
   return SCHEME + toBase64Url(raw);
 }
 
-/** Refuses anything that does not encode back to itself, so one ticket has exactly one spelling. */
-export function decodeHeader(header: string): Ticket {
+/** The cheap part of reading a header: length, version, epoch and serial, with no curve work. */
+export function splitHeader(header: string): { epoch: number; serial: Uint8Array; point: Uint8Array } {
   if (!header.startsWith(SCHEME)) throw new Error('not a Farebox ticket');
   const raw = fromBase64Url(header.slice(SCHEME.length));
   if (raw.length !== HEADER_BYTES || raw[0] !== VERSION) throw new Error('wrong length or version');
-  const epoch = new DataView(raw.buffer, raw.byteOffset).getUint32(1);
-  const signature = G1.fromBytes(raw.subarray(37));
+  if (SCHEME + toBase64Url(raw) !== header) throw new Error('not the canonical encoding');
+  return { epoch: new DataView(raw.buffer, raw.byteOffset).getUint32(1), serial: raw.slice(5, 37), point: raw.slice(37) };
+}
+
+/** Refuses anything that does not encode back to itself, so one ticket has exactly one spelling. */
+export function decodeHeader(header: string): Ticket {
+  const { epoch, serial, point } = splitHeader(header);
+  const signature = G1.fromBytes(point);
   signature.assertValidity();
   if (signature.is0()) throw new Error('infinity');
-  const ticket = { epoch, serial: raw.slice(5, 37), signature };
+  const ticket = { epoch, serial, signature };
   if (encodeHeader(ticket) !== header) throw new Error('not the canonical encoding');
   return ticket;
 }

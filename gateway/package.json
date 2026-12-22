@@ -4,5 +4,27 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "dependencies": { "@farebox/client": "0.1.0", "@noble/curves": "2.5.2" }
+  "dependencies": {
+    "@farebox/client": "0.1.0",
+    "@noble/curves": "2.5.2",
+    "pg": "^8.23.1",
+    "viem": "^2.58.15"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@types/pg": "^8.23.1",
+    "esbuild": "^0.28.2"
+  },
+  "exports": {
+    "./log-row": "./src/log-row.ts",
+    "./app": "./src/app.ts",
+    "./store": "./src/store.ts",
+    "./issuer": "./src/issuer.ts",
+    "./nodes": "./src/nodes.ts",
+    "./server": "./src/server.ts"
+  },
+  "scripts": {
+    "build": "node build.ts",
+    "start": "node src/server.ts"
+  }
 }
