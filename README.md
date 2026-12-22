@@ -59,6 +59,7 @@ npm run test:contracts      # contract tests, needs Foundry
 npm run attack              # the linking scores again, from the published logs
 npm run report              # docs/ROUTING-REPORT.md again, from the evidence
 npm run smoke               # live: two lanes read BSC testnet through the mixnet, about half a minute
+node contracts/script/deploy-mainnet.ts --price 1   # rehearses a mainnet deploy on a local fork; sends nothing
 ```
 
 Using it with your own wallet or script: [DEMO.md](DEMO.md). With BNB Chain's MCP server, for an AI agent: [docs/MCP.md](docs/MCP.md). What we learned about Nym and BSC while building: [docs/DX-REPORT.md](docs/DX-REPORT.md).
