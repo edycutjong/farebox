@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'vitest';
 import { BypassCheck } from '../src/bypass.ts';
-import { Lane } from '../src/lane.ts';
+import { Lane, LaneError } from '../src/lane.ts';
 
 const worker = new URL('./fake-worker.mjs', import.meta.url);
 const lanes: Lane[] = [];
@@ -24,6 +24,13 @@ test('a tunnel error rejects only its own request', async () => {
   await l.ready;
   await expect(l.fetch('error')).rejects.toThrow('timeout (tunnel ready)');
   expect((await l.fetch('a')).status).toBe(200);
+});
+
+test('a worker that never answers is closed after the deadline', async () => {
+  const l = lane('ok');
+  await l.ready;
+  await expect(l.fetch('hang', {}, 50)).rejects.toThrow('lane does not answer');
+  await expect(l.fetch('a')).rejects.toThrow(LaneError);
 });
 
 test('a silent exit is a failed start, and so is a start that takes too long', async () => {

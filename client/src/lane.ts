@@ -17,6 +17,8 @@ type Reply =
   | { type: 'bypass'; id: number; result: BypassResult };
 export type FromWorker = Ready | { type: 'failed'; reason: string; ms: number } | Reply;
 
+const GRACE_MS = 2_000;
+
 export class LaneError extends Error {
   override name = 'LaneError';
 }
@@ -63,9 +65,23 @@ export class Lane {
     if (this.#dead) return Promise.reject(new LaneError('lane died'));
     const id = this.#next++;
     return new Promise((resolve, reject) => {
-      this.#waiting.set(id, { resolve, reject });
+      // The worker keeps the real deadline. If it hangs so badly that it misses it, the whole lane is closed.
+      const limit = (m.type === 'fetch' ? m.timeoutMs : 0) + GRACE_MS;
+      const timer = setTimeout(() => {
+        this.#waiting.delete(id);
+        reject(new LaneError('lane does not answer'));
+        this.close();
+      }, limit);
+      const settle =
+        <T>(f: (value: T) => void) =>
+        (value: T) => {
+          clearTimeout(timer);
+          f(value);
+        };
+      this.#waiting.set(id, { resolve: settle(resolve), reject: settle(reject) });
       this.#child.send({ ...m, id }, (error) => {
-        if (error && this.#waiting.delete(id)) reject(new LaneError('lane died'));
+        const w = this.#waiting.get(id);
+        if (error && this.#waiting.delete(id)) w?.reject(new LaneError('lane died'));
       });
     });
   }

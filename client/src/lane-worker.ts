@@ -3,6 +3,7 @@ import { BypassCheck } from './bypass.ts';
 import type { FromWorker, ToWorker } from './lane.ts';
 
 const check = new BypassCheck();
+process.on('disconnect', () => process.exit(0)); // first, so that a parent that dies early leaves no tunnel behind
 const send = (m: FromWorker) => new Promise<void>((done) => process.send!(m, undefined, undefined, () => done()));
 
 // The package prints its own trace to the console. The exit's Nym address appears only there.
@@ -41,7 +42,6 @@ if (exitIp === null) {
 }
 await send({ type: 'ready', exitIp, exitAddress, setupMs, readyMs: since() });
 
-process.on('disconnect', () => process.exit(0));
 process.on('message', (message: ToWorker) => void handle(message));
 
 async function handle(m: ToWorker): Promise<void> {

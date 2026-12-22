@@ -49,11 +49,13 @@ export class BypassCheck {
   }
 
   result(): BypassResult {
-    const tunnel = new Set(this.connections.filter((c) => c.phase === 'setup').map((c) => c.host));
-    const bypass = this.connections.filter((c) => c.phase === 'app' && !tunnel.has(c.host));
+    const name = (c: Connection) => `${c.host}:${c.port}`;
+    // Mixnet traffic uses no UDP, so a UDP socket never counts as part of the tunnel.
+    const tunnel = new Set(this.connections.filter((c) => c.phase === 'setup' && c.host !== 'udp').map(name));
+    const bypass = this.connections.filter((c) => c.phase === 'app' && !tunnel.has(name(c)));
     return {
       tunnelHosts: [...tunnel],
-      bypass: [...new Set(bypass.map((c) => `${c.host}:${c.port}`))],
+      bypass: [...new Set(bypass.map(name))],
       connections: [...this.connections],
     };
   }

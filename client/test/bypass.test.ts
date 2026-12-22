@@ -1,3 +1,4 @@
+import { createSocket } from 'node:dgram';
 import { createServer, type AddressInfo } from 'node:net';
 import { afterEach, expect, test } from 'vitest';
 import { BypassCheck, supportsBypassCheck } from '../src/bypass.ts';
@@ -31,8 +32,20 @@ test('hosts of the setup phase stay allowed, the baseline phase is not counted',
     await fetch(`http://localhost:${port}`).catch(() => {});
     check.phase = 'baseline';
     await fetch(`http://127.0.0.1:${port}`).catch(() => {});
-    expect(check.result()).toMatchObject({ tunnelHosts: ['localhost'], bypass: [] });
+    expect(check.result()).toMatchObject({ tunnelHosts: [`localhost:${port}`], bypass: [] });
     expect(check.connections).toHaveLength(3);
+  });
+});
+
+test('another port of a tunnel host, and any UDP socket, is a bypass', async () => {
+  await local(async (port) => {
+    check = new BypassCheck();
+    await fetch(`http://localhost:${port}`).catch(() => {});
+    createSocket('udp4').close();
+    check.phase = 'app';
+    await fetch('http://localhost:59999').catch(() => {});
+    createSocket('udp4').close();
+    expect(check.result().bypass).toEqual(['localhost:59999', 'udp:0']);
   });
 });
 
