@@ -5,5 +5,7 @@ export const TOKEN = '0xfa408ab62a3c21dd5c95c67f000c978b8d5c18bd';
 export const GATEWAY = 'https://farebox-bnb.vercel.app';
 /** ERC-8004 identity registry on BSC testnet. */
 export const REGISTRY = '0x8004a818bfb912233c491871b3d84c89a494bd9e';
+/** Our record in it: https://testnet.bscscan.com/nft/0x8004a818bfb912233c491871b3d84c89a494bd9e/3332 */
+export const AGENT_ID = 3332n;
 /** Two public nodes that the operator of the gateway does not run. */
 export const PUBLIC_NODES = ['https://bsc-testnet-dataseed.bnbchain.org', 'https://bsc-testnet-rpc.publicnode.com'] as const;

@@ -4,7 +4,7 @@
   "why": "the deployer has no test BNB yet; on the live testnet the contract gets the same address",
   "command": "npm run fork-books",
   "date": "2026-12-22",
-  "forkedAtBlock": 150017226,
+  "forkedAtBlock": 150017975,
   "contract": "0xe9f0b06d09d53cbf105f044106460cd7746a30f2",
   "deploy": {
     "operator": "0x23F7025EeA25017b426CfaB4c1067A50F659B1A4",
@@ -20,42 +20,42 @@
     }
   },
   "example": {
-    "buyer": "0xe31747B2cCFC43f02206E5252fC2aA989e0c2c2A",
+    "buyer": "0xe1a50421c77F013a04A3cb40C4BFd935B80BfcF8",
     "id": "2",
-    "buyTx": "0xb7a31af76daec517514db367312e1ad19d974432251b2a8d277cc5afe996741e",
-    "issueTx": "0x1614f457a18392d7eb7a5cc488ff2e76cb5f0e31d8a39cf2df1b1f2ba3260aee",
+    "buyTx": "0xd4f4c5aed2eaa7b81699836740f4c47ea090f5734b29f96668a93afcf00d472b",
+    "issueTx": "0xf2d4db227d09c7d2572fa2e453d24aeb9125aaf3606b663ce04835a277736d5b",
     "epoch": 0,
+    "goodTickets": 50,
     "buy": {
       "status": "success",
-      "gas": 264800
+      "gas": 264692
     },
     "issue": {
       "status": "success",
-      "gas": 1219101
-    },
-    "ticketsThatVerifyUnderTheKeyOnChain": 50
+      "gas": 1219005
+    }
   },
-  "operatorPaid": "24 tFBX for 24 books",
+  "operatorPaid": "119 tFBX for 119 books",
   "refund": {
-    "book": 25,
+    "book": 120,
     "buy": {
-      "hash": "0x6bb27c08b3e713017aab5d1d386892af0cc0a80dd26b84cbc666155947dc1657",
-      "gas": 276980,
-      "block": 150017571
+      "hash": "0xf232e0c54c08fd261787c10e56efcd53470a40eb1ede413b2e9cf6bb4b78427e",
+      "gas": 276908,
+      "block": 150019094
     },
     "refund": {
-      "hash": "0xae796dd87b491ed5db438c3621f6737ecf1125a524a93215134d09b090675fd6",
+      "hash": "0xf1ff1e1a3bf81d1ac446882243d0bbb3dab377044eb2c2ec210f096f4c6c887b",
       "gas": 60639,
-      "block": 150017600
+      "block": 150019119
     }
   },
   "testBuyers": {
     "buyers": 24,
-    "books": 24,
-    "tickets": 1200,
+    "booksInThisRun": 119,
+    "goodTickets": 5950,
     "ours": true,
-    "seconds": 52
+    "seconds": 278
   },
-  "booksIssued": 24,
+  "booksIssued": 119,
   "newBuyers": 24
 }
