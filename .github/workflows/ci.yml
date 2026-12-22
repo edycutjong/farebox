@@ -33,3 +33,23 @@ jobs:
       - run: npm ci
       - run: npm run lint -w @farebox/contracts
       - run: npm run test:contracts
+  # The flows through the mixnet pass behind a firewall that knows only Nym's API and one entry gateway; a planted direct call does not.
+  bypass-firewall:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - run: docker build -q -f ci/firewall.Dockerfile -t farebox-firewall .
+      - run: docker run --rm --cap-add NET_ADMIN farebox-firewall
+  # The published numbers come out of the published logs again, byte for byte.
+  reproduce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run attack
+      - run: npm run report
+      - run: git diff --exit-code -- evidence docs
