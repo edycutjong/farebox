@@ -1,0 +1,48 @@
+import { createServer, type AddressInfo } from 'node:net';
+import { afterEach, expect, test } from 'vitest';
+import { BypassCheck, supportsBypassCheck } from '../src/bypass.ts';
+
+let check: BypassCheck | undefined;
+afterEach(() => check?.stop());
+
+async function local(run: (port: number) => Promise<void>) {
+  const server = createServer((s) => s.end('HTTP/1.1 200 OK\r\ncontent-length: 0\r\nconnection: close\r\n\r\n')).listen(0);
+  try {
+    await run((server.address() as AddressInfo).port);
+  } finally {
+    server.close();
+  }
+}
+
+test('a direct fetch after setup is caught, with its host name', async () => {
+  await local(async (port) => {
+    check = new BypassCheck();
+    check.phase = 'app';
+    await fetch(`http://localhost:${port}`).catch(() => {});
+    expect(check.result().bypass).toEqual([`localhost:${port}`]);
+  });
+});
+
+test('hosts of the setup phase stay allowed, the baseline phase is not counted', async () => {
+  await local(async (port) => {
+    check = new BypassCheck();
+    await fetch(`http://localhost:${port}`).catch(() => {});
+    check.phase = 'app';
+    await fetch(`http://localhost:${port}`).catch(() => {});
+    check.phase = 'baseline';
+    await fetch(`http://127.0.0.1:${port}`).catch(() => {});
+    expect(check.result()).toMatchObject({ tunnelHosts: ['localhost'], bypass: [] });
+    expect(check.connections).toHaveLength(3);
+  });
+});
+
+test('an attempt that is refused still counts', async () => {
+  check = new BypassCheck('app');
+  await fetch('http://127.0.0.1:59999').catch(() => {});
+  expect(check.result().bypass).toContain('127.0.0.1:59999');
+});
+
+test('knows which Node versions hide sockets', () => {
+  expect(['22.16.0', '24.1.0', '23.9.0', '20.19.0'].map(supportsBypassCheck)).toEqual([false, false, false, false]);
+  expect(['22.17.0', '24.2.0', '25.0.0'].map(supportsBypassCheck)).toEqual([true, true, true]);
+});
