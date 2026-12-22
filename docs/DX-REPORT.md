@@ -28,3 +28,5 @@ Written while building, with versions and measured numbers. `@nymproject/mix-fet
 | Public nodes, 200 `eth_getBalance` calls through one Nym exit, one at a time | BNB Chain and PublicNode, mainnet and testnet: 200 of 200. dRPC: mainnet refused the first call (429), testnet the 17th (408, "free plan") |
 | Public testnet nodes drop old state fast, so a fork can break in minutes (`missing trie node`) | `bsc-testnet-dataseed` answered 100 blocks back and failed at 200. PublicNode still had state 5,000 blocks back |
 | MegaFuel on testnet, `pm_isSponsorable` | `register(string)` on the ERC-8004 registry: yes. A call to an address without a policy: no |
+| Gas cap per transaction on BSC testnet, named by the node's own error | 16,777,216; `issue` for 50 tickets uses 1.2 M |
+| Neon database called from a Vercel function, both in US East | 1.15 s for the first statement after six idle minutes (one run), then mostly 3 to 14 ms |
