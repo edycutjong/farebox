@@ -1,0 +1,51 @@
+{
+  "what": "gas used by whole transactions, FareboxBooks compiled with three book sizes",
+  "where": "local fork of BSC testnet (anvil, hardfork prague), not the live testnet",
+  "date": "2026-12-23",
+  "solc": "0.8.28, optimizer 1000 runs",
+  "note": "first = the buyer's first book; second = a returning buyer",
+  "runs": [
+    {
+      "tickets": 10,
+      "deploy": 2964932,
+      "first": {
+        "buy": 188848,
+        "issue": 477508,
+        "ok": "success/success"
+      },
+      "second": {
+        "buy": 171712,
+        "issue": 402781,
+        "ok": "success/success"
+      }
+    },
+    {
+      "tickets": 50,
+      "deploy": 2964932,
+      "first": {
+        "buy": 303680,
+        "issue": 1214157,
+        "ok": "success/success"
+      },
+      "second": {
+        "buy": 286616,
+        "issue": 1139557,
+        "ok": "success/success"
+      }
+    },
+    {
+      "tickets": 100,
+      "deploy": 2964932,
+      "first": {
+        "buy": 447447,
+        "issue": 2038499,
+        "ok": "success/success"
+      },
+      "second": {
+        "buy": 436890,
+        "issue": 1963767,
+        "ok": "success/success"
+      }
+    }
+  ]
+}
