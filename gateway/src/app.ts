@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { SERVED } from '@farebox/client/methods';
 import type { Call } from '@farebox/client/names';
 import type { Issuer } from './issuer.ts';
+import { CapReached, type Relay } from './relay.ts';
 import { ask, NODES, READ_ONLY, type Forward, type RpcAnswer } from './nodes.ts';
 import type { NewRow, Store } from './store.ts';
 import { checkTicket, precheck, type Keys } from './verify.ts';
@@ -19,6 +20,8 @@ export interface Env {
   /** Keys of the linking test's baseline. Empty outside a test run. */
   apiKeys: ReadonlySet<string>;
   issuer: Issuer | null;
+  /** Pays for visitors with test money. Absent where nothing can be sent. */
+  relay?: Relay | null;
   isExit: (ip: string) => boolean | null;
   now: () => number;
   sweepSecret?: string;
@@ -148,6 +151,16 @@ export function createGateway(env: Env): (req: Request) => Promise<Response> {
         const { status, ...body } = await env.issuer.issue(BigInt(issue[1]!));
         return await answer(status, body);
       }
+      if (path === '/api/order' && req.method === 'POST') {
+        row.method = 'order';
+        row.chain = CONTRACT_CHAIN;
+        if (!env.relay) throw new Refused(503, 'the contract is not on this chain yet');
+        const text = await req.text();
+        row.body_bytes = Buffer.byteLength(text);
+        if (text.length > MAX_BODY) throw new Refused(413, 'request too large');
+        const { status, ...body } = await env.relay.order(text);
+        return await answer(status, body);
+      }
       if (path === '/api/issue-sweep' && req.method === 'GET') {
         if (!env.sweepSecret || h.get('authorization') !== `Bearer ${env.sweepSecret}`) return json(401, { error: 'not for you' });
         return json(200, env.issuer ? await env.issuer.sweep() : { issued: [] });
@@ -164,7 +177,8 @@ export function createGateway(env: Env): (req: Request) => Promise<Response> {
       }
       if (path === '/api/health' && req.method === 'GET') {
         const current = await currentEpoch();
-        return json(200, { epoch: current, contract: env.contract, contractChain: CONTRACT_CHAIN, chains: Object.keys(NODES).map(Number), issuing: env.issuer !== null });
+        const onSale = env.relay ? await env.relay.onSale() : false;
+        return json(200, { epoch: current, contract: env.contract, contractChain: CONTRACT_CHAIN, chains: Object.keys(NODES).map(Number), issuing: env.issuer !== null, onSale, ...(onSale ? { left: await env.relay!.left() } : {}) });
       }
       return json(404, { error: 'not found' });
     } catch (e) {
@@ -204,8 +218,25 @@ export function createGateway(env: Env): (req: Request) => Promise<Response> {
     row.calls = calls;
     row.method = calls.map((c) => c.method).join('+');
     if (READ_ONLY.has(row.chain) && calls.some((c) => c.method === 'eth_sendRawTransaction')) throw new Refused(403, 'this chain is served for reading only');
-    if (calls.some((c) => c.method === 'farebox_drip')) throw new Refused(503, 'this gateway gives no gas at the moment');
+    // Test gas: refused, when it can be, before the ticket burns.
+    const drip = calls.find((c) => c.method === 'farebox_drip');
+    if (drip) {
+      if (!env.relay || !(await env.relay.onSale())) throw new Refused(503, 'this gateway gives no gas at the moment');
+      if (row.chain !== CONTRACT_CHAIN || calls.length !== 1 || !ticket) throw new Refused(400, 'farebox_drip goes alone, with a ticket, on chain 97');
+      const refusal = await env.relay.dripRefusal((drip.params as unknown[])[0]);
+      if (refusal) throw new Refused(refusal.status, refusal.error);
+    }
     if (ticket && !(await env.store.burn(ticket.epoch, ticket.serial))) throw new Refused(409, 'ticket already used');
+    if (drip) {
+      try {
+        const result = await env.relay!.drip((drip.params as `0x${string}`[])[0]!);
+        const a = { jsonrpc: '2.0', id: drip.id, result };
+        return await answer(200, single ? a : [a]);
+      } catch (e) {
+        if (e instanceof CapReached) throw new Refused(429, e.message);
+        throw new Refused(502, 'the test gas was not sent; the ticket is spent');
+      }
+    }
 
     const t = performance.now();
     let answers: RpcAnswer[];

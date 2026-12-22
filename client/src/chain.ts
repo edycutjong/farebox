@@ -26,6 +26,7 @@ export const ABI = parseAbi([
   'function buy(uint32 epoch, bytes blinded) returns (uint256 id)',
   'function refund(uint256 id)',
   'struct Book { address payer; uint32 epoch; uint64 boughtAt; address buyer; uint8 status; uint64 newBuyersAtIssue; bytes32 pointsHash; }',
+  'function lastBookId() view returns (uint256)',
   'function getBook(uint256 id) view returns (Book)',
   'function approve(address spender, uint256 amount) returns (bool)',
   'function tokenURI(uint256 agentId) view returns (string)',

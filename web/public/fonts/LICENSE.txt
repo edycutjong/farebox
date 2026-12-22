@@ -1,0 +1,7 @@
+The fonts in this folder are licensed under the SIL Open Font License 1.1 (https://openfontlicense.org).
+
+Special Gothic Condensed One (sgco.woff2): Copyright the Special Gothic Project Authors.
+Libre Franklin (franklin.woff2): Copyright the Libre Franklin Project Authors.
+Sometype Mono (sometype.woff2): Copyright the Sometype Mono Project Authors.
+
+They are served from this site so that the page asks no other host for anything.

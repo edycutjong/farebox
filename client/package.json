@@ -21,7 +21,8 @@
     "./pinned": "./src/pinned.ts",
     "./endpoint": "./src/endpoint.ts",
     "./advice": "./src/advice.ts",
-    "./record": "./src/record.ts"
+    "./record": "./src/record.ts",
+    "./order": "./src/order.ts"
   },
   "dependencies": {
     "@noble/curves": "2.5.2",

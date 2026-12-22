@@ -1,0 +1,200 @@
+import './guard.ts';
+import './styles.css';
+import { $, el, short } from './dom.ts';
+import { log, truth, attack, scores, STOPS } from './recorded.ts';
+import longlog from '../../evidence/linking/longlog.json' with { type: 'json' };
+import { slip, stub } from './slip.ts';
+
+const NS = 'http://www.w3.org/2000/svg';
+const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
+
+/** Takes a copy of the site, so that the counter and the bus open without asking our host again. */
+$('#take').addEventListener('click', async () => {
+  const button = $<HTMLButtonElement>('#take');
+  button.disabled = true;
+  button.textContent = 'Packing the bus…';
+  if ('serviceWorker' in navigator) {
+    await Promise.race([
+      navigator.serviceWorker
+        .register('/sw.js', { updateViaCache: 'none' })
+        .then(() => navigator.serviceWorker.ready)
+        .catch(() => null),
+      new Promise((r) => setTimeout(r, 8000)),
+    ]);
+  }
+  for (const k of Object.keys(sessionStorage)) if (k.startsWith('farebox.')) sessionStorage.removeItem(k);
+  location.assign('/counter');
+});
+
+/** The two records side by side, both cut from the recorded logs. */
+async function sideBySide(): Promise<void> {
+  const who = await truth();
+  const keyed = await log('key-direct');
+  const wallet = (calls: unknown) => {
+    const text = JSON.stringify(calls).toLowerCase();
+    for (const w of who.keys()) if (text.includes(w.slice(2))) return w;
+    return null;
+  };
+  const byKey = new Map<string, { w: string; method: string; t: number }[]>();
+  for (const r of keyed.rows) {
+    const w = wallet(r.calls);
+    if (!w || !r.api_key) continue;
+    byKey.set(r.api_key, [...(byKey.get(r.api_key) ?? []), { w, method: r.method, t: r.t_ms }]);
+  }
+  const [key, rows] = [...byKey].find(([, list]) => new Set(list.map((x) => x.w)).size === 4) ?? [...byKey][0]!;
+  const start = keyed.rows[0]!.t_ms;
+  const distinct = [...new Set(rows.map((r) => r.w))];
+  const shown = [...distinct.map((w) => rows.find((r) => r.w === w)!), ...distinct.map((w) => rows.filter((r) => r.w === w).at(-1)!)].sort((a, b) => a.t - b.t);
+  const at = (t: number) => `+${((t - start) / 1000).toFixed(1)} s`;
+  $('#card').replaceChildren(
+    el('header', {}, el('b', {}, 'ONE CUSTOMER'), el('span', {}, `${key.slice(0, 10)}…`)),
+    el('ul', {}, ...shown.map((r) => el('li', {}, el('span', {}, at(r.t)), el('strong', {}, short(r.w)), el('span', {}, r.method.split('+')[0]!)))),
+  );
+  const pencil = document.createElementNS(NS, 'svg');
+  pencil.setAttribute('width', '30');
+  pencil.setAttribute('height', '330');
+  pencil.setAttribute('aria-hidden', 'true');
+  pencil.innerHTML = '<path d="M22 8C2 26 3 96 5 164S6 300 22 318M7 50c8 2 11 1 17 0M5 130c7 2 12 1 19 0M5 210c7 2 12 1 19 0M8 290c5 1 9 1 16-1" fill="none" stroke="#B3231B" stroke-width="3.4" stroke-linecap="round"/>';
+  $('#card').append(pencil);
+
+  const ticketed = await log('tickets-own-clock');
+  const stubs: SVGSVGElement[] = [];
+  for (const r of ticketed.rows) {
+    const w = wallet(r.calls);
+    if (!w || !r.ticket_serial || stubs.length >= 24) continue;
+    stubs.push(stub({ serial: r.ticket_serial, wallet: short(w), method: r.method.split('+')[0]! }));
+  }
+  stubs.forEach((s, i) => {
+    const row = Math.floor(i / 4);
+    const jitter = (parseInt(s.querySelector('text:last-of-type')!.textContent!.slice(4, 6), 16) || 7) % 9;
+    s.style.left = `${(i % 4) * 22 + jitter - 4 + (row % 2) * 5}%`;
+    s.style.bottom = `${row * 52 - 42 + jitter * 2}px`;
+    s.style.rotate = `${jitter * 5 - 20}deg`;
+    s.style.animationDelay = `${i * 55}ms`;
+  });
+  $('#hopper').replaceChildren(...stubs);
+  const paid = ticketed.rows.filter((r) => r.ticket_serial).length;
+  $('#hopper-count').textContent = `${stubs.length} of the ${paid} paid rows of one recorded run drawn here.`;
+
+  const first = ticketed.rows.find((r) => r.ticket_serial)!.ticket_serial!;
+  $('#hero-slip').replaceChildren(slip({ serial: first, punched: true }));
+}
+
+/** The lever: four ways of asking, the same attacker, the red pencil. */
+function lever(): void {
+  const range = $<HTMLInputElement>('#stop');
+  const labels = [...document.querySelectorAll<HTMLLIElement>('#stops li')];
+  let run = 0;
+  const select = () => {
+    const i = Number(range.value);
+    labels.forEach((l, k) => l.classList.toggle('now', k === i));
+    range.setAttribute('aria-valuetext', labels[i]!.textContent!);
+    document.querySelectorAll('#table tbody tr').forEach((tr) => tr.classList.toggle('now', (tr as HTMLElement).dataset.stop === STOPS[i]));
+    $('#always').hidden = STOPS[i] !== 'tickets-own-clock';
+    $('#always').textContent = scores.results.find((r) => r.mode === 'tickets-own-clock' && r.hour === 'busy')!.label ?? '';
+  };
+  const pull = async () => {
+    const mine = ++run;
+    const stop = STOPS[Number(range.value)]!;
+    $('#verdict').textContent = 'The node is reading its log…';
+    const result = await attack(stop);
+    if (mine !== run) return;
+    const n = result.wallets.length;
+    const grid = el('div', { class: 'wallets' }, ...result.wallets.map((w) => el('span', {}, w.slice(2, 7))));
+    const board = el('div', { class: 'board' }, grid);
+    $('#board').replaceChildren(board);
+    const box = board.getBoundingClientRect();
+    const centre = result.wallets.map((_, i) => {
+      const r = grid.children[i]!.getBoundingClientRect();
+      return [r.left - box.left + r.width / 2, r.top - box.top + r.height / 2] as const;
+    });
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'pencil');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', `${result.pairs.length} lines between ${n} wallets, ${result.right} of them right`);
+    // Wrong lines first, so that the right ones lie on top.
+    [...result.pairs].sort((a, b) => Number(a.right) - Number(b.right)).forEach((p, k) => {
+      const [x1, y1] = centre[result.wallets.indexOf(p.a)]!;
+      const [x2, y2] = centre[result.wallets.indexOf(p.b)]!;
+      const path = document.createElementNS(NS, 'path');
+      const bend = 14 + ((k * 7) % 23);
+      path.setAttribute('d', `M${x1},${y1 + 9}Q${(x1 + x2) / 2},${(y1 + y2) / 2 + bend} ${x2},${y2 + 9}`);
+      path.setAttribute('pathLength', '1');
+      path.setAttribute('class', p.right ? 'right' : 'wrong');
+      path.style.animationDelay = `${Math.min(k * 9, 900)}ms`;
+      svg.append(path);
+    });
+    board.append(svg);
+    const base = scores.results[0]!.regression.baseRate;
+    $('#verdict').textContent = `The node named ${result.pairs.length} pairs. ${result.right} were right, of ${result.truePairs} true pairs. Guessing gets ${pct(base)} right.`;
+    $('#verdict').append(el('span', { class: 'small', style: 'display:block;font-family:var(--body)' }, 'Trace 1 of 3, run here just now. Solid line: a right pair. Broken line: a wrong one. All three traces are in the table below.'));
+  };
+  range.addEventListener('input', () => {
+    select();
+    if ($('#board').childElementCount) void pull();
+  });
+  labels.forEach((l, i) =>
+    l.addEventListener('click', () => {
+      range.value = String(i);
+      range.dispatchEvent(new Event('input'));
+    }),
+  );
+  $('#pull').addEventListener('click', () => void pull());
+  tables();
+  select();
+  // The first time the lever comes into view, the node shows what it can do.
+  new IntersectionObserver((seen, watch) => {
+    if (!seen.some((e) => e.isIntersecting)) return;
+    watch.disconnect();
+    void pull();
+  }, { threshold: 0.6 }).observe($('.lever .track'));
+}
+
+const NAMES: Record<string, string> = {
+  'key-direct busy': 'API key, direct',
+  'key-mixnet busy': 'API key, through the mixnet',
+  'tickets-one-tunnel busy': 'Tickets, one tunnel',
+  'tickets-own-lanes busy': 'Tickets, a tunnel per wallet, no clock',
+  'tickets-own-clock busy': 'Tickets, a tunnel and a clock per wallet (farebox)',
+  'no-credential busy': 'Farebox’s log without the ticket (a keyless node)',
+  'tickets-own-lanes quiet': 'Quiet hour: tunnel per wallet, no clock',
+  'tickets-own-clock quiet': 'Quiet hour: farebox',
+};
+function table(caption: string, head: string[], rows: (string | number)[][], stops: (string | undefined)[] = []): HTMLTableElement {
+  return el(
+    'table',
+    {},
+    el('caption', {}, caption),
+    el('thead', {}, el('tr', {}, ...head.map((h) => el('th', { scope: 'col' }, h)))),
+    el('tbody', {}, ...rows.map((r, i) => el('tr', stops[i] ? { 'data-stop': stops[i] } : {}, ...r.map((c) => el('td', {}, c))))),
+  );
+}
+function tables(): void {
+  const results = scores.results;
+  $('#table').replaceChildren(
+    table(
+      'Measured. Three traces (quiet hour: six runs), pairs of wallets of one customer. The stronger of two attackers is quoted.',
+      ['How the customers asked', 'Pairs found', 'Names that were right', 'AUC (0.5 = guessing)'],
+      results.map((r) => {
+        const s = r[r.strongest as 'regression' | 'ratios'];
+        return [NAMES[`${r.mode} ${r.hour}`] ?? r.mode, `${s.right} of ${s.truePairs}`, pct(s.precision), s.auc.toFixed(2)];
+      }),
+      results.map((r) => (r.hour === 'busy' ? r.mode : undefined)),
+    ),
+    el('p', { class: 'small' }, `${results.find((r) => r.mode === 'tickets-own-clock' && r.hour === 'busy')!.label} Quiet hour: all 14 wallets on 5 exits.`),
+  );
+  const rules = results.find((r) => r.mode === 'tickets-own-clock' && r.hour === 'busy') as { rulesOnly?: { named: number; right: number } } | undefined;
+  if (rules?.rulesOnly)
+    $('#table').append(el('p', { class: 'small' }, `Also true: two rules about our own client alone, with no times and no tokens, find all ${rules.rulesOnly.right} pairs at about the same precision (${rules.rulesOnly.right} right of ${rules.rulesOnly.named.toLocaleString('en-US')} named). Tunnels were shared between customers in this test, never between two wallets of one customer.`));
+  $('#longlog').replaceChildren(
+    table(
+      'Simulated from recorded delays, not measured: what a longer log does. The clocks help only while the client stays on.',
+      ['Days', 'Client', 'Rule', 'F1', 'AUC'],
+      longlog.settings.map((s) => [s.days, s.client, s.rule, s.f1.toFixed(2), s.auc.toFixed(2)]),
+    ),
+  );
+}
+
+lever();
+void sideBySide();
+if (location.hash) document.querySelector(location.hash)?.scrollIntoView();

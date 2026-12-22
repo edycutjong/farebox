@@ -1,0 +1,161 @@
+/**
+ * The web page from the counter to the transfer, in a real browser, on a local fork of BSC testnet.
+ * `node report/src/web-e2e.ts [screenshot-dir]`, with the test keys in the environment.
+ * This is a test of the page and the gateway. It does NOT use the mixnet: the page is built with its test door, and says so.
+ */
+import { execFileSync, spawn } from 'node:child_process';
+import { mkdirSync, readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { extname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { PGlite } from '@electric-sql/pglite';
+import { chromium, type Page } from 'playwright-core';
+import { createPublicClient, createTestClient, createWalletClient, http, parseEther, type Hex } from 'viem';
+import { privateKeyToAccount } from 'viem/accounts';
+import { bscTestnet } from 'viem/chains';
+import { BOOKS, TOKEN } from '@farebox/client/pinned';
+import { createGateway } from '@farebox/gateway/app';
+import { Issuer } from '@farebox/gateway/issuer';
+import type { Forward, RpcAnswer } from '@farebox/gateway/nodes';
+import { Relay } from '@farebox/gateway/relay';
+import { toNode } from '@farebox/gateway/server';
+import { Store } from '@farebox/gateway/store';
+import { deploy, GENESIS } from '../../contracts/script/deploy.ts';
+
+const FORK = process.env.FORK_URL ?? 'https://bsc-testnet-rpc.publicnode.com';
+const [NODE, SITE] = ['http://127.0.0.1:8597', 'http://127.0.0.1:8602'];
+const root = fileURLToPath(new URL('../..', import.meta.url));
+const shots = process.argv[2] ?? `${root}web/dist-test/shots`;
+const env = (n: string) => process.env[n] as Hex;
+
+execFileSync('npm', ['run', 'build', '-w', '@farebox/web'], { cwd: root, stdio: 'ignore', env: { ...process.env, VITE_DIRECT: `${SITE}|${NODE}|${NODE}` } });
+mkdirSync(shots, { recursive: true });
+
+const anvil = spawn('anvil', ['--port', '8597', '--fork-url', FORK, '--hardfork', 'prague', '--silent', '--gas-price', '100000000', '--base-fee', '0'], { stdio: 'ignore' });
+let miner: NodeJS.Timeout | undefined;
+let failed = false;
+try {
+  const transport = http(NODE, { retryCount: 20, retryDelay: 300, timeout: 60_000 });
+  const chain = createPublicClient({ chain: bscTestnet, transport });
+  const test = createTestClient({ chain: bscTestnet, transport, mode: 'anvil' });
+  const relayAccount = privateKeyToAccount(env('RELAY_KEY'));
+  await chain.getBlockNumber();
+  for (const a of [privateKeyToAccount(env('DEPLOYER_KEY')).address, relayAccount.address]) await test.setBalance({ address: a, value: parseEther('1') });
+  await deploy(NODE);
+  await test.mine({ blocks: 70 });
+
+  const db = new PGlite();
+  await db.exec(readFileSync(`${root}gateway/schema.sql`, 'utf8'));
+  const store = new Store(db);
+  const keys = new Map([0, 1].map((e) => [e, BigInt(env(`EPOCH_SK_${e}`))]));
+  const forward: Forward = async (_chain, calls) => {
+    const res = await fetch(NODE, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(calls.map((c, i) => ({ jsonrpc: '2.0', id: i + 1, method: c.method, params: c.params }))) });
+    const got = (await res.json()) as RpcAnswer[];
+    // anvil suggests 1 gwei; BSC testnet's nodes say 0.1 gwei (checked 23 Dec 2026), and the drip is sized for that.
+    return calls.map((c, i) => ({ ...got.find((a) => a.id === i + 1)!, id: c.id, ...(c.method === 'eth_gasPrice' ? { result: '0x5f5e100' } : {}) }));
+  };
+  const issuer = new Issuer({ chain, wallet: createWalletClient({ chain: bscTestnet, transport, account: relayAccount }), account: relayAccount, contract: BOOKS, keys, store, now: Date.now });
+  const relay = new Relay({ chain, account: relayAccount, send: (to, data, value) => issuer.send(to, data, value), contract: BOOKS, token: TOKEN, store, now: Date.now });
+  const gateway = toNode(createGateway({ store, contract: BOOKS, genesis: Number(GENESIS), keys, forward, apiKeys: new Set(), issuer, relay, isExit: () => null, now: Date.now }));
+
+  const types: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
+  const server = createServer((req, res) => {
+    const path = new URL(req.url!, SITE).pathname;
+    if (path.startsWith('/api/')) return void gateway(req, res);
+    const file = path === '/' ? '/index.html' : extname(path) ? path : `${path}.html`;
+    try {
+      const body = readFileSync(`${root}web/dist-test${file}`);
+      res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' });
+      res.end(body);
+    } catch {
+      res.writeHead(404).end();
+    }
+  }).listen(8602, '127.0.0.1');
+  let mining = false;
+  miner = setInterval(() => {
+    if (mining) return;
+    mining = true;
+    void test.mine({ blocks: 70 }).finally(() => (mining = false));
+  }, 400);
+
+  const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  const shot = async (p: Page, name: string) => void (await p.screenshot({ path: `${shots}/${name}.png`, fullPage: true }));
+  const check = (ok: boolean, what: string) => {
+    console.log(`${ok ? 'PASS' : 'FAIL'} ${what}`);
+    failed ||= !ok;
+  };
+
+  await page.goto(SITE);
+  await page.waitForSelector('#hopper .stub');
+  await page.waitForTimeout(2000);
+  await shot(page, '01-home');
+  await page.click('#stops li:nth-child(1)');
+  await page.click('#pull');
+  await page.waitForFunction(() => /named \d+ pairs/.test(document.querySelector('#verdict')!.textContent!) && !!document.querySelector('.pencil path'));
+  const linked = await page.textContent('#verdict');
+  check(/named 42 pairs\. 42 were right, of 42/.test(linked!), `lever, API key: ${linked!.split('Trace')[0]}`);
+  await page.click('#stops li:nth-child(4)');
+  await page.waitForFunction(() => !document.querySelector('#verdict')!.textContent!.includes('named 42 pairs'));
+  await page.waitForTimeout(1500);
+  check(await page.isVisible('#always'), 'stop 4 carries its always-line');
+  console.log('     lever, farebox:', (await page.textContent('#verdict'))!.split('Trace')[0]);
+  await page.locator('.lever').screenshot({ path: `${shots}/02-lever.png` });
+
+  const started = Date.now();
+  await page.click('#take');
+  await page.waitForURL('**/counter');
+  await page.waitForSelector('text=You hold 50 tickets.', { timeout: 90_000 });
+  check(true, `counter: 50 tickets in ${((Date.now() - started) / 1000).toFixed(1)} s`);
+  await shot(page, '03-counter');
+  await page.evaluate(() => sessionStorage.setItem('test-exit', '198.51.100.24'));
+  console.log((await page.locator('.steps li').allInnerTexts()).map((t) => '     ' + t.replace(/\n+/g, ' | ')).join('\n'));
+  await page.getByRole('link', { name: 'Board the bus' }).click();
+  await page.waitForSelector('text=Send 0.000001 tBNB', { timeout: 60_000 }).catch(async (e: unknown) => {
+    console.log(await page.innerText('main'), errors);
+    throw e;
+  });
+  await page.click('text=Send 0.000001 tBNB');
+  await page.waitForSelector('text=Now try it on me', { timeout: 60_000 }).catch(async (e: unknown) => {
+    console.log('RIDE', await page.innerText('.ride > .side:first-child'), errors);
+    throw e;
+  });
+  check((await page.textContent('.steps'))!.includes('confirmed'), 'ride: a transfer confirmed on the fork');
+  check((await page.locator('#mine li').count()) >= 4, `ride: ${await page.locator('#mine li').count()} own rows read from the node`);
+  await page.click('text=Now try it on me');
+  check(await page.isVisible('text=It found you.'), 'alone on the bus, the node finds you, and the page says so');
+  await page.click('#cheat');
+  check((await page.textContent('#cheated'))!.includes('leak guard: WebSocket'), 'a planted WebSocket is stopped by the guard');
+  await shot(page, '04-ride');
+  await page.getByRole('link', { name: 'Ride again as a second wallet' }).click();
+  await page.waitForSelector('text=Send 0.000001 tBNB', { timeout: 60_000 });
+  check(true, 'second wallet boards with the same book');
+
+  for (const path of ['report', 'baseline']) {
+    await page.goto(`${SITE}/${path}`);
+    await page.waitForTimeout(500);
+    await shot(page, `05-${path}`);
+  }
+  const phone = await (await browser.newContext({ viewport: { width: 375, height: 800 }, deviceScaleFactor: 2 })).newPage();
+  phone.on('pageerror', (e) => errors.push(e.message));
+  for (const path of ['', 'counter', 'ride', 'report']) {
+    await phone.goto(`${SITE}/${path}`);
+    await phone.waitForTimeout(1500);
+    const wide = await phone.evaluate(() => document.documentElement.scrollWidth);
+    check(wide <= 375, `375 px, /${path}: page is ${wide} px wide`);
+    await shot(phone, `06-phone-${path || 'home'}`);
+  }
+  // Expected: no sw.js in the test build, and 425 while a purchase is not final yet.
+  const real = errors.filter((e) => !/425|fetching the script/.test(e));
+  check(real.length === 0, `no page errors${real.length ? `: ${real.slice(0, 4).join(' | ')}` : ''}`);
+  await browser.close();
+  server.close();
+} finally {
+  clearInterval(miner);
+  anvil.kill();
+}
+process.exit(failed ? 1 : 0);

@@ -2,6 +2,7 @@
 .env.*
 node_modules/
 dist/
+dist-test/
 coverage/
 .vercel/
 contracts/out/

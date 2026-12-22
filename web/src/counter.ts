@@ -1,0 +1,181 @@
+/** The counter: 50 secret numbers, sealed here, punched by the operator through the seal, checked by the contract. */
+import './guard.ts';
+import './styles.css';
+import { bytesToHex, decodeEventLog, hexToBytes, keccak256, type Hex } from 'viem';
+import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
+import { ABI, Chain } from '@farebox/client/chain';
+import { ORDER_DOMAIN, ORDER_TYPES } from '@farebox/client/order';
+import { decodeG1, encodeG1, encodeG2, encodeHeader, openTicket, sealTicket, TICKETS_PER_BOOK, type Domain, type SealedTicket } from '@farebox/client/tickets';
+import { gatewayHead } from '@farebox/client/wire';
+import { BOOKS, CHAIN_ID, EXPLORER, gateway, nodes } from './config.ts';
+import { openTunnel, MixnetDown, type Tunnel } from './door.ts';
+import { $, breathe, el, link, short, sleep, Steps } from './dom.ts';
+import { act, button, mixnetDown, notice, recorded } from './notices.ts';
+import { forgetSeats, saveBook } from './session.ts';
+import { DIE, slip } from './slip.ts';
+
+const stage = $('#stage');
+const after = $('#after');
+const steps = new Steps({
+  gateway: 'Finding a way into the mixnet',
+  call: 'First call through the mixnet',
+  key: 'Epoch key read from two public BSC nodes, and equal',
+  numbers: `${TICKETS_PER_BOOK} secret numbers made in this tab`,
+  sealed: 'Sealed (blinded)',
+  order: 'Order signed and sent',
+  bought: 'Book bought, money held in escrow',
+  punched: 'Punched, and checked by the contract',
+  opened: 'Envelope opened, every signature checked here',
+});
+$('#steps').append(steps.list);
+
+stage.append(slip({ serial: bytesToHex(crypto.getRandomValues(new Uint8Array(32))).slice(2) }));
+const envelope = el('div', { class: 'envelope' });
+envelope.innerHTML = `<svg viewBox="0 0 320 300" preserveAspectRatio="none" aria-hidden="true"><path d="M0,0 L160,72 L320,0" fill="none" stroke="#b9b199" stroke-width="2"/></svg>`;
+envelope.append(el('p', {}, 'The operator sees the envelope, never the number inside.'));
+const die = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+die.setAttribute('class', 'die');
+die.setAttribute('viewBox', '-14 -14 28 28');
+die.setAttribute('aria-hidden', 'true');
+die.innerHTML = `<path d="${DIE}" transform="rotate(45)" fill="#14231d"/>`;
+stage.append(envelope, die);
+
+async function json<T>(tunnel: Tunnel, url: string, init: { method?: string; body?: string } = {}, timeoutMs = 45_000): Promise<{ status: number; body: T }> {
+  const res = await tunnel.fetch(url, { ...init, ...(init.body ? { headers: { 'content-type': 'application/json' } } : {}) }, timeoutMs);
+  return { status: res.status, body: JSON.parse(res.body) as T };
+}
+
+/** Where books are not sold, the visitor still sees the mixnet work: a real question, a real answer, the exit it came from. */
+async function lookAround(tunnel: Tunnel, title: string, why: string): Promise<void> {
+  const box = notice(title, why, recorded(), act('/report', 'Read the routing report', 'line'));
+  after.replaceChildren(box);
+  const head = await json<{ block: { number: Hex }; gasPrice: Hex }>(tunnel, gatewayHead(gateway, CHAIN_ID)).catch(() => null);
+  if (head?.status !== 200) return;
+  box.querySelector('p')!.append(
+    ` Your tunnel works, though: BSC testnet is at block ${Number(head.body.block.number)}, asked just now through the mixnet. The node saw exit ${tunnel.exitIp}, not you.`,
+  );
+}
+
+async function run(): Promise<void> {
+  let tunnel: Tunnel;
+  try {
+    tunnel = await openTunnel((step, state, seconds) => {
+      const key = step === 'call' ? 'call' : 'gateway';
+      if (state === 'run') steps.run(key);
+      else if (step === 'exit') steps.done('gateway', `after ${seconds!.toFixed(1)} s`);
+      else if (step === 'call') steps.done('call');
+    });
+  } catch (e) {
+    if (!(e instanceof MixnetDown)) throw e;
+    steps.fail('no tunnel');
+    after.replaceChildren(mixnetDown());
+    return;
+  }
+  steps.done('gateway');
+  steps.done('call', `The other end sees exit ${tunnel.exitIp}`);
+
+  const health = await json<{ onSale?: boolean; left?: { books: { hour: number; total: number; nextInMinutes: number } } }>(tunnel, `${gateway}/api/health`);
+  if (!health.body.onSale) {
+    return lookAround(
+      tunnel,
+      'Test books are not on sale yet.',
+      'The ticket contract is not on BSC testnet yet: its deployer is waiting for free test BNB. Nothing is faked in the meantime.',
+    );
+  }
+  const left = health.body.left!.books;
+  if (left.total === 0) return lookAround(tunnel, 'All test books are handed out.', 'The test relay has a fixed number, so that nobody can drain it.');
+  if (left.hour === 0) return lookAround(tunnel, 'Test books are used up for this hour.', `Next one in ${left.nextInMinutes} minutes.`);
+
+  const chain = new Chain(tunnel, nodes, BOOKS);
+  steps.run('key');
+  const epoch = await chain.read<number>('currentEpoch');
+  const key = await chain.epochKey(epoch);
+  const keyHex = bytesToHex(encodeG2(key));
+  steps.done('key', `epoch ${epoch}, key ${keccak256(keyHex).slice(0, 10)}…: the same key for everyone, so it marks nobody`);
+
+  const domain: Domain = { chainId: CHAIN_ID, contract: BOOKS, epoch };
+  const sealed: SealedTicket[] = [];
+  const points: Uint8Array[] = [];
+  steps.run('numbers');
+  for (let i = 0; i < TICKETS_PER_BOOK; i++) {
+    const t = sealTicket(domain);
+    sealed.push(t.sealed);
+    points.push(encodeG1(t.blinded));
+    if (i % 5 === 4) await breathe();
+  }
+  steps.done('numbers', `the first one is ${bytesToHex(sealed[0]!.serial).slice(0, 18)}…`);
+  stage.querySelector('.slip')!.replaceWith(slip({ serial: bytesToHex(sealed[0]!.serial).slice(2), epochKey: keccak256(keyHex).slice(2) }));
+  const blinded = `0x${points.map((p) => bytesToHex(p).slice(2)).join('')}` as Hex;
+  stage.dataset.at = 'sealed';
+  steps.done('sealed', `${points.length} blinded points. The first: ${blinded.slice(34, 52)}…`);
+
+  const buyer = privateKeyToAccount(generatePrivateKey());
+  const message = { buyer: buyer.address, epoch, pointsHash: keccak256(blinded), nonce: BigInt(Date.now()), deadline: BigInt(Math.floor(Date.now() / 1000) + 600) };
+  const signature = await buyer.signTypedData({ domain: ORDER_DOMAIN(BOOKS), types: ORDER_TYPES, primaryType: 'BookOrder', message });
+  steps.run('order');
+  steps.run('bought');
+  const order = await json<{ id?: string; buyTx?: Hex; error?: string }>(
+    tunnel,
+    `${gateway}/api/order`,
+    { method: 'POST', body: JSON.stringify({ buyer: buyer.address, epoch, nonce: String(message.nonce), deadline: String(message.deadline), signature, blinded }) },
+    110_000,
+  );
+  if (order.status !== 200 || !order.body.id) {
+    steps.fail(order.body.error ?? `the gateway answered ${order.status}`);
+    after.replaceChildren(notice('No book this time.', order.body.error ?? `The gateway answered ${order.status}.`, button('Try again', () => location.reload()), recorded()));
+    return;
+  }
+  const { id, buyTx } = order.body as { id: string; buyTx: Hex };
+  steps.done('order', `by throwaway wallet ${short(buyer.address)}; our test relay pays`);
+  steps.done('bought', link(`${EXPLORER}/tx/${buyTx}`, `book ${id}: ${short(buyTx, 8)}`));
+
+  steps.run('punched');
+  let issueTx: Hex | null = null;
+  for (let i = 0; i < 40 && !issueTx; i++) {
+    const res = await json<{ tx?: Hex; error?: string }>(tunnel, `${gateway}/api/issue/${id}`, { method: 'POST' });
+    if (res.status === 200 && res.body.tx) issueTx = res.body.tx;
+    else if (res.status !== 425 && res.status !== 502) throw new Error(res.body.error ?? `the operator answered ${res.status}`);
+    else await sleep(1500);
+  }
+  if (!issueTx) throw new Error(`the operator did not issue book ${id}. After one hour the payer can take the money back.`);
+  const receipt = await chain.receipt(issueTx, true);
+  let signatures: Hex | null = null;
+  for (const l of receipt.logs) {
+    if (l.address.toLowerCase() !== BOOKS) continue;
+    try {
+      signatures = (decodeEventLog({ abi: ABI, eventName: 'BookIssued', topics: l.topics, data: l.data }).args as unknown as { signatures: Hex }).signatures;
+    } catch {
+      // another event of the same contract
+    }
+  }
+  if (!signatures) throw new Error('the issue transaction holds no signatures');
+  stage.dataset.at = 'punched';
+  // The die has come down: the hole is in the slip from here on.
+  setTimeout(() => stage.querySelector('.slip .hole')?.setAttribute('opacity', '1'), 200);
+  steps.done('punched', link(`${EXPLORER}/tx/${issueTx}`, `${short(issueTx, 8)}: the contract paid the operator only after its own check`));
+
+  steps.run('opened');
+  const raw = hexToBytes(signatures);
+  const headers: string[] = [];
+  for (let i = 0; i < TICKETS_PER_BOOK; i++) {
+    // Throws if the signature does not verify under the key both public nodes showed.
+    headers.push(encodeHeader(openTicket(domain, sealed[i]!, decodeG1(raw.subarray(i * 128, (i + 1) * 128)), key)));
+    if (i % 3 === 2) await breathe();
+  }
+  forgetSeats();
+  saveBook({ headers, next: 0, id, epoch, buyTx, issueTx, counterExit: tunnel.exitIp });
+  stage.dataset.at = 'open';
+  steps.done('opened', `${headers.length} of ${TICKETS_PER_BOOK} good. The operator has never seen these numbers next to your order.`);
+
+  const board = act('/ride', 'Board the bus', 'ticket');
+  after.replaceChildren(
+    notice('You hold 50 tickets.', 'Board the bus. It loads a new page on purpose: a new tunnel and a new exit, so the counter and the bus see different addresses.', board),
+    el('p', { class: 'small' }, 'Riding straight after buying can be matched by time. The local client waits until 20 new buyers came after you; this demo does not wait, and will tell you whether the node found you.'),
+  );
+}
+
+run().catch((e: unknown) => {
+  const why = e instanceof Error ? e.message : String(e);
+  steps.fail(why);
+  after.replaceChildren(e instanceof MixnetDown ? mixnetDown() : notice('The counter stopped.', why, button('Try again', () => location.reload()), recorded()));
+});

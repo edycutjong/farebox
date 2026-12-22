@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Farebox — the counter</title>
+<meta name="description" content="Buy a book of 50 blind tickets in this tab, through the mixnet.">
+<meta property="og:title" content="Farebox — the counter">
+<meta property="og:description" content="Buy a book of 50 blind tickets in this tab, through the mixnet.">
+<meta name="theme-color" content="#BFD3C6">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/sgco.woff2" as="font" type="font/woff2" crossorigin>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar"><a class="brand" href="/">FAREBOX</a><nav aria-label="Pages"><a href="/#how">How it works</a><a href="/report">Routing report</a><a href="/baseline">Your address</a><a href="https://github.com/edycutjong/farebox" target="_blank" rel="noreferrer noopener">Source</a></nav></header>
+<main id="main">
+<div class="split counter">
+  <section class="side"><h1>The counter.</h1><p id="intro">This tab makes 50 secret numbers, seals them, and the operator punches them without looking.</p>
+    <div class="stage" id="stage"></div>
+  </section>
+  <section class="side"><h2>What happens, step by step</h2><div id="steps"></div><div id="after" aria-live="polite"></div>
+    <p class="small muted">Our web host saw your address when this page loaded. For real use, run the local client.</p></section>
+</div>
+</main>
+<noscript><div class="side"><p><strong>This page needs JavaScript and WebAssembly to reach the mixnet.</strong> Nothing was sent. The routing report and the code are in the <a href="https://github.com/edycutjong/farebox">repository</a>.</p></div></noscript>
+<script type="module" src="/src/counter.ts"></script>
+</body>
+</html>

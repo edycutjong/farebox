@@ -4,6 +4,17 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "scripts": { "build": "vite build", "dev": "vite --port 3000" },
-  "devDependencies": { "vite": "8.4.5" }
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite --port 3000"
+  },
+  "devDependencies": {
+    "vite": "8.4.5"
+  },
+  "dependencies": {
+    "@farebox/client": "0.1.0",
+    "@noble/curves": "2.5.2",
+    "@nymproject/mix-fetch": "3.1.2",
+    "viem": "^2.58.15"
+  }
 }

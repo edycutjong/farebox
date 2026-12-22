@@ -11,6 +11,12 @@ your wallet ─► farebox on your machine ─► one Nym tunnel per wallet ─�
                           (not on the live testnet yet, see below)
 ```
 
+## Try it in the browser
+
+**https://farebox-bnb.vercel.app** — no wallet, no funds. The front page replays a recorded run and lets you play the node: move the lever, pull, and watch the frozen attacker draw its links in your tab. **Take a test book** opens a real Nym tunnel in the page.
+
+Test books are not on sale there yet, because the ticket contract is waiting for test BNB; the page says so, and shows a BSC block read through your tunnel instead. The whole flow (blind 50 tickets, buy, check on chain, ride with a new tunnel, send a transfer, read the node's own rows) runs today on a local fork: `npm run web:e2e`, with test keys in the environment. That test uses no mixnet and says so on screen.
+
 ## What the node can still work out
 
 We gave the gateway's whole log to an attacker we wrote ourselves, frozen before the final runs, and asked which wallets belong to the same person. All customers are simulated and ours, in runs of 90 seconds; tunnels, exits and gateway are the live ones.

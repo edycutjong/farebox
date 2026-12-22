@@ -1,0 +1,56 @@
+/** What one visit keeps: the book and the throwaway wallets. In this tab only (sessionStorage), gone when it closes. */
+import type { Hex } from 'viem';
+
+export interface Book {
+  /** The 50 `Authorization` headers. `next` is the first one that has not left this tab. */
+  headers: string[];
+  next: number;
+  id: string;
+  epoch: number;
+  buyTx: Hex;
+  issueTx: Hex;
+  counterExit: string;
+}
+export interface Seat {
+  key: Hex;
+  dripped: boolean;
+  sent: Hex | null;
+  done: boolean;
+  /** The headers this wallet's rides spent, to read the node's rows back. */
+  used: string[];
+  /** The newest issued book at the moment of getting on: the simplest timing guess. */
+  guess: string | null;
+  startedAt: number;
+}
+
+const read = <T>(key: string): T | null => {
+  try {
+    return JSON.parse(sessionStorage.getItem(key) ?? 'null') as T | null;
+  } catch {
+    return null;
+  }
+};
+const write = (key: string, value: unknown) => sessionStorage.setItem(key, JSON.stringify(value));
+
+export const loadBook = () => read<Book>('farebox.book');
+export const saveBook = (b: Book) => write('farebox.book', b);
+export const loadSeat = (n: number) => read<Seat>(`farebox.seat.${n}`);
+export const saveSeat = (n: number, s: Seat) => write(`farebox.seat.${n}`, s);
+export const forgetSeats = () => [1, 2].forEach((n) => sessionStorage.removeItem(`farebox.seat.${n}`));
+
+/** Counts reloads for one reason, so a page never loads itself for ever. */
+export function again(reason: string, limit: number): boolean {
+  const n = (read<number>(`farebox.again.${reason}`) ?? 0) + 1;
+  write(`farebox.again.${reason}`, n);
+  return n <= limit;
+}
+export const settled = (reason: string) => sessionStorage.removeItem(`farebox.again.${reason}`);
+
+/** Written as spent before it leaves: a request that times out may still have arrived. */
+export function takeTicket(): string {
+  const book = loadBook();
+  if (!book || book.next >= book.headers.length) throw new Error('no tickets left in this book');
+  const header = book.headers[book.next++]!;
+  saveBook(book);
+  return header;
+}

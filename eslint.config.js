@@ -41,7 +41,7 @@ const wall = ({ allow = [], dynamicImport = false } = {}) => ({
 });
 
 export default ts.config(
-  { ignores: ['**/node_modules', '**/dist', '.vercel', 'contracts/{out,cache,broadcast}'] },
+  { ignores: ['web/sw.template.js', '**/node_modules', '**/dist', '**/dist-test', '.vercel', 'contracts/{out,cache,broadcast}'] },
   js.configs.recommended,
   ...ts.configs.recommended,
   { languageOptions: { globals: { process: 'readonly', setInterval: 'readonly' } } },
@@ -51,12 +51,16 @@ export default ts.config(
   { files: ['client/src/{endpoint,control}.ts'], rules: wall({ allow: ['http'] }) },
   // Runs on a local fork, and the direct half of the comparison. Not part of the client; nothing in client/ may import them.
   {
-    files: ['report/src/{unchanged-apps,apps/viem-script,behind-firewall,bsc-nodes,report,loopback,baseline,fork-books,fork-buyer,linking/direct,planted,planted-worker}.ts'],
+    files: ['report/src/{unchanged-apps,apps/viem-script,behind-firewall,bsc-nodes,report,loopback,baseline,fork-books,fork-buyer,web-e2e,web-live,linking/direct,planted,planted-worker}.ts'],
     rules: { 'no-restricted-globals': 'off', 'no-restricted-properties': 'off', 'no-restricted-syntax': 'off', '@typescript-eslint/no-restricted-imports': 'off' },
   },
   { files: ['report/src/linking/longlog.ts'], rules: wall({ allow: ['child_process'] }) },
   // Loads the attacker of whoever runs it.
   { files: ['report/src/linking/attack.ts'], rules: wall({ dynamicImport: true }) },
+  // The page has no lane; its one way out is the tunnel in door.ts, which loads the Nym package when it is needed.
+  { files: ['web/src/door.ts'], rules: wall({ dynamicImport: true }) },
+  // The leak guard has to name what it replaces, and /baseline is the one page that shows the direct address, on a click.
+  { files: ['web/src/{guard,baseline}.ts'], rules: { 'no-restricted-globals': 'off', 'no-restricted-properties': 'off', 'no-restricted-syntax': 'off' } },
   // Loads the Nym package only after the bypass check is on. It has no native fetch either.
   { files: ['client/src/lane-worker.ts'], rules: wall({ dynamicImport: true }) },
 );

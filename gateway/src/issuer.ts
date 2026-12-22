@@ -99,19 +99,19 @@ export class Issuer {
       return { status: 422, error: 'this book holds a point that must not be signed; refund it after the hour' };
     }
     const data = encodeFunctionData({ abi: BOOKS_ABI, functionName: 'issue', args: [id, blinded, signatures] });
-    const tx = await this.#send(contract, data);
+    const tx = await this.send(contract, data);
     await store.finishBook(id, { tx });
     return { status: 200, tx };
   }
 
   #queue: Promise<unknown> = Promise.resolve();
   /** One account pays for every issue. In this process they take turns; another instance shows up as a used nonce. */
-  #send(to: Hex, data: Hex): Promise<Hex> {
+  send(to: Hex, data: Hex, value?: bigint): Promise<Hex> {
     const turn = this.#queue.then(async () => {
       for (let attempt = 1; ; attempt++) {
         try {
           const nonce = await this.#o.chain.getTransactionCount({ address: this.#o.account.address, blockTag: 'pending' });
-          return await this.#o.wallet.sendTransaction({ account: this.#o.account, chain: this.#o.wallet.chain, to, data, nonce });
+          return await this.#o.wallet.sendTransaction({ account: this.#o.account, chain: this.#o.wallet.chain, to, data, nonce, ...(value ? { value } : {}) });
         } catch (e) {
           if (attempt === 6 || !/nonce|underpriced|already known/i.test(e instanceof Error ? e.message : '')) throw e;
           await new Promise((r) => setTimeout(r, 200 * attempt * (1 + Math.random())));

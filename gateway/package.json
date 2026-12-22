@@ -22,7 +22,8 @@
     "./issuer": "./src/issuer.ts",
     "./nodes": "./src/nodes.ts",
     "./server": "./src/server.ts",
-    "./env": "./src/env.ts"
+    "./env": "./src/env.ts",
+    "./relay": "./src/relay.ts"
   },
   "scripts": {
     "build": "node build.ts",

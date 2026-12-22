@@ -1,0 +1,55 @@
+/** Small helpers. Text from outside only ever goes in through textContent. */
+type Child = Node | string | number | null | undefined | false;
+export function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, ...children: Child[]): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  for (const c of children) if (c !== null && c !== undefined && c !== false) node.append(typeof c === 'number' ? String(c) : c);
+  return node;
+}
+export const $ = <T extends Element = HTMLElement>(selector: string): T => {
+  const found = document.querySelector<T>(selector);
+  if (!found) throw new Error(`no ${selector}`);
+  return found;
+};
+export const short = (hex: string, n = 4): string => `${hex.slice(0, 2 + n)}…${hex.slice(-n)}`;
+export const link = (href: string, text: string) => el('a', { href, target: '_blank', rel: 'noreferrer noopener' }, text);
+export const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+/** Lets the browser paint between pieces of curve work. */
+export const breathe = () => new Promise<void>((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+
+/** A printed list that fills in: each line gets its seconds when it finishes. Announced politely. */
+export class Steps {
+  readonly list = el('ol', { class: 'steps', 'aria-live': 'polite' });
+  readonly #rows = new Map<string, { li: HTMLLIElement; time: HTMLSpanElement; note: HTMLSpanElement; from: number; timer: number }>();
+  constructor(labels: Record<string, string>) {
+    for (const [key, label] of Object.entries(labels)) {
+      const time = el('span', { class: 'time' });
+      const note = el('span', { class: 'note' });
+      const li = el('li', { 'data-state': 'wait' }, el('span', { class: 'label' }, label), time, note);
+      this.list.append(li);
+      this.#rows.set(key, { li, time, note, from: 0, timer: 0 });
+    }
+  }
+  run(key: string): void {
+    const r = this.#rows.get(key)!;
+    if (r.li.dataset.state === 'run') return;
+    r.li.dataset.state = 'run';
+    r.from = performance.now();
+    r.timer = window.setInterval(() => (r.time.textContent = `${((performance.now() - r.from) / 1000).toFixed(0)} s`), 500);
+  }
+  done(key: string, note?: Child): void {
+    const r = this.#rows.get(key)!;
+    window.clearInterval(r.timer);
+    if (r.from) r.time.textContent = `${((performance.now() - r.from) / 1000).toFixed(1)} s`;
+    r.li.dataset.state = 'done';
+    if (note !== undefined && note !== null && note !== false) r.note.replaceChildren(typeof note === 'number' ? String(note) : note);
+  }
+  fail(why: string): void {
+    for (const r of this.#rows.values())
+      if (r.li.dataset.state === 'run') {
+        window.clearInterval(r.timer);
+        r.li.dataset.state = 'fail';
+        r.note.textContent = why;
+      }
+  }
+}

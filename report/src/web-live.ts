@@ -1,0 +1,79 @@
+/**
+ * The live site in a clean browser profile with no wallet, over the real mixnet. `node report/src/web-live.ts [runs] [screenshot-dir]`
+ * Where books are on sale it goes the whole way to a transfer. Where they are not, it says so and records what did work.
+ * Writes evidence/clean-browser.json. Every run is a fresh profile.
+ */
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
+import { GATEWAY } from '@farebox/client/pinned';
+
+const site = process.env.SITE ?? GATEWAY;
+const runs = Number(process.argv[2] ?? 5);
+const shots = process.argv[3];
+if (shots) mkdirSync(shots, { recursive: true });
+const out = fileURLToPath(new URL('../../evidence/clean-browser.json', import.meta.url));
+const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+
+async function once(n: number) {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  const hosts = new Set<string>();
+  const sockets = new Set<string>();
+  const errors: string[] = [];
+  page.on('request', (r) => hosts.add(new URL(r.url()).host));
+  page.on('websocket', (w) => sockets.add(new URL(w.url()).host));
+  page.on('pageerror', (e) => errors.push(e.message));
+  const result: Record<string, unknown> = { run: n };
+  const started = Date.now();
+  const at = () => Math.round((Date.now() - started) / 100) / 10;
+  try {
+    await page.goto(site, { timeout: 60_000 });
+    await page.click('#take');
+    await page.waitForURL('**/counter', { timeout: 60_000 });
+    result.counterOpenedS = at();
+    await page.waitForSelector('#after .notice', { timeout: 200_000 });
+    result.counterS = at();
+    const title = await page.locator('#after .notice h3').innerText();
+    result.counter = title;
+    const text = await page.locator('#after .notice p').first().innerText();
+    result.counterExit = /exit (\d+\.\d+\.\d+\.\d+)/i.exec(`${text} ${await page.locator('.steps').innerText()}`)?.[1] ?? null;
+    if (shots) await page.screenshot({ path: `${shots}/live-${n}-counter.png`, fullPage: true });
+    if (title === 'Test books are not on sale yet.') {
+      await page.waitForFunction(() => /is at block \d+/.test(document.querySelector('#after')!.textContent!), null, { timeout: 60_000 });
+      result.blockThroughMixnet = Number(/is at block (\d+)/.exec(await page.locator('#after').innerText())![1]);
+      result.outcome = 'not on sale: tunnel and a BSC read through the mixnet worked';
+    } else if (title === 'You hold 50 tickets.') {
+      await page.getByRole('link', { name: 'Board the bus' }).click();
+      await page.getByRole('button', { name: 'Send 0.000001 tBNB' }).click({ timeout: 200_000 });
+      await page.waitForSelector('text=Now try it on me', { timeout: 200_000 });
+      result.transferS = at();
+      result.transfer = await page.locator('.steps a').last().getAttribute('href');
+      result.rideExit = await page.locator('dd[data-k="exit"]').innerText();
+      result.outcome = result.rideExit === result.counterExit ? 'miss: same exit at counter and bus' : 'transfer sent';
+      if (shots) await page.screenshot({ path: `${shots}/live-${n}-ride.png`, fullPage: true });
+    } else {
+      result.outcome = `stopped: ${title} ${text}`;
+    }
+    // The planted direct request: the browser itself has to refuse it.
+    await page.goto(`${site}/ride`);
+    await page.click('#cheat');
+    await page.waitForSelector('text=security policy', { timeout: 15_000 });
+    result.plantedDirectRequest = (await page.locator('#cheated').innerText()).replace(/\s+/g, ' ');
+  } catch (e) {
+    result.outcome = `failed: ${(e as Error).message.split('\n')[0]}`;
+    if (shots) await page.screenshot({ path: `${shots}/live-${n}-failed.png`, fullPage: true }).catch(() => {});
+  }
+  // What the page's own network log shows. Sockets opened by the tunnel's worker may not appear in it.
+  result.httpHosts = [...hosts].sort();
+  result.websocketHosts = [...sockets].sort();
+  result.pageErrors = errors;
+  await context.close();
+  console.log(JSON.stringify(result));
+  return result;
+}
+
+const results = [];
+for (let n = 1; n <= runs; n++) results.push(await once(n));
+await browser.close();
+writeFileSync(out, JSON.stringify({ site, date: new Date().toISOString(), browser: 'headless Chromium, fresh profile each run', runs: results }, null, 2) + '\n');

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Farebox — your direct address</title>
+<meta name="description" content="Without a mixnet, a server sees your own address.">
+<meta property="og:title" content="Farebox — your direct address">
+<meta property="og:description" content="Without a mixnet, a server sees your own address.">
+<meta name="theme-color" content="#BFD3C6">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/sgco.woff2" as="font" type="font/woff2" crossorigin>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar"><a class="brand" href="/">FAREBOX</a><nav aria-label="Pages"><a href="/#how">How it works</a><a href="/report">Routing report</a><a href="/baseline" aria-current="page">Your address</a><a href="https://github.com/edycutjong/farebox" target="_blank" rel="noreferrer noopener">Source</a></nav></header>
+<main id="main">
+<section class="side"><h1>Without the mixnet.</h1><p>This page alone may call an address echo service directly. Press the button to see what any server you talk to sees. It is shown to you and sent nowhere else.</p>
+  <div class="acts"><button class="btn" id="show">Show my direct address</button></div><p class="verdict" id="address" aria-live="polite"></p>
+  <p class="small">The echo service (api.ipify.org) necessarily sees your address when you press. Nothing is stored here.</p></section>
+</main>
+<noscript><div class="side"><p><strong>This page needs JavaScript and WebAssembly to reach the mixnet.</strong> Nothing was sent. The routing report and the code are in the <a href="https://github.com/edycutjong/farebox">repository</a>.</p></div></noscript>
+<script type="module" src="/src/baseline.ts"></script>
+</body>
+</html>

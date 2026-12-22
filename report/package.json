@@ -8,13 +8,16 @@
     "smoke": "node src/smoke.ts"
   },
   "dependencies": {
-    "@farebox/client": "0.1.0",
-    "viem": "^2.58.15",
-    "@farebox/gateway": "0.1.0",
     "@electric-sql/pglite": "0.6.4",
-    "pg": "8.23.1"
+    "@farebox/client": "0.1.0",
+    "@farebox/gateway": "0.1.0",
+    "pg": "8.23.1",
+    "viem": "^2.58.15"
   },
   "exports": {
     "./random": "./src/linking/random.ts"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1"
   }
 }

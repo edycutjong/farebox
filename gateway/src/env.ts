@@ -4,7 +4,9 @@ import { createPublicClient, createWalletClient, http, type Hex } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { bscTestnet } from 'viem/chains';
 import type { Env } from './app.ts';
+import { TOKEN } from '@farebox/client/pinned';
 import { Issuer } from './issuer.ts';
+import { Relay } from './relay.ts';
 import { forward } from './nodes.ts';
 import { Store, type Db } from './store.ts';
 
@@ -36,12 +38,14 @@ export function envFromProcess(db: Db = new Pool({ connectionString: need('DATAB
   const contract = need('BOOKS_ADDRESS').toLowerCase() as Hex;
   const keys = new Map([0, 1].map((e) => [e, BigInt(need(`EPOCH_SK_${e}`))]));
   let issuer: Issuer | null = null;
+  let relay: Relay | null = null;
   // The node for the issuer has to keep event logs; the BNB Chain testnet nodes do not serve them.
   if (process.env.BOOKS_RPC) {
     const transport = http(process.env.BOOKS_RPC);
     const account = privateKeyToAccount(need('RELAY_KEY') as Hex);
     const chain = createPublicClient({ chain: bscTestnet, transport, ccipRead: false });
     issuer = new Issuer({ chain, wallet: createWalletClient({ chain: bscTestnet, transport, account }), account, contract, keys, store, now });
+    relay = new Relay({ chain, account, send: (to, data, value) => issuer!.send(to, data, value), contract, token: TOKEN as Hex, store, now });
   }
   const sweepSecret = process.env.CRON_SECRET;
   return {
@@ -52,6 +56,7 @@ export function envFromProcess(db: Db = new Pool({ connectionString: need('DATAB
     forward,
     apiKeys: new Set((process.env.TEST_API_KEYS ?? '').split(',').filter(Boolean)),
     issuer,
+    relay,
     isExit: exitList(now),
     now,
     ...(sweepSecret ? { sweepSecret } : {}),

@@ -1,0 +1,293 @@
+/** The bus: a new tunnel and a new wallet, rides paid with tickets, and the record the node kept of each. */
+import './guard.ts';
+import './styles.css';
+import { bytesToHex, formatEther, parseEther, type Hex } from 'viem';
+import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
+import { Chain } from '@farebox/client/chain';
+import { decodeHeader } from '@farebox/client/tickets';
+import { gatewayHead, gatewayRpc, rpcRequest, type RpcAnswer } from '@farebox/client/wire';
+import type { Call } from '@farebox/client/names';
+import { BOOKS, CHAIN_ID, EXPLORER, gateway, nodes } from './config.ts';
+import { openTunnel, MixnetDown, type Tunnel } from './door.ts';
+import { $, el, link, short, sleep, Steps } from './dom.ts';
+import { attempts, untouched } from './guard.ts';
+import { act, button, mixnetDown, notice, recorded } from './notices.ts';
+import { again, loadBook, loadSeat, saveSeat, settled, takeTicket, type Seat } from './session.ts';
+import { stub } from './slip.ts';
+
+/** Every visitor sends to the same address: the test relay, which pays for the next one with it. */
+const RELAY: Hex = '0xb7b21fb705ad74490D917F8A3D793320d66bd62b';
+const AMOUNT = parseEther('0.000001');
+const seatNumber = new URLSearchParams(location.search).get('seat') === '2' ? 2 : 1;
+const after = $('#after');
+const facts = $('#facts');
+const spentRows = new Set<string>();
+
+function fact(key: string, label: string, value: string | Node): void {
+  let dd = facts.querySelector<HTMLElement>(`dd[data-k="${key}"]`);
+  if (!dd) {
+    dd = el('dd', { 'data-k': key });
+    facts.append(el('dt', {}, label), dd);
+  }
+  dd.replaceChildren(value);
+}
+const ticketsLeft = () => {
+  const b = loadBook()!;
+  fact('left', 'Tickets left', `${b.headers.length - b.next} of ${b.headers.length}`);
+};
+
+class Refusal extends Error {
+  readonly status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+/** One ride: one ticket, one request, and a stub in the box. */
+async function ride(tunnel: Tunnel, seat: Seat, calls: Call[]): Promise<RpcAnswer> {
+  const header = takeTicket();
+  ticketsLeft();
+  seat.used.push(header);
+  saveSeat(seatNumber, seat);
+  const { init, read } = rpcRequest(calls, { authorization: header });
+  const res = await tunnel.fetch(gatewayRpc(gateway, CHAIN_ID), init, 40_000);
+  drop(header, seat, calls[0]!.method);
+  void row(tunnel, header);
+  if (res.status !== 200) {
+    const why = (JSON.parse(res.body) as { error?: string }).error ?? `the gateway answered ${res.status}`;
+    throw new Refusal(res.status, why);
+  }
+  return read(res.body)[0]!;
+}
+
+function drop(header: string, seat: Seat, method: string): void {
+  const serial = bytesToHex(decodeHeader(header).serial).slice(2);
+  const s = stub({ serial, wallet: short(privateKeyToAccount(seat.key).address), method, mine: true });
+  const n = $('#box').childElementCount;
+  s.style.left = `${[4, 46, 24, 52, 10, 36, 0, 48][n % 8]}%`;
+  s.style.bottom = `${Math.floor(n / 2) * 30 - 34}px`;
+  s.style.rotate = `${[-9, 7, 3, -5, 11, -3, 6, -8][n % 8]}deg`;
+  $('#box').append(s);
+  if ($('#box').childElementCount > 8) $('#box').firstElementChild!.remove();
+  const count = loadSeat(seatNumber)!.used.length;
+  $('#box-count').textContent = `${count} ticket${count === 1 ? '' : 's'} spent by this wallet`;
+}
+
+/** The whole row the node stored, fetched for the spent ticket. Free, and asked on the tunnel that made the ride. */
+async function row(tunnel: Tunnel, header: string): Promise<void> {
+  if (spentRows.has(header)) return;
+  spentRows.add(header);
+  const res = await tunnel.fetch(`${gateway}/api/log/row`, { headers: { authorization: header } }).catch(() => null);
+  if (res?.status !== 200) {
+    spentRows.delete(header);
+    return;
+  }
+  const r = JSON.parse(res.body) as Record<string, unknown> & { t_ms: number; src_ip: string; method: string };
+  const li = el(
+    'li',
+    { class: 'mine', 'data-t': String(r.t_ms) },
+    el('span', {}, new Date(r.t_ms).toISOString().slice(11, 23)),
+    el('strong', {}, r.method),
+    el('span', {}, r.src_ip ? `exit ${r.src_ip}` : ''),
+    el('details', {}, el('summary', {}, 'Every field it stored'), el('pre', {}, JSON.stringify(r, null, 1))),
+  );
+  const list = $('#mine');
+  const older = [...list.children].find((c) => Number((c as HTMLElement).dataset.t) < r.t_ms);
+  list.insertBefore(li, older ?? null);
+}
+
+async function others(tunnel: Tunnel): Promise<void> {
+  const res = await tunnel.fetch(`${gateway}/api/log`).catch(() => null);
+  if (res?.status !== 200) return;
+  const { rows } = JSON.parse(res.body) as { rows: { minute: string; chain: number; method: string }[] };
+  $('#others').replaceChildren(
+    ...rows.slice(0, 12).map((r) => el('li', {}, el('span', {}, r.minute.slice(11, 16)), el('strong', {}, r.method), el('span', {}, `chain ${r.chain}`))),
+    el('li', {}, el('span', {}, ''), el('span', {}, `${rows.length} rows in the last day`), el('span', {}, '')),
+  );
+}
+
+/** The simplest timing guess: the newest issued book at the moment of getting on. */
+async function newestBook(chain: Chain): Promise<string | null> {
+  let id = await chain.read<bigint>('lastBookId');
+  for (let i = 0; i < 5 && id > 0n; i++, id--) if ((await chain.read<{ status: number }>('getBook', [id])).status === 2) return String(id);
+  return null;
+}
+
+async function balanceOf(tunnel: Tunnel, seat: Seat, address: Hex): Promise<bigint> {
+  for (let i = 0; i < 6; i++) {
+    const a = await ride(tunnel, seat, [{ method: 'eth_getBalance', params: [address, 'latest'] }]);
+    if (a.error) throw new Error(a.error.message);
+    const wei = BigInt(a.result as Hex);
+    fact('balance', 'Balance', `${formatEther(wei)} tBNB`);
+    if (wei > 0n) return wei;
+    await sleep(1500);
+  }
+  return 0n;
+}
+
+async function receipt(tunnel: Tunnel, seat: Seat, hash: Hex): Promise<boolean> {
+  for (let i = 0; i < 8; i++) {
+    const a = await ride(tunnel, seat, [{ method: 'eth_getTransactionReceipt', params: [hash] }]);
+    const r = a.result as { status: Hex } | null;
+    if (r) return r.status === '0x1';
+    await sleep(2000);
+  }
+  return false;
+}
+
+function verdict(seat: Seat): HTMLElement {
+  const book = loadBook()!;
+  if (seat.guess === null) return notice('No guess to show.', 'The newest book could not be read when you got on.');
+  const help = 'What helps: buy ahead, wait until 20 new buyers came after you, and start new wallets on different days. The local client does this.';
+  return seat.guess === book.id
+    ? notice('It found you.', `The simplest guess a node can make is the newest book when a new wallet gets on. That was book ${seat.guess}, and it is yours. An empty bus hides nobody. ${help}`)
+    : notice('It picked another buyer.', `It guessed the newest book when you got on, number ${seat.guess}. Yours is number ${book.id}: ${Number(seat.guess) - Number(book.id)} books were issued after yours. ${help}`);
+}
+
+function epilogue(tunnel: Tunnel, seat: Seat): void {
+  const answer = el('div', {});
+  const second = seatNumber === 1 && !loadSeat(2) ? act('/ride?seat=2', 'Ride again as a second wallet', 'line') : null;
+  const both = loadSeat(1) && loadSeat(2);
+  after.replaceChildren(
+    el(
+      'div',
+      { class: 'acts' },
+      act('/#lever', 'Try to link them', 'ticket'),
+      button('Now try it on me', () => {
+        answer.replaceChildren(verdict(seat));
+        if (both && Math.abs(loadSeat(1)!.startedAt - loadSeat(2)!.startedAt) < 120_000)
+          answer.append(el('p', {}, 'And your two wallets were first seen within two minutes of each other. A node that watches for that would tie them together. In real use the client starts them days apart.'));
+      }),
+      second,
+    ),
+    answer,
+  );
+  void others(tunnel);
+}
+
+async function run(): Promise<void> {
+  const book = loadBook();
+  if (!book) {
+    $('#title').textContent = 'No ticket, no ride.';
+    $('#intro').textContent = 'The bus takes punched tickets only. Books of test tickets are free at the counter.';
+    after.replaceChildren(el('div', { class: 'acts' }, act('/counter', 'Go to the counter', 'ticket'), recorded()));
+    return;
+  }
+  if (book.next >= book.headers.length) {
+    after.replaceChildren(notice('This book is empty.', 'Buy another one at the counter.', act('/counter', 'Go to the counter'), recorded()));
+    return;
+  }
+  const seat: Seat = loadSeat(seatNumber) ?? { key: generatePrivateKey(), dripped: false, sent: null, done: false, used: [], guess: null, startedAt: Date.now() };
+  const account = privateKeyToAccount(seat.key);
+  const steps = new Steps({
+    tunnel: 'New tunnel, new exit',
+    drip: 'A little test gas for the new wallet (1 ticket)',
+    balance: 'Balance read (1 ticket a look)',
+    send: 'A real transfer on BSC testnet (3 tickets or more)',
+  });
+  $('#steps').replaceChildren(steps.list);
+  ticketsLeft();
+  fact('wallet', seatNumber === 2 ? 'Second wallet, made here' : 'Wallet, made here', short(account.address, 6));
+
+  steps.run('tunnel');
+  let tunnel: Tunnel;
+  try {
+    tunnel = await openTunnel((step, _state, seconds) => step === 'exit' && seconds !== undefined && fact('exit', 'Exit', 'found, first call…'));
+  } catch (e) {
+    if (!(e instanceof MixnetDown)) throw e;
+    steps.fail('no tunnel');
+    after.replaceChildren(mixnetDown());
+    return;
+  }
+  // The counter saw one exit. The bus must see another, or the node could join the two.
+  const same = tunnel.exitIp === book.counterExit;
+  if (same && seat.used.length === 0 && again('same-exit', 3)) {
+    steps.fail('Same exit as the counter. Loading again.');
+    await sleep(1500);
+    location.reload();
+    return;
+  }
+  settled('same-exit');
+  fact('exit', 'Exit', tunnel.exitIp);
+  fact('counter', 'Exit at the counter', book.counterExit);
+  steps.done('tunnel', same ? 'Still the same exit as at the counter. The node can join your order and this ride.' : `The node sees ${tunnel.exitIp}, the counter saw ${book.counterExit}`);
+  for (const header of seat.used) void row(tunnel, header);
+  void others(tunnel);
+
+  if (!seat.guess && seat.used.length === 0) seat.guess = await newestBook(new Chain(tunnel, nodes, BOOKS)).catch(() => null);
+  saveSeat(seatNumber, seat);
+
+  if (!seat.dripped) {
+    steps.run('drip');
+    const a = await ride(tunnel, seat, [{ method: 'farebox_drip', params: [account.address] }]);
+    if (a.error) throw new Error(a.error.message);
+    seat.dripped = true;
+    saveSeat(seatNumber, seat);
+  }
+  steps.done('drip');
+  steps.run('balance');
+  if (!seat.sent && (await balanceOf(tunnel, seat, account.address)) === 0n) throw new Error('the test gas has not arrived yet');
+  steps.done('balance');
+
+  const finish = async (hash: Hex) => {
+    steps.run('send');
+    const ok = await receipt(tunnel, seat, hash);
+    seat.done = true;
+    saveSeat(seatNumber, seat);
+    steps.done('send', link(`${EXPLORER}/tx/${hash}`, ok ? `confirmed: ${short(hash, 8)}` : `sent, not yet in a block: ${short(hash, 8)}`));
+    settled('dead-exit');
+    epilogue(tunnel, seat);
+  };
+  if (seat.sent) return finish(seat.sent);
+
+  const send = button('Send 0.000001 tBNB', () => {
+    send.disabled = true;
+    guarded(async () => {
+      steps.run('send');
+      const nonce = await ride(tunnel, seat, [{ method: 'eth_getTransactionCount', params: [account.address, 'pending'] }]);
+      const head = await tunnel.fetch(gatewayHead(gateway, CHAIN_ID));
+      const { gasPrice } = JSON.parse(head.body) as { gasPrice: Hex };
+      const raw = await account.signTransaction({ chainId: CHAIN_ID, nonce: Number(nonce.result), to: RELAY, value: AMOUNT, gas: 21_000n, gasPrice: BigInt(gasPrice), type: 'legacy' });
+      const sent = await ride(tunnel, seat, [{ method: 'eth_sendRawTransaction', params: [raw] }]);
+      if (sent.error) throw new Error(sent.error.message);
+      seat.sent = sent.result as Hex;
+      saveSeat(seatNumber, seat);
+      await finish(seat.sent);
+    });
+  });
+  after.replaceChildren(el('div', { class: 'acts' }, send, el('span', { class: 'small' }, `to ${short(RELAY, 6)}, our test relay`)));
+}
+
+/** An exit that dies takes the tunnel with it: the page loads again, the ticket stays spent, and the ride goes on. */
+function guarded(work: () => Promise<void>): void {
+  work().catch(async (e: unknown) => {
+    const why = e instanceof Error ? e.message : String(e);
+    if (e instanceof MixnetDown && again('dead-exit', 2)) {
+      after.replaceChildren(notice('The exit stopped answering.', 'That ticket is spent. Sending again through a new exit, with the next ticket.'));
+      await sleep(2500);
+      location.reload();
+      return;
+    }
+    after.replaceChildren(
+      e instanceof MixnetDown ? mixnetDown() : notice('The ride stopped.', why, button('Try again', () => location.reload()), recorded()),
+    );
+  });
+}
+
+$('#cheat').addEventListener('click', () => {
+  const out = $('#cheated');
+  out.textContent = '';
+  const say = (text: string) => out.append(el('span', { style: 'display:block' }, text));
+  document.addEventListener('securitypolicyviolation', (e) => say(`The browser refused it: its security policy (${e.effectiveDirective}) blocked a direct request to ${e.blockedURI}.`), { once: true });
+  // The planted request. It goes past our own guard on purpose, so that the browser is the one that stops it.
+  untouched.fetch(`${gateway}/api/health`).catch(() => say('Nothing left this tab.'));
+  try {
+    // eslint-disable-next-line no-restricted-globals -- planted on purpose, to show the guard stopping it
+    new WebSocket('wss://example.invalid');
+  } catch (e) {
+    say(`${(e as Error).message}. Recorded attempts: ${attempts.join(', ')}.`);
+  }
+});
+
+guarded(run);
