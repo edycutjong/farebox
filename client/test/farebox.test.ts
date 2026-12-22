@@ -206,6 +206,32 @@ describe('two or more wallets: own clocks', () => {
     expect((await r.ask({ method: 'eth_getTransactionCount', params: [S, 'pending'] }))[0]!.result).toBe('0x4');
   });
 
+  test('the same transaction sent twice counts once in the nonce', async () => {
+    const r = rig({ declared: [S, B], known: known(S, B) });
+    await r.pass(3 * 3_600_000, 10_000);
+    const raw = await transfer(3);
+    const nonce = async () => (await r.ask({ method: 'eth_getTransactionCount', params: [S, 'latest'] }))[0]!.result;
+    const before = Number(await nonce());
+    await r.ask({ method: 'eth_sendRawTransaction', params: [raw] });
+    await r.ask({ method: 'eth_sendRawTransaction', params: [raw] });
+    expect(Number(await nonce())).toBe(before + 1);
+  });
+
+  test('which wallet asks about a rare token is on disk before the answer', async () => {
+    const saved: string[] = [];
+    const r = rig({ declared: [A, B], known: known(A, B), options: { save: () => saved.push(JSON.stringify(r.rules.state.marks)) } });
+    const rare = `0x${'9e'.repeat(20)}`;
+    await r.ask({ method: 'eth_call', params: [{ to: rare, data: `0x70a08231${A.slice(2).padStart(64, '0')}` }, 'latest'] });
+    expect(saved.at(-1)).toContain(rare);
+  });
+
+  test('until the public record of the gateway is confirmed, nothing leaves for it', async () => {
+    const r = rig({ declared: [A], options: { recordChecked: () => Promise.reject(new Error('the record names another gateway')) } });
+    const out = await r.ask({ method: 'eth_getBalance', params: [A, 'latest'] }, { method: 'eth_blockNumber', params: [] });
+    expect(out.map((a) => a.error?.message)).toEqual(['the record names another gateway', 'the record names another gateway']);
+    expect(r.sent).toEqual([]);
+  });
+
   test('the timetable runs on its own clock; before its first answer apps get an error, not a request', async () => {
     const r = rig({ declared: [A, B], known: known(A, B) });
     const block: Call = { method: 'eth_blockNumber', params: [] };

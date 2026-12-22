@@ -158,8 +158,14 @@ test('caps count per hour and in total; a book is claimed once', async () => {
   expect((await s.claimBook(1n, now)).mine).toBe(true);
   expect((await s.claimBook(1n, now + 1000)).mine).toBe(false);
   await s.finishBook(1n, { tx: '0xaa' });
-  expect(await s.claimBook(1n, now + 1000)).toEqual({ mine: false, tx: '0xaa', bad: false });
-  expect((await s.claimBook(1n, now + 121_000)).mine).toBe(true);
+  expect(await s.claimBook(1n, now + 1000)).toMatchObject({ mine: false, tx: '0xaa', bad: false });
+  // Asked again much later, after a lost answer: the transaction is still there, or a paid book could never be opened.
+  expect(await s.claimBook(1n, now + 999_000)).toMatchObject({ mine: false, tx: '0xaa' });
+  await s.forgetIssue(1n, '0xbb'); // another transaction than the one that is stored
+  expect((await s.claimBook(1n, now + 999_000)).tx).toBe('0xaa');
+  await s.forgetIssue(1n, '0xaa');
+  expect((await s.claimBook(1n, now + 1_000_000)).mine).toBe(true);
+  expect((await s.claimBook(1n, now + 1_121_001)).mine).toBe(true); // a claim whose process died
   await s.finishBook(1n, { bad: true });
-  expect(await s.claimBook(1n, now + 999_000)).toMatchObject({ mine: false, bad: true });
+  expect(await s.claimBook(1n, now + 9_999_000)).toMatchObject({ mine: false, bad: true });
 });

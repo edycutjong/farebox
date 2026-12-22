@@ -7,7 +7,7 @@ npm ci
 npm run farebox -- run --address 0xYourWallet
 ```
 
-This starts a node address on your machine, `http://127.0.0.1:8545`. It opens the mixnet tunnels, prints which exit each one uses, and says how many tickets you have. A tunnel needs 10 to 60 seconds to start.
+This starts a node address on your machine, `http://127.0.0.1:8545`. It says how many tickets you have, checks the gateway's public record on BSC, and opens a tunnel when one is first needed, printing which exit it uses. A tunnel needs 10 to 60 seconds to start.
 
 ## Your usual tools, with one setting changed
 

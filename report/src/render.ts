@@ -15,6 +15,7 @@ interface Result {
   mode: string;
   hour: 'busy' | 'quiet';
   runs: string[];
+  delays?: { medianMs: number; p95Ms: number };
   label: string | null;
   strongest: 'regression' | 'ratios';
   regression: Score;
@@ -24,14 +25,14 @@ interface Result {
 const best = (r: Result) => r[r.strongest];
 const MODE: Record<string, string> = {
   'key-direct': '1. API key, direct (expected)',
-  'key-mixnet': '2. API key, through the mixnet (expected)',
-  'tickets-one-tunnel': '3. Tickets, one tunnel per customer',
+  'key-mixnet': '2. API key, through the mixnet (expected; 6 tunnels, 24 customers)',
+  'tickets-one-tunnel': '3. Tickets, one tunnel for all wallets of a customer (6 tunnels, 24 customers)',
   'tickets-own-lanes': 'Tickets, one tunnel per wallet, no clock',
   'tickets-own-clock': '4. **farebox**: tickets, one tunnel per wallet, own clock',
   'no-credential': 'As 4, ticket fields removed (what a keyless node would see)',
 };
 
-/** The wording rule was fixed before the final runs; this only applies it. */
+/** The wording rule was fixed before the final runs; this only applies it. `longAlwaysOn` is null when the simulation is missing or missed its own check. */
 export function verdict(results: Result[], longAlwaysOn: number | null): { row: 1 | 2 | 3 | 4; text: string } {
   const stop4 = results.filter((r) => r.mode === 'tickets-own-clock');
   const stop2 = results.find((r) => r.mode === 'key-mixnet')!;
@@ -113,7 +114,7 @@ export function render(dir: string): string {
   // ── 3 ──
   const w = r.bypass.workers as { afterStart: string[]; bypass: string[] }[];
   const direct = w.flatMap((x) => x.bypass);
-  add('## 3. The check that catches a request around the mixnet', `Node publishes every new TCP socket on \`net.client.socket\` and every UDP socket on \`udp.socket\`. farebox listens to both, in the main process and in each lane worker, from before the tunnel starts. In a worker, any host that is neither Nym's API nor an entry gateway fails the check. The main process, the one that knows your addresses, may open nothing at all.`);
+  add('## 3. The check that catches a request around the mixnet', `Node publishes every new TCP socket on \`net.client.socket\` and every UDP socket on \`udp.socket\`. farebox listens to both, in the main process and in each lane worker, from before the tunnel starts. In a worker, any host that was not already contacted while the tunnel was starting fails the check; the hosts of that start are listed in part 1, Nym's API and entry gateways. The main process, the one that knows your addresses, may open nothing at all.`);
   add(table(['Process', 'Direct connections', 'Verdict'], [['Main process, whole run', r.bypass.main.connections, r.bypass.main.connections === 0 ? 'PASS' : 'FAIL'], [`${w.length} lane workers, whole run`, direct.length, direct.length === 0 ? 'PASS' : `FAIL: ${direct.join(', ')}`]]));
   add(`Seen in the workers after their tunnels were up: ${list([...new Set(w.flatMap((x) => x.afterStart))].sort()) || 'nothing'}. That is the tunnel looking after itself.`);
   add('**Does the check work?** Direct requests planted on purpose. FAIL is the right answer here.');
@@ -122,7 +123,8 @@ export function render(dir: string): string {
   const codes = [...new Set((closed.answers as { code: number; message: string }[]).map((a) => `${a.code} ${a.message}`))];
   add('### When the mixnet is gone', `We killed every tunnel while the client ran and let no new one start. The endpoint answered \`${codes.join('`, `')}\` after ${closed.secondsUntilAnswer} s, and the main process opened ${closed.connectionsOfTheMainProcess.length} connections. farebox has no direct path to fall back to.`);
   const replaced = pool[0]!.replaced;
-  add(`We also killed one tunnel with a request inside. farebox opened another (${replaced.killedExit} → ${replaced.newExit}) and answered after ${(replaced.msUntilAnswer / 1000).toFixed(1)} s, with ${replaced.ticketsUsed} tickets used: a ticket that may have been seen is never sent twice.`);
+  const after = `after ${(replaced.msUntilAnswer / 1000).toFixed(1)} s, with ${replaced.ticketsUsed} tickets used: a ticket that may have been seen is never sent twice`;
+  add(replaced.answered ? `We also killed one tunnel with a request inside. farebox opened another (${replaced.killedExit} → ${replaced.newExit}) and answered ${after}.` : `We also killed one tunnel with a request inside. farebox did **not** get an answer on a new one (${replaced.answer}), ${after}.`);
 
   // ── 4 ──
   add('## 4. What it costs in time', `Milliseconds, ${(r.timed as Timed[])[0]!.ms.length} runs per path, one request at a time from one machine in Asia. The first request to a host sets up the connection and is listed apart.`);
@@ -151,7 +153,7 @@ export function render(dir: string): string {
   if (!scores) add('Not measured yet.');
   else {
     const results = scores.results as Result[];
-    const always = long ? Math.max(...(long.settings as Json[]).filter((s) => s.rule === 'own clock' && s.client === 'always on').map((s) => s.f1)) : null;
+    const always = long && check?.closeEnough ? Math.max(...(long.settings as Json[]).filter((s) => s.rule === 'own clock' && s.client === 'always on').map((s) => s.f1)) : null;
     const v = verdict(results, always);
     add(`We gave the node's whole log to an attacker and asked which wallets belong to the same customer. ${v.text}`);
     add('24 simulated customers with 48 wallets, 90 seconds, real tunnels and the live gateway; three such runs, and six more in a quiet hour with 6 customers and 14 wallets. All traffic is ours. The attacker knows the client\'s rules, was trained on labelled logs of the same mode and is told which client every request without a wallet came from. A real operator has less. Its code and weights were frozen before the final runs ([`freeze.json`](../evidence/linking/freeze.json)); of two attackers the stronger one is shown.');
@@ -166,13 +168,14 @@ export function render(dir: string): string {
       add(`**${hour === 'busy' ? '48 wallets awake' : 'Quiet hour, 14 wallets awake'}.** Naming every pair is right ${pct(best(rows[0]!).baseRate)} of the time and scores F1 ${f2(best(rows[0]!).f1NamingEveryPair)}. ${rows.find((x) => x.label)?.label ?? ''}`, '', table(head, rows.map(row)));
     }
     add('*Sure pairs*: true pairs the node can name while nine of ten names are right. *Whole customers*: every pair of a person found. AUC counts only wallets that are on a clock.');
+    add(`How late requests reached the gateway, median and 95th percentile: ${results.filter((x) => x.delays && x.mode !== 'no-credential').map((x) => `${x.mode}${x.hour === 'quiet' ? ' (quiet)' : ''} ${(x.delays!.medianMs / 1000).toFixed(1)} s and ${(x.delays!.p95Ms / 1000).toFixed(1)} s`).join('; ')}. A run with a 95th percentile over 30 s does not count.`);
     const again = results.flatMap((x) => x.otherRuns.map((o) => o.run));
-    add(again.length ? `Runs that were repeated because a tunnel failed are kept and scored too: ${list([...new Set(again)])}.` : 'No final run had to be repeated.');
+    add(again.length ? `Runs that were repeated because a tunnel failed or held requests back are kept and scored too: ${list([...new Set(again)])}.` : 'No final run had to be repeated.');
     add('**What this test leaves out:** wallets the node has never seen, `farebox live`, estimates and sends (a transaction is public on chain anyway), and lanes that retire. The clock ran at a mean of 18 seconds to fit the window; the product uses 30 minutes.');
     add('Try your own attacker on the same logs: `npm run attack -- --attacker ./yours.mjs`.');
   }
   if (long) {
-    add('### Over days', '**Simulated from recorded delays**, no network: the client\'s own clock and lane code on a simulated time line, 20 populations per row, the attacker trained again for each.');
+    add('### Over days', '**Simulated from recorded delays**, no network: the client\'s timing functions (clock, wait, life of a lane) on a simulated time line, with its lane and token rules modelled again, 20 populations per row, the attacker trained again for each.');
     add(table(['Days of log', 'Client', 'Rule', 'F1 (95%)', 'AUC (95%)', 'Whole customers'], (long.settings as Json[]).map((s) => [s.days, s.client, s.rule, `${f2(s.f1)} (${range(s.f1Interval)})`, `${f2(s.auc)} (${range(s.aucInterval)})`, s.wholeCustomers])));
     add('**Leave the client on.** Hours in which all your wallets are awake together, day after day, give them away.');
     if (check) {

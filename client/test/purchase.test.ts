@@ -3,7 +3,7 @@ import { encodeAbiParameters, encodeEventTopics, encodeFunctionResult, decodeFun
 import { bls12_381 } from '@noble/curves/bls12-381.js';
 import { expect, test } from 'vitest';
 import { Books } from '../src/books.ts';
-import { ABI, Chain, draftBook, sendSigned, type Purchase } from '../src/chain.ts';
+import { ABI, buyBook, Chain, draftBook, finishBook, sendSigned, type Purchase } from '../src/chain.ts';
 import { blindSign, decodeG1, encodeG1, encodeG2 } from '../src/tickets.ts';
 
 const BOOKS = `0x${'b0'.repeat(20)}` as const;
@@ -11,7 +11,7 @@ const TOKEN = `0x${'70'.repeat(20)}` as const;
 const SK = 123456789n;
 
 /** A chain and an operator in memory: they check nothing the client should check itself. */
-function world(store = new Books(null)) {
+function world(store = new Books(null), fail: (method: string, sent: number) => string | null = () => null, status = '0x1') {
   const sent: Hex[] = [];
   const logs = new Map<Hex, unknown[]>();
   let blinded: Hex = '0x';
@@ -19,9 +19,10 @@ function world(store = new Books(null)) {
     if (method === 'eth_getTransactionCount') return '0x7';
     if (method === 'eth_gasPrice') return '0x5f5e100';
     if (method === 'eth_getBlockByNumber') return { number: '0x64' };
-    if (method === 'eth_getTransactionReceipt') return { status: '0x1', blockNumber: '0x1', logs: logs.get(params[0] as Hex) ?? [] };
+    if (method === 'eth_getTransactionReceipt') return { status, blockNumber: '0x1', logs: logs.get(params[0] as Hex) ?? [] };
     if (method === 'eth_sendRawTransaction') {
       const raw = params[0] as Hex;
+      if (sent.includes(raw)) throw new Error('already known');
       sent.push(raw);
       const tx = parseTransaction(raw);
       if (tx.to === BOOKS) {
@@ -43,7 +44,16 @@ function world(store = new Books(null)) {
         return { status: 200, body: JSON.stringify({ tx: '0x1551' }), ms: 1 };
       }
       const asked = [JSON.parse(init.body!)].flat() as { id: number; method: string; params: unknown[] }[];
-      const out = asked.map((q) => ({ jsonrpc: '2.0', id: q.id, result: answer(q.method, q.params) }));
+      const out = asked.map((q) => {
+        const before = fail(q.method, sent.length);
+        if (before) throw new Error(before);
+        try {
+          return { jsonrpc: '2.0', id: q.id, result: answer(q.method, q.params) };
+        } catch (e) {
+          return { jsonrpc: '2.0', id: q.id, error: { code: -32000, message: (e as Error).message } };
+        }
+      });
+      if (asked[0]!.method === 'eth_sendRawTransaction' && fail('answer', sent.length)) throw new Error('lane died'); // sent, but the answer is lost
       return { status: 200, body: JSON.stringify(init.body!.startsWith('[') ? out : out[0]), ms: 1 };
     },
   };
@@ -72,4 +82,48 @@ test('a signed purchase whose secrets are elsewhere is not sent: nobody could ev
   await expect(sendSigned(p, raws)).rejects.toThrow('not on this computer');
   await expect(sendSigned(other.p, [raws[0]!])).rejects.toThrow('does not buy a book');
   expect([...sent, ...other.sent]).toEqual([]);
+});
+
+test('the tunnel dies right after the purchase left: running it again continues, and pays once', async () => {
+  let dead = true;
+  const { p, sent } = world(undefined, (what, n) => (what === 'answer' && dead && n === 2 ? 'lane died' : null));
+  const paid: [Hex, Hex[]][] = [];
+  p.onPay = (buyer, hashes) => paid.push([buyer, hashes]);
+  await expect(buyBook(p, wallet)).rejects.toThrow('lane died');
+  const book = p.store.books[0]!;
+  expect(book).toMatchObject({ status: 'sealed', buyTx: keccak256(sent[1]!) });
+  expect(paid).toEqual([[wallet.address.toLowerCase(), sent.map((r) => keccak256(r))]]); // known as the payer before anything left
+  dead = false;
+  await finishBook(p, book);
+  expect(sent).toHaveLength(2);
+  expect(p.store.left()).toBe(50);
+});
+
+test('a purchase that fails on chain is closed, so the next one is not held up', async () => {
+  const { p } = world(undefined, undefined, '0x0');
+  await expect(buyBook(p, wallet)).rejects.toThrow('nothing was paid');
+  expect(p.store.books[0]!.status).toBe('closed');
+});
+
+test('opening a book twice does not make spent tickets good again', async () => {
+  const { p } = world();
+  const book = await buyBook(p, wallet);
+  const tickets = book.tickets.map((t) => ({ epoch: 0, serial: hexToBytes(t.serial), signature: decodeG1(hexToBytes(t.signature!)) }));
+  p.store.spend();
+  p.store.open(book, tickets);
+  expect(p.store.left()).toBe(49);
+});
+
+test('tickets of an epoch that is over or has not begun are left alone', async () => {
+  const { p } = world();
+  const book = await buyBook(p, wallet);
+  let epoch = 2;
+  const store = new Books(null, () => 0, () => epoch);
+  store.books.push(book);
+  expect([store.left(), store.spend()]).toEqual([0, null]);
+  epoch = 1;
+  expect(store.left()).toBe(50);
+  book.epoch = 2;
+  expect(store.spend()).toBeNull();
+  expect(book.tickets.every((t) => t.state === 'good')).toBe(true);
 });

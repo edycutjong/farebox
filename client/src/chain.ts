@@ -1,7 +1,7 @@
 /** Reads and purchases on BSC through one lane. Everything read is asked at two public nodes and has to agree. */
 import { bls12_381 } from '@noble/curves/bls12-381.js';
 import {
-  bytesToHex, decodeAbiParameters, decodeEventLog, decodeFunctionData, decodeFunctionResult, encodeFunctionData, hexToBytes, parseAbi, parseTransaction, toHex,
+  bytesToHex, decodeAbiParameters, decodeEventLog, decodeFunctionData, decodeFunctionResult, encodeFunctionData, hexToBytes, keccak256, parseAbi, parseTransaction, toHex,
   type Hex, type LocalAccount,
 } from 'viem'; // prettier-ignore
 import { crowdToWaitFor, waitAfterIssue, type Random } from './clock.ts';
@@ -36,6 +36,9 @@ interface Receipt {
   logs: { address: Hex; topics: [Hex, ...Hex[]]; data: Hex }[];
 }
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** In a block, and undone by the contract. */
+export class Reverted extends Error {}
 
 export class Chain {
   readonly #door: Door;
@@ -100,7 +103,7 @@ export class Chain {
   async receipt(hash: Hex, finalized: boolean, everyMs = 2000, tries = Math.ceil(120_000 / everyMs)): Promise<Receipt> {
     for (let i = 0; i < tries; i++) {
       const r = await this.rpc<Receipt | null>('eth_getTransactionReceipt', [hash]);
-      if (r && r.status !== '0x1') throw new Error(`transaction ${hash} failed`);
+      if (r && r.status !== '0x1') throw new Reverted(`transaction ${hash} failed`);
       if (r && !finalized) return r;
       if (r) {
         const { number } = await this.rpc<{ number: Hex }>('eth_getBlockByNumber', ['finalized', false]);
@@ -115,14 +118,16 @@ export class Chain {
     return { nonce: Number(await this.rpc<Hex>('eth_getTransactionCount', [sender, 'pending'])), gasPrice: BigInt(await this.rpc<Hex>('eth_gasPrice', [])) };
   }
 
-  async send(account: LocalAccount, chainId: number, txs: { to: Hex; data: Hex; gas: bigint }[]): Promise<Hex[]> {
+  async sign(account: LocalAccount, chainId: number, txs: { to: Hex; data: Hex; gas: bigint }[]): Promise<Hex[]> {
     const { nonce, gasPrice } = await this.next(account.address);
-    const out: Hex[] = [];
-    for (const [i, tx] of txs.entries()) {
-      const raw = await account.signTransaction({ ...tx, chainId, nonce: nonce + i, gasPrice, type: 'legacy' });
-      out.push(await this.rpc<Hex>('eth_sendRawTransaction', [raw]));
-    }
-    return out;
+    return Promise.all(txs.map((tx, i) => account.signTransaction({ ...tx, chainId, nonce: nonce + i, gasPrice, type: 'legacy' })));
+  }
+  /** Sends what is signed. Sending it again is harmless: a node that has it, or has it in a block already, says so. */
+  async broadcast(raws: readonly Hex[]): Promise<void> {
+    for (const raw of raws)
+      await this.rpc<Hex>('eth_sendRawTransaction', [raw]).catch((e: unknown) => {
+        if (!/already known|known transaction|nonce too low/i.test(e instanceof Error ? e.message : '')) throw e;
+      });
   }
 }
 
@@ -156,6 +161,8 @@ export interface Purchase {
   random: Random;
   now: () => number;
   say: (step: string) => void;
+  /** Called before anything is sent: from then on this wallet and these transactions are public. */
+  onPay?: (buyer: Hex, hashes: Hex[]) => void;
   pollMs?: number;
 }
 
@@ -184,7 +191,14 @@ async function preparePurchase(p: Purchase, buyer: Hex, epochsAhead: 0 | 1) {
 /** Buys one book: approve and buy in escrow, ask for the issue, take the signatures from the chain, open the tickets. */
 export async function buyBook(p: Purchase, account: LocalAccount, epochsAhead: 0 | 1 = 0): Promise<StoredBook> {
   const { book, txs } = await preparePurchase(p, account.address.toLowerCase() as Hex, epochsAhead);
-  book.buyTx = (await p.chain.send(account, p.chainId, txs))[1]!;
+  return pay(p, book, await p.chain.sign(account, p.chainId, txs));
+}
+/** Written down first, sent second: whatever breaks from here on, running the command again continues this purchase. */
+function pay(p: Purchase, book: StoredBook, signed: Hex[]): Promise<StoredBook> {
+  const hashes = signed.map((r) => keccak256(r));
+  p.onPay?.(book.buyer, hashes);
+  book.signed = signed;
+  book.buyTx = hashes.at(-1)!;
   p.store.save();
   return finishBook(p, book);
 }
@@ -206,9 +220,7 @@ export async function sendSigned(p: Purchase, raws: readonly Hex[]): Promise<Sto
   const call = decodeFunctionData({ abi: ABI, data: last.data });
   const book = call.functionName === 'buy' ? p.store.books.find((b) => b.status === 'sealed' && b.epoch === call.args[0] && blinded(b) === call.args[1]) : undefined;
   if (!book) throw new Error('the secrets of this book are not on this computer. Do not send it: the tickets could never be opened');
-  for (const raw of raws) book.buyTx = await p.chain.rpc<Hex>('eth_sendRawTransaction', [raw]);
-  p.store.save();
-  return finishBook(p, book);
+  return pay(p, book, [...raws]);
 }
 
 /** Continues a purchase from wherever it stopped. */
@@ -227,8 +239,28 @@ export async function finishBook(p: Purchase, book: StoredBook): Promise<StoredB
   };
   if (book.id === null) {
     if (book.buyTx === null) throw new Error('this book was never sent');
-    p.say(`paid into escrow: ${book.buyTx}`);
-    book.id = String(event(await p.chain.receipt(book.buyTx, true, p.pollMs), 'BookBought').id);
+    if (book.signed) await p.chain.broadcast(book.signed);
+    p.say(`sent: ${book.buyTx}`);
+    const receipt = await p.chain.receipt(book.buyTx, true, p.pollMs).catch(async (e: unknown) => {
+      if (e instanceof Reverted) {
+        book.status = 'closed';
+        p.store.save();
+        throw new Error(`the purchase failed on chain and nothing was paid: ${book.buyTx}. Buy again`);
+      }
+      if (book.signed) {
+        // Was the nonce used by something else? Then this purchase can never get into a block.
+        const used = Number(await p.chain.rpc<Hex>('eth_getTransactionCount', [book.buyer, 'finalized']));
+        const missing = (await p.chain.rpc<unknown>('eth_getTransactionReceipt', [book.buyTx])) === null;
+        if (missing && used > (parseTransaction(book.signed.at(-1)!).nonce ?? 0)) {
+          book.status = 'closed';
+          p.store.save();
+          throw new Error('another transaction of this wallet took the place of the purchase, so nothing was paid for this book. Buy again');
+        }
+      }
+      throw e;
+    });
+    book.id = String(event(receipt, 'BookBought').id);
+    p.say(`paid into escrow as book ${book.id}`);
     book.status = 'bought';
     p.store.save();
   }

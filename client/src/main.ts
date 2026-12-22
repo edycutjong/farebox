@@ -4,20 +4,21 @@ import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { recoverTransactionAddress, encodeFunctionData, type Hex, type TransactionSerialized } from 'viem';
+import { recoverTransactionAddress, encodeFunctionData, keccak256, type Hex, type TransactionSerialized } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { advise, HOUSE, type Crowd } from './advice.ts';
-import { Books, locked, writeSafely, type StoredBook } from './books.ts';
+import { Books, locked, writeSafely } from './books.ts';
 import { BypassCheck } from './bypass.ts';
-import { ABI, Chain, buyBook, draftBook, finishBook, sendSigned, type Purchase } from './chain.ts';
+import { ABI, Chain, Reverted, buyBook, draftBook, finishBook, sendSigned, type Purchase } from './chain.ts';
 import { gap, systemRandom } from './clock.ts';
 import { callControl, serveControl } from './control.ts';
 import { createEndpoint, DEFAULT_ORIGINS } from './endpoint.ts';
 import { Farebox } from './farebox.ts';
 import { Lane } from './lane.ts';
 import { Lanes } from './lanes.ts';
-import { BOOKS, CHAIN_ID, GATEWAY, PUBLIC_NODES, TOKEN } from './pinned.ts';
-import { Rules, type RulesState } from './rules.ts';
+import { AGENT_ID, BOOKS, CHAIN_ID, epochAt, GATEWAY, PUBLIC_NODES, TOKEN } from './pinned.ts';
+import { readRecord } from './record.ts';
+import { CODES, RpcError, Rules, type RulesState } from './rules.ts';
 
 const HELP = `farebox: BNB node access paid with one-use tickets, over the Nym mixnet
 
@@ -72,17 +73,22 @@ function gateway(): string {
 interface Saved {
   rules: RulesState;
   known: Record<Hex, number>;
+  /** When the gateway's public record was last read and matched, and the chains it names. */
+  record?: { at: number; chains: number[] };
 }
 const loadState = (): Saved =>
   existsSync(file('state.json')) ? (JSON.parse(readFileSync(file('state.json'), 'utf8')) as Saved) : { rules: { marks: {}, hashes: {}, payers: [] }, known: {} };
 /** `farebox buy` may run beside `farebox run`: a wallet that pays is known to both at once. */
 function adoptPayers(state: RulesState): void {
-  for (const p of loadState().rules.payers) if (!state.payers.includes(p)) state.payers.push(p);
+  const disk = loadState().rules;
+  for (const p of disk.payers) if (!state.payers.includes(p)) state.payers.push(p);
+  for (const [hash, lane] of Object.entries(disk.hashes)) state.hashes[hash as Hex] ??= lane;
 }
-function rememberPayer(book: StoredBook): void {
+function rememberPayer(buyer: Hex, hashes: readonly Hex[]): void {
   locked(file('state.json'), () => {
     const saved = loadState();
-    if (!saved.rules.payers.includes(book.buyer)) saved.rules.payers.push(book.buyer);
+    if (!saved.rules.payers.includes(buyer)) saved.rules.payers.push(buyer);
+    for (const h of hashes) saved.rules.hashes[h] = 'purchase'; // asked about at a public node, never at the gateway
     writeSafely(file('state.json'), JSON.stringify(saved));
   });
 }
@@ -119,7 +125,41 @@ async function run(): Promise<void> {
     random: systemRandom,
     onEvent: (e) => say(`lane ${e.lane}: ${e.event}${e.exit ? ` ${e.exit}` : ''}${e.ms ? ` after ${(e.ms / 1000).toFixed(1)} s` : ''}${e.reason ? ` (${e.reason})` : ''}`),
   });
-  const books = new Books(bookFile());
+  const reader = new Chain({ fetch: (url, init) => lanes.fetch('lane-0', url, init) }, PUBLIC_NODES, BOOKS);
+  const save = () =>
+    locked(file('state.json'), () => {
+      adoptPayers(rules.state);
+      writeSafely(file('state.json'), JSON.stringify({ rules: rules.state, known: saved.known, ...(saved.record ? { record: saved.record } : {}) } satisfies Saved));
+    });
+  // The gateway's record on BSC comes first. One that names another contract or gateway stops everything; it is read again each day.
+  const checkRecordNow = async (): Promise<void> => {
+    const r = await readRecord(reader, AGENT_ID).catch((e: unknown) => {
+      throw new RpcError(CODES.noMixnet, `the gateway's public record could not be confirmed, so nothing is sent: ${e instanceof Error ? e.message : String(e)}`);
+    });
+    if (!r.chains.includes(chain)) throw new RpcError(CODES.noMixnet, `the gateway's record does not offer chain ${chain}, only ${r.chains.join(', ')}`);
+    saved.record = { at: Date.now(), chains: r.chains };
+    save();
+    say(`record of the gateway (ERC-8004, agent ${AGENT_ID}) matches: ${r.name}`);
+  };
+  const fresh = saved.record && Date.now() - saved.record.at < 86_400_000 && saved.record.chains.includes(chain);
+  let record: Promise<void> = Promise.resolve();
+  let recordDue = 0;
+  const confirmRecord = (first: boolean) => {
+    recordDue = Infinity;
+    const next = checkRecordNow();
+    if (first) record = next;
+    next.then(
+      () => ([record, recordDue] = [next, Date.now() + 86_400_000]),
+      (e: unknown) => {
+        say(e instanceof Error ? e.message : String(e));
+        // Not confirmed any more: stop. Looking again is on a random clock, like everything on lane 0.
+        [record, recordDue] = [next, Date.now() + gap(60_000, systemRandom)];
+      },
+    );
+  };
+  if (fresh) recordDue = Date.now() + gap(3_600_000, systemRandom);
+  else confirmRecord(true);
+  const books = new Books(bookFile(), Date.now, () => epochAt(Date.now()));
   const farebox = new Farebox({
     chain,
     gateway: gateway(),
@@ -132,12 +172,9 @@ async function run(): Promise<void> {
     clockMeanMs: number('clock', 0.1) * 60_000,
     pollCacheMs: number('poll-cache') * 1000,
     known: saved.known,
-    save: () =>
-      locked(file('state.json'), () => {
-        adoptPayers(rules.state);
-        writeSafely(file('state.json'), JSON.stringify({ rules: rules.state, known: saved.known } satisfies Saved));
-      }),
+    save,
     say,
+    recordChecked: () => record,
   });
   const server = createEndpoint({ answer: (calls) => farebox.answer(calls), origins: new Set([...DEFAULT_ORIGINS, ...v['allow-origin']]) });
   server.listen(number('port'), '127.0.0.1', () => {
@@ -148,7 +185,6 @@ async function run(): Promise<void> {
   let crowd: Crowd | null = null;
   let crowdError = '';
   let crowdDue = Date.now() + gap(60_000, systemRandom);
-  const reader = new Chain({ fetch: (url, init) => lanes.fetch('lane-0', url, init) }, PUBLIC_NODES, BOOKS);
   const readCrowd = async () => {
     crowdDue = Date.now() + gap(20 * 60_000, systemRandom);
     await reader.crowd(HOUSE).then((c) => ([crowd, crowdError] = [c, '']), (e: unknown) => (crowdError = e instanceof Error ? e.message : String(e)));
@@ -176,6 +212,7 @@ async function run(): Promise<void> {
     adoptPayers(rules.state);
     void farebox.tick();
     if (Date.now() >= crowdDue) void readCrowd();
+    if (Date.now() >= recordDue) confirmRecord(false);
     // The clocks of a first book start by themselves once the crowd is there.
     if (rules.clockOn && !farebox.status().started && crowd) void advice().then((a) => a.verdict === 'RIDE' && farebox.startClocks());
   }, 1000);
@@ -197,7 +234,7 @@ async function onPurchaseLane<T>(work: (p: Purchase) => Promise<T>): Promise<T> 
     say('opening a tunnel for the purchase alone');
     await lane.ready;
     const chain = new Chain(lane, PUBLIC_NODES, BOOKS);
-    return await work({ chain, door: lane, gateway: gateway(), chainId: CHAIN_ID, token: TOKEN, store: new Books(bookFile()), random: systemRandom, now: Date.now, say });
+    return await work({ chain, door: lane, gateway: gateway(), chainId: CHAIN_ID, token: TOKEN, store: new Books(bookFile()), random: systemRandom, now: Date.now, say, onPay: rememberPayer });
   } finally {
     lane.close();
   }
@@ -212,18 +249,25 @@ const commands: Record<string, () => Promise<unknown>> = {
   run,
   async buy() {
     const ahead = v.ahead ? 1 : 0;
+    const mustBeOpen = async (p: Purchase) => {
+      const r = await readRecord(p.chain, AGENT_ID);
+      if (!r.open) throw new Error('the gateway sells no books at the moment, says its public record. Nothing was sent');
+    };
     if (v.from) {
       if (!/^0x[0-9a-f]{40}$/i.test(v.from)) throw new Error(`not an address: ${v.from}`);
-      const txs = await onPurchaseLane((p) => draftBook(p, v.from!.toLowerCase() as Hex, ahead));
+      const txs = await onPurchaseLane(async (p) => {
+        await mustBeOpen(p);
+        return draftBook(p, v.from!.toLowerCase() as Hex, ahead);
+      });
       say('sign both, in this order, and give them back with --raw. The ticket secrets stay on this computer');
       return txs;
     }
     const payer = v.raw.length ? null : account();
     for (let i = 0; i < (payer ? number('books', 1) : 1); i++) {
       await onPurchaseLane(async (p) => {
-        const open = p.store.books.find((b) => b.status !== 'good' && b.buyTx !== null);
+        const open = p.store.books.find((b) => (b.status === 'sealed' || b.status === 'bought') && b.buyTx !== null);
+        if (!open) await mustBeOpen(p);
         const book = !payer ? await sendSigned(p, v.raw as Hex[]) : open ? await finishBook(p, open) : await buyBook(p, payer, ahead);
-        rememberPayer(book);
         say(`wait for ${book.waitFor} new buyers after you before a new wallet rides`);
       });
     }
@@ -232,8 +276,16 @@ const commands: Record<string, () => Promise<unknown>> = {
     const payer = account();
     await onPurchaseLane(async (p) => {
       const data = encodeFunctionData({ abi: ABI, functionName: 'refund', args: [BigInt(argument)] });
-      const [tx] = await p.chain.send(payer, CHAIN_ID, [{ to: BOOKS, data, gas: 120_000n }]);
-      await p.chain.receipt(tx!, false);
+      const raws = await p.chain.sign(payer, CHAIN_ID, [{ to: BOOKS, data, gas: 120_000n }]);
+      const tx = keccak256(raws[0]!);
+      rememberPayer(payer.address.toLowerCase() as Hex, [tx]);
+      await p.chain.broadcast(raws);
+      await p.chain.receipt(tx, false).catch((e: unknown) => {
+        throw e instanceof Reverted ? new Error(`the contract refused the refund: ${tx}. It works one hour after the purchase, for a book that was not issued`) : e;
+      });
+      const book = p.store.books.find((b) => b.id === argument);
+      if (book) book.status = 'closed';
+      p.store.save();
       say(`refunded: ${tx}`);
     });
   },

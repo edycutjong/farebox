@@ -116,8 +116,9 @@ export class Rules {
     }
 
     const wallet = names.sender ?? [...mine][0] ?? (OF_AN_ADDRESS.has(call.method) ? [...names.holders][0] : undefined) ?? (this.#declaredMode ? undefined : [...named][0]);
-    if (wallet !== undefined && this.state.payers.includes(wallet) && !this.allowLinked)
-      throw new RpcError(CODES.wouldLink, `${wallet} paid for a book, and that is public. A ride about it would tie the book to it. Use another wallet, or farebox allow-linked`);
+    const payer = this.state.payers.find((a) => named.has(a) || a === wallet || mentions(names, a));
+    if (payer !== undefined && !this.allowLinked)
+      throw new RpcError(CODES.wouldLink, `${payer} paid for a book, and that is public. A ride about it would tie the book to it. Use another wallet, or farebox allow-linked`);
     if (this.clockOn && wallet !== undefined && this.declared.has(wallet) && !AT_ONCE.has(call.method)) this.#keepMarks(names, wallet);
 
     for (const c of names.contracts) if (call.method !== 'eth_getLogs') this.#calledContracts.add(c);

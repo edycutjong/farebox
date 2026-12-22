@@ -58,16 +58,24 @@ export class Store {
   }
 
   /** Reserves the right to issue a book. A claim without a result frees itself after two minutes. */
-  async claimBook(id: bigint, now: number): Promise<{ mine: boolean; tx: string | null; bad: boolean }> {
+  async claimBook(id: bigint, now: number): Promise<{ mine: boolean; tx: string | null; bad: boolean; at: number }> {
     const { rows } = await this.#db.query(
       `insert into issues (book_id, claimed_ms) values ($1, $2)
-       on conflict (book_id) do update set claimed_ms = $2, tx = null where not issues.bad and issues.claimed_ms < $2 - 120000
+       on conflict (book_id) do update set claimed_ms = $2 where not issues.bad and issues.tx is null and issues.claimed_ms < $2 - 120000
        returning book_id`,
       [String(id), now],
     );
-    if (rows.length) return { mine: true, tx: null, bad: false };
-    const old = (await this.#db.query('select tx, bad from issues where book_id = $1', [String(id)])).rows[0];
-    return { mine: false, tx: (old?.tx as string | null) ?? null, bad: old?.bad === true };
+    if (rows.length) return { mine: true, tx: null, bad: false, at: now };
+    const old = (await this.#db.query('select tx, bad, claimed_ms from issues where book_id = $1', [String(id)])).rows[0];
+    return { mine: false, tx: (old?.tx as string | null) ?? null, bad: old?.bad === true, at: Number(old?.claimed_ms ?? 0) };
+  }
+  /** The transaction never got into a block and no node knows it: the book may be issued again. */
+  async forgetIssue(id: bigint, tx: string): Promise<void> {
+    await this.#db.query('update issues set tx = null, claimed_ms = 0 where book_id = $1 and tx = $2', [String(id), tx]);
+  }
+  /** Rows older than a week go, the exits' addresses with them. */
+  async purge(now: number): Promise<void> {
+    await this.#db.query('delete from log where t_ms < $1', [now - 7 * 86_400_000]);
   }
   async releaseBook(id: bigint): Promise<void> {
     await this.#db.query('update issues set claimed_ms = 0 where book_id = $1 and tx is null', [String(id)]);

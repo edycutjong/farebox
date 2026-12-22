@@ -135,11 +135,12 @@ if (values.freeze) {
       const file = mode === 'no-credential' ? 'tickets-own-clock' : mode;
       const otherRuns = seeds.flatMap((seed) =>
         readdirSync(`${dir}${seed}`)
-          .filter((d) => /^(again|incomplete)-/.test(d) && existsSync(`${dir}${seed}/${d}/node-log-${file}.jsonl`))
+          .filter((d) => /^(again|incomplete|late)-/.test(d) && existsSync(`${dir}${seed}/${d}/node-log-${file}.jsonl`))
           .map((d) => ({ run: `${seed}/${d}`, ...of([[seed, `${d}/`]]) })),
       );
       const clocked = mode === 'tickets-own-clock' || mode === 'no-credential';
-      return { mode, hour, label: clocked ? LABEL[hour] : null, runs: seeds, ...of(seeds.map((s) => [s, ''])), otherRuns };
+      const delays = seeds.flatMap((seed) => (JSON.parse(readFileSync(`${dir}${seed}/run-${file}.json`, 'utf8')) as { delaysMs: number[] }).delaysMs).sort((a, b) => a - b);
+      return { mode, hour, delays: { medianMs: delays[delays.length >> 1], p95Ms: delays[Math.floor(delays.length * 0.95)] }, label: clocked ? LABEL[hour] : null, runs: seeds, ...of(seeds.map((s) => [s, ''])), otherRuns };
     });
     for (const r of results) for (const which of ['regression', 'ratios'] as const) table(`${r.mode} ${r.hour} ${which}${r.strongest === which ? ' *' : ''}`, r[which]);
     if (!values.mode) writeFileSync(`${dir}scores.json`, JSON.stringify({ attackerSha256: freeze.attackerSha256, bootstrapSeed: freeze.bootstrapSeed, command: 'npm run attack', results }, null, 1) + '\n');

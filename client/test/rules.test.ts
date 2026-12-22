@@ -142,6 +142,13 @@ test('the wallet that paid does not ride', async () => {
   expect(await rules.route(balance(B))).toMatchObject({ wallet: B });
 });
 
+test('nor does anyone ask the gateway about the wallet that paid', async () => {
+  const { rules } = rig({ declared: [A] });
+  rules.state.payers.push(B);
+  await expect(rules.route(call(USDT, bal(B)))).rejects.toThrow('paid for a book');
+  expect(await rules.route(call(USDT, bal(POOL)))).toMatchObject({ to: 'shared' });
+});
+
 test('it warns when a new wallet was already asked for on the shared lane, and when learning mode meets a second one', async () => {
   const { rules, said } = rig();
   await rules.route({ method: 'eth_getCode', params: [A, 'latest'] });

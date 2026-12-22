@@ -1,5 +1,5 @@
 /** One of our test buyers on the fork: buys its books with the client's own purchase code. Started by fork-books.ts. */
-import { parseEther, type Hex } from 'viem';
+import { parseEther, type Hex, keccak256 } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { Books } from '@farebox/client/books';
 import { buyBook, Chain } from '@farebox/client/chain';
@@ -15,8 +15,9 @@ await Promise.all(
     const account = privateKeyToAccount(key);
     const chain = new Chain(loopback, [node, node], BOOKS);
     const data = encodeFunctionData({ abi: parseAbi(['function mint(address,uint256)']), functionName: 'mint', args: [account.address, parseEther('20')] });
-    const [mint] = await chain.send(account, CHAIN_ID, [{ to: TOKEN, data, gas: 100_000n }]);
-    await chain.receipt(mint!, false, 200);
+    const mint = await chain.sign(account, CHAIN_ID, [{ to: TOKEN, data, gas: 100_000n }]);
+    await chain.broadcast(mint);
+    await chain.receipt(keccak256(mint[0]!), false, 200);
     const store = new Books(file);
     store.books.splice(0, store.books.length, ...store.books.filter((b) => b.status === 'good')); // half-bought books of an older fork
     for (let i = store.books.length; i < Number(count); i++) {

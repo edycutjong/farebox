@@ -9,3 +9,6 @@ export const REGISTRY = '0x8004a818bfb912233c491871b3d84c89a494bd9e';
 export const AGENT_ID = 3332n;
 /** Two public nodes that the operator of the gateway does not run. */
 export const PUBLIC_NODES = ['https://bsc-testnet-dataseed.bnbchain.org', 'https://bsc-testnet-rpc.publicnode.com'] as const;
+/** Start of epoch 0, as the contract has it. An epoch lasts 60 days, and a ticket is good in its own and the next one. */
+export const GENESIS_S = 1_797_897_600;
+export const epochAt = (ms: number): number => Math.floor((ms / 1000 - GENESIS_S) / (60 * 86_400));

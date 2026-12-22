@@ -57,6 +57,8 @@ export interface Options {
   known?: Record<Hex, number>;
   save?: () => void;
   say?: (text: string) => void;
+  /** Settles once the gateway's public record has been checked. Until then, and if it does not match, nothing leaves for the gateway. */
+  recordChecked?: () => Promise<void>;
   onLeave?: (e: { at: number; lane: string; wallet: Hex | null; calls: string[]; why: string; ref: string | null }) => void;
 }
 
@@ -130,6 +132,7 @@ export class Farebox {
       out[i] = { jsonrpc: '2.0', id: calls[i]!.id, ...(value.error ? { error: value.error } : { result: value.result ?? null }) };
     };
     // Every call is judged alone, and all of them before any of them leaves.
+    const marks = Object.keys(this.#o.rules.state.marks).length;
     for (const [i, call] of calls.entries()) {
       try {
         const route = await this.#o.rules.route(call);
@@ -138,6 +141,8 @@ export class Farebox {
         else {
           const key = route.to === 'timetable' ? 'timetable' : this.#laneOf(route);
           const g = groups.get(key) ?? { route, items: [] };
+          // A send says most about a group, then the wallet itself, then a hash.
+          if (route.to === 'wallet' && (g.route.to !== 'wallet' || (route.atOnce && !g.route.atOnce))) g.route = route;
           g.items.push(i);
           groups.set(key, g);
         }
@@ -145,6 +150,7 @@ export class Farebox {
         fail(i, e);
       }
     }
+    if (Object.keys(this.#o.rules.state.marks).length !== marks) this.#o.save(); // a mark has to outlive a restart
     await Promise.all(
       [...groups].map(async ([lane, { route, items }]) => {
         if (route.to === 'timetable') {
@@ -201,6 +207,7 @@ export class Farebox {
       this.#lastSend = { wallet, at: this.#o.now() };
     }
     // The hash is known before the node answers, so a lost answer does not lose the lane.
+    const sentBefore = new Set(Object.keys(this.#o.rules.state.hashes));
     for (const s of sends) this.#o.rules.state.hashes[keccak256(s.params[0] as Hex)] = lane;
     if (sends.length) this.#o.save();
     if (lane.startsWith('purchase')) return this.#ask(lane, this.#o.publicNode, calls);
@@ -214,7 +221,7 @@ export class Farebox {
         if (!answers[i]!.error && wallet) {
           this.#cache.delete(lane);
           const own = this.#own.get(wallet);
-          if (own) own.sentSinceNonce++;
+          if (own && !sentBefore.has(hash)) own.sentSinceNonce++; // the same transaction again is not a second one
         } else if (a.error && /nonce too low/i.test(a.error.message) && wallet) this.#refreshSoon(wallet);
       }
       if (c.method === 'farebox_drip') this.#cache.delete(lane);
@@ -237,6 +244,7 @@ export class Farebox {
 
   /** One request, one ticket. A failed one goes again with a fresh ticket on a new lane of the same wallet, never on another's. */
   async #ride(lane: string, calls: readonly Call[], wallet: Hex | null, why: string): Promise<RpcAnswer[]> {
+    await this.#o.recordChecked?.();
     let last: unknown;
     for (let attempt = 0; attempt < 3; attempt++) {
       const { init, read } = rpcRequest(calls);
@@ -322,6 +330,7 @@ export class Farebox {
   }
   #fetchHead(): Promise<Head> {
     this.#headRequest ??= (async () => {
+      await this.#o.recordChecked?.();
       for (let attempt = 0; ; attempt++) {
         try {
           const res = await this.#o.lanes.fetch(SHARED, gatewayHead(this.#o.gateway, this.#o.chain), { method: 'GET' });

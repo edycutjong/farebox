@@ -72,14 +72,16 @@ export class Lanes {
       const lane = this.#o.spawn();
       try {
         const info = await lane.ready;
-        const owner = this.#exits.get(info.exitIp);
-        if (owner !== undefined && owner !== key) {
+        // By address and by Nym name: an echo service may answer with IPv6 for one lane and IPv4 for another.
+        const ids = [info.exitIp, ...(info.exitAddress ? [info.exitAddress] : [])];
+        const owner = ids.map((id) => this.#exits.get(id)).find((o) => o !== undefined && o !== key);
+        if (owner !== undefined) {
           this.#event(key, 'exit in use', { exit: info.exitIp });
           last = 'the exit already serves another of your wallets';
           lane.close();
           continue;
         }
-        this.#exits.set(info.exitIp, key);
+        for (const id of ids) this.#exits.set(id, key);
         const now = this.#o.now();
         const slot: Slot = { lane, exit: info.exitIp, bornAt: now, usedAt: now, dieAt: now + laneLife(this.#o.random), probeAt: now + idleBeforeProbe(this.#o.random), queue: Promise.resolve(), busy: 0 };
         if (this.#closed) break;

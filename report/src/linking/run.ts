@@ -78,7 +78,13 @@ interface Sent {
   error?: string;
 }
 
-async function play(seed: string, mode: Mode, seedIndex: number): Promise<void> {
+/** A dying tunnel can hold requests for minutes, which blurs the moments the attacker looks for. Fixed before the freeze. */
+const LATE_MS = 30_000;
+/** Equal keys stay equal, and nobody can ride with them. */
+const pseudonym = (key: string) => `key-${createHash('sha256').update(key).digest('hex').slice(0, 12)}`;
+
+/** True when the run counts. */
+async function play(seed: string, mode: Mode, seedIndex: number): Promise<boolean> {
   const trace = makeTrace(seed);
   const { leaving, refused } = await plan(trace, mode);
   const start = Date.now() + 1500;
@@ -153,15 +159,17 @@ async function play(seed: string, mode: Mode, seedIndex: number): Promise<void> 
   // The direct baseline leaves from one machine, so its address, place and network are replaced: one address per customer.
   // The second to fourth name of the gateway are the rig's own doing and would tell customers apart: all rows show the first.
   const clean = rows.map((raw): LogRow => {
-    const r = { ...raw, headers: { ...raw.headers, host: new URL(GATEWAY).host } };
+    const r = { ...raw, api_key: raw.api_key && pseudonym(raw.api_key), headers: { ...raw.headers, host: new URL(GATEWAY).host } };
     if (mode !== 'key-direct') return { ...r, is_exit: isExit(r.src_ip) };
-    return { ...r, src_ip: `203.0.113.${keys.indexOf(r.api_key ?? '') + 100}`, is_exit: false, country: null, as_number: null };
+    return { ...r, src_ip: `203.0.113.${keys.indexOf(raw.api_key ?? '') + 100}`, is_exit: false, country: null, as_number: null };
   });
   const answered = new Set(sent.filter((s) => s.status === 200).map((s) => s.item));
   const planned = leaving.filter((l) => l.wallet !== null).length;
   const answeredPlanned = leaving.filter((l, i) => l.wallet !== null && answered.has(i)).length;
   const t = new Map(rows.map((r) => [r.ref, r.t_ms]));
   const late = (which: (l: Leaving) => boolean) => sent.filter((s) => s.ref && t.has(s.ref) && which(leaving[s.item]!)).map((s) => Math.round(t.get(s.ref!)! - s.leave));
+  const ordered = late((l) => l.wallet !== null).sort((a, b) => a - b);
+  const p95 = ordered[Math.floor(ordered.length * 0.95)] ?? Infinity;
   const meta = {
     seed,
     mode,
@@ -172,6 +180,8 @@ async function play(seed: string, mode: Mode, seedIndex: number): Promise<void> 
     answeredAboutWallets: answeredPlanned,
     withoutWallet: leaving.length - planned,
     complete: answeredPlanned === planned && unanswered === 0,
+    p95DelayMs: p95,
+    late: p95 > LATE_MS,
     retries: sent.length - leaving.length,
     retryReasons: Object.entries(Object.groupBy(sent.filter((s) => s.status !== 200), (s) => s.error ?? `status ${s.status}`)).map(([reason, l]) => ({ reason, times: l!.length })),
     rowsInLog: rows.length,
@@ -190,16 +200,16 @@ async function play(seed: string, mode: Mode, seedIndex: number): Promise<void> 
   mkdirSync(dir, { recursive: true });
   writeFileSync(`${dir}trace.csv`, traceCsv(trace));
   writeFileSync(`${dir}truth.csv`, truthCsv(trace));
-  if (!meta.complete || existsSync(`${dir}run-${mode}.json`)) {
+  if (!meta.complete || meta.late || existsSync(`${dir}run-${mode}.json`)) {
     // Kept and scored too, so nobody has to believe we did not pick the cleaner run.
-    dir += `${meta.complete ? 'again' : 'incomplete'}-${meta.at.replace(/\W/g, '')}/`;
+    dir += `${!meta.complete ? 'incomplete' : meta.late ? 'late' : 'again'}-${meta.at.replace(/\W/g, '')}/`;
     mkdirSync(dir, { recursive: true });
   }
   writeFileSync(`${dir}node-log-${mode}.jsonl`, clean.map((r) => JSON.stringify(r)).join('\n') + '\n');
   writeFileSync(`${dir}lane0-tags-${mode}.jsonl`, tags.map((x) => JSON.stringify(x)).join('\n') + '\n');
   writeFileSync(`${dir}run-${mode}.json`, JSON.stringify(meta, null, 1) + '\n');
-  const sorted = [...meta.delaysMs].sort((a, b) => a - b);
-  console.log(JSON.stringify({ seed, mode, complete: meta.complete, answered: `${answeredPlanned}/${planned}`, retries: meta.retries, why: meta.retryReasons, rows: rows.length, tags: tags.length, refused, medianDelay: sorted[sorted.length >> 1], p95: sorted[Math.floor(sorted.length * 0.95)], timetable: [...meta.timetableDelaysMs].sort((a, b) => a - b)[meta.timetableDelaysMs.length >> 1], tookS: Math.round((Date.now() - start) / 1000) }));
+  console.log(JSON.stringify({ seed, mode, complete: meta.complete, answered: `${answeredPlanned}/${planned}`, retries: meta.retries, why: meta.retryReasons, rows: rows.length, tags: tags.length, refused, late: meta.late, medianDelay: ordered[ordered.length >> 1], p95, timetable: [...meta.timetableDelaysMs].sort((a, b) => a - b)[meta.timetableDelaysMs.length >> 1], tookS: Math.round((Date.now() - start) / 1000) }));
+  return meta.complete && !meta.late;
 }
 
 const seeds = [...new Set(jobs.map(([s]) => s))];
@@ -207,7 +217,8 @@ if (jobs.some(([, m]) => m !== 'key-direct')) await Promise.all(Array.from({ len
 console.log('tunnels', tunnels.map((t) => t.exit).join(' '), 'starts', JSON.stringify(starts.map((s) => (s.ok ? s.ms : s.reason))));
 for (const [seed, mode] of jobs) {
   const index = Number(/\d+$/.exec(seed)?.[0] ?? seeds.indexOf(seed));
-  await play(seed, mode, index).catch((e) => console.log(JSON.stringify({ seed, mode, failed: e instanceof Error ? e.message : String(e) })));
+  // A run that does not count is kept in a folder of its own and repeated, at most twice.
+  for (let i = 0; i < 3; i++) if (await play(seed, mode, index).catch((e) => void console.log(JSON.stringify({ seed, mode, failed: e instanceof Error ? e.message : String(e) })))) break;
 }
 tunnels.forEach((t) => t.lane.close());
 await db.end();

@@ -12,7 +12,9 @@ export const BOOKS_ABI = parseAbi([
   'function issue(uint256 id, bytes blinded, bytes signatures)',
 ]);
 const BOUGHT_EVENT = parseAbiItem('event BookBought(uint256 indexed id, address indexed buyer, uint32 indexed epoch, bytes blinded)');
+const ISSUED_EVENT = parseAbiItem('event BookIssued(uint256 indexed id, bytes signatures)');
 const BOUGHT = 1;
+const ISSUED = 2;
 /** The contract allows an hour. A transaction that lands after it would give the signatures away for nothing. */
 export const SIGN_WITHIN_S = 50 * 60;
 const LOG_STEP = 5000n;
@@ -52,10 +54,24 @@ export class Issuer {
     if (book.boughtAt === 0n) return { status: 425, error: 'no such book in a finalized block yet' };
     const claim = await store.claimBook(id, this.#o.now());
     if (claim.bad) return { status: 422, error: 'this book holds a point that must not be signed; refund it after the hour' };
-    if (!claim.mine) return claim.tx ? { status: 200, tx: claim.tx } : { status: 425, error: 'being issued' };
-    if (book.status !== BOUGHT) return { status: 409, error: 'already issued or refunded' };
+    if (claim.tx) {
+      // Sent, but dropped by the nodes: let it be sent again. The signatures would be the same.
+      const lost = book.status === BOUGHT && this.#o.now() - claim.at > 180_000 && (await chain.getTransaction({ hash: claim.tx as Hex }).then(() => false, (e: Error) => e.name === 'TransactionNotFoundError'));
+      if (!lost) return { status: 200, tx: claim.tx };
+      await store.forgetIssue(id, claim.tx);
+      return { status: 425, error: 'being issued again' };
+    }
+    if (!claim.mine) return { status: 425, error: 'being issued' };
     const head = await chain.getBlock({ blockTag: 'latest' });
     const age = Number(head.timestamp - book.boughtAt);
+    if (book.status === ISSUED) {
+      // Issued, and the answer got lost on our side: the chain still knows which transaction it was.
+      const tx = await this.#issueTx(id, head.number, age);
+      await store.releaseBook(id);
+      if (tx) await store.finishBook(id, { tx });
+      return tx ? { status: 200, tx } : { status: 503, error: 'issued, but its transaction was not found; ask again' };
+    }
+    if (book.status !== BOUGHT) return { status: 409, error: 'refunded' };
     if (age > SIGN_WITHIN_S) return { status: 410, error: 'too old to issue safely; refund it after the hour' };
     const sk = keys.get(book.epoch);
     if (sk === undefined) return { status: 503, error: 'no key for this epoch' };
@@ -110,8 +126,21 @@ export class Issuer {
     return null;
   }
 
+  /** A book is issued within the hour after its purchase, so only that hour is searched. BSC makes one to three blocks a second. */
+  async #issueTx(id: bigint, head: bigint, ageSeconds: number): Promise<Hex | null> {
+    const oldest = head - BigInt(Math.ceil(ageSeconds * 3)) - 200n;
+    const newest = head - BigInt(Math.max(0, Math.floor(ageSeconds - 3600)));
+    for (let to = newest, step = 0; to > oldest && to > 0n && step < 60; to -= LOG_STEP, step++) {
+      const fromBlock = to - LOG_STEP + 1n > 0n ? to - LOG_STEP + 1n : 0n;
+      const logs = await this.#o.chain.getLogs({ address: this.#o.contract, event: ISSUED_EVENT, args: { id }, fromBlock, toBlock: to });
+      if (logs[0]) return logs[0].transactionHash;
+    }
+    return null;
+  }
+
   /** Every book that waits, oldest first. There is no other reason to skip one than those in `issue`. */
   async sweep(limit = 50n): Promise<{ issued: string[] }> {
+    await this.#o.store.purge(this.#o.now());
     const last = await this.#read<bigint>('lastBookId', []);
     const issued: string[] = [];
     for (let id = last > limit ? last - limit + 1n : 1n; id <= last; id++) {
