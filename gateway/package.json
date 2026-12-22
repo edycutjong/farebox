@@ -21,7 +21,8 @@
     "./store": "./src/store.ts",
     "./issuer": "./src/issuer.ts",
     "./nodes": "./src/nodes.ts",
-    "./server": "./src/server.ts"
+    "./server": "./src/server.ts",
+    "./env": "./src/env.ts"
   },
   "scripts": {
     "build": "node build.ts",

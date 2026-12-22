@@ -78,7 +78,7 @@ export class Chain {
     return p;
   }
 
-  async receipt(hash: Hex, finalized: boolean, tries = 60, everyMs = 2000): Promise<Receipt> {
+  async receipt(hash: Hex, finalized: boolean, everyMs = 2000, tries = Math.ceil(120_000 / everyMs)): Promise<Receipt> {
     for (let i = 0; i < tries; i++) {
       const r = await this.rpc<Receipt | null>('eth_getTransactionReceipt', [hash]);
       if (r && r.status !== '0x1') throw new Error(`transaction ${hash} failed`);
@@ -170,7 +170,7 @@ export async function finishBook(p: Purchase, book: StoredBook): Promise<StoredB
   if (book.id === null) {
     if (book.buyTx === null) throw new Error('this book was never sent');
     p.say(`paid into escrow: ${book.buyTx}`);
-    book.id = String(event(await p.chain.receipt(book.buyTx, true, 60, p.pollMs), 'BookBought').id);
+    book.id = String(event(await p.chain.receipt(book.buyTx, true, p.pollMs), 'BookBought').id);
     book.status = 'bought';
     p.store.save();
   }
@@ -183,7 +183,7 @@ export async function finishBook(p: Purchase, book: StoredBook): Promise<StoredB
   }
   p.store.save();
   p.say(`issued, checked by the contract: ${book.issueTx}`);
-  const { signatures, id } = event(await p.chain.receipt(book.issueTx, true, 60, p.pollMs), 'BookIssued');
+  const { signatures, id } = event(await p.chain.receipt(book.issueTx, true, p.pollMs), 'BookIssued');
   if (String(id) !== book.id) throw new Error('the operator named the issue of another book');
   book.newBuyersAtIssue = Number(await p.chain.read<bigint>('newBuyers', [book.epoch]));
   book.notBefore = p.now() + (10 + 50 * p.random()) * 60_000;

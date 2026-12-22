@@ -51,9 +51,11 @@ export default ts.config(
   { files: ['client/src/{endpoint,control}.ts'], rules: wall({ allow: ['http'] }) },
   // Runs on a local fork, and the direct half of the comparison. Not part of the client; nothing in client/ may import them.
   {
-    files: ['report/src/{loopback,baseline,fork-books,fork-buyer}.ts'],
+    files: ['report/src/{loopback,baseline,fork-books,fork-buyer,linking/direct}.ts'],
     rules: { 'no-restricted-globals': 'off', 'no-restricted-properties': 'off', 'no-restricted-syntax': 'off', '@typescript-eslint/no-restricted-imports': 'off' },
   },
+  // Loads the attacker of whoever runs it.
+  { files: ['report/src/linking/attack.ts'], rules: wall({ dynamicImport: true }) },
   // Loads the Nym package only after the bypass check is on. It has no native fetch either.
   { files: ['client/src/lane-worker.ts'], rules: wall({ dynamicImport: true }) },
 );

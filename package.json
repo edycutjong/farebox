@@ -26,7 +26,8 @@
     "gas": "node contracts/script/gas.ts",
     "farebox": "node client/src/main.ts",
     "fork-books": "node report/src/fork-books.ts",
-    "deploy:testnet": "node contracts/script/deploy.ts --rpc https://bsc-testnet-rpc.publicnode.com"
+    "deploy:testnet": "node contracts/script/deploy.ts --rpc https://bsc-testnet-rpc.publicnode.com",
+    "attack": "node report/src/linking/attack.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",

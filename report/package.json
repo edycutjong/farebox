@@ -11,7 +11,8 @@
     "@farebox/client": "0.1.0",
     "viem": "^2.58.15",
     "@farebox/gateway": "0.1.0",
-    "@electric-sql/pglite": "0.6.4"
+    "@electric-sql/pglite": "0.6.4",
+    "pg": "8.23.1"
   },
   "exports": {
     "./random": "./src/linking/random.ts"

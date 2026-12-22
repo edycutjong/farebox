@@ -121,7 +121,7 @@ try {
     },
     operatorPaid: `${(operatorAfter - operatorBefore) / 10n ** 18n} tFBX for ${bought.length} books`,
     refund: { book: Number(lostId), buy: lost, refund },
-    testBuyers: { buyers: BUYERS, books: bought.length, goodTickets: bought.reduce((s, b) => s + b.goodTickets, 0), ours: true, seconds },
+    testBuyers: { buyers: BUYERS, booksInThisRun: bought.length, goodTickets: bought.reduce((s, b) => s + b.goodTickets, 0), ours: true, seconds },
     booksIssued: Number(await reader.read<bigint>('booksIssued', [0])),
     newBuyers: Number(await reader.read<bigint>('newBuyers', [0])),
   };

@@ -16,7 +16,7 @@ await Promise.all(
     const chain = new Chain(loopback, [node, node], BOOKS);
     const data = encodeFunctionData({ abi: parseAbi(['function mint(address,uint256)']), functionName: 'mint', args: [account.address, parseEther('20')] });
     const [mint] = await chain.send(account, CHAIN_ID, [{ to: TOKEN, data, gas: 100_000n }]);
-    await chain.receipt(mint!, false, 60, 200);
+    await chain.receipt(mint!, false, 200);
     const store = new Books(file);
     store.books.splice(0, store.books.length, ...store.books.filter((b) => b.status === 'good')); // half-bought books of an older fork
     for (let i = store.books.length; i < Number(count); i++) {
