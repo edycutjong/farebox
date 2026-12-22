@@ -196,5 +196,7 @@ function tables(): void {
 }
 
 lever();
-void sideBySide();
-if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+const toHash = () => location.hash && document.getElementById(location.hash.slice(1))?.scrollIntoView();
+toHash();
+// The records above the lever are drawn late and push it down, so land again once they are in.
+void sideBySide().then(toHash);
