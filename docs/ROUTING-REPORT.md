@@ -16,8 +16,8 @@ npm run report               # write this file again from the evidence
 | free timetable | `farebox-bnb.vercel.app` | lane-0 | 89.36.162.71 | 200, answered |
 | ERC-8004 record of the gateway | `bsc-testnet-dataseed.bnbchain.org` | purchase | 128.127.180.221 | 200, answered: farebox, chains 97, 5611, 56, 204, open: false |
 | ERC-8004 record of the gateway | `bsc-testnet-rpc.publicnode.com` | purchase | 128.127.180.221 | 200, answered: farebox, chains 97, 5611, 56, 204, open: false |
-| price, epoch, key, crowd | `bsc-testnet-dataseed.bnbchain.org` | purchase | 128.127.180.221 | 200, refused: nothing answers at 0xe9f0b06d09d53cbf105f044106460cd7746a30f2: the contract is not on this chain |
-| price, epoch, key, crowd | `bsc-testnet-rpc.publicnode.com` | purchase | 128.127.180.221 | 200, refused: nothing answers at 0xe9f0b06d09d53cbf105f044106460cd7746a30f2: the contract is not on this chain |
+| current epoch; price, key and crowd are read the same way | `bsc-testnet-dataseed.bnbchain.org` | purchase | 128.127.180.221 | 200, refused: nothing answers at 0xe9f0b06d09d53cbf105f044106460cd7746a30f2: the contract is not on this chain |
+| current epoch; price, key and crowd are read the same way | `bsc-testnet-rpc.publicnode.com` | purchase | 128.127.180.221 | 200, refused: nothing answers at 0xe9f0b06d09d53cbf105f044106460cd7746a30f2: the contract is not on this chain |
 | purchase broadcast | `bsc-testnet-dataseed.bnbchain.org` | purchase | 128.127.180.221 | 200, refused: insufficient funds for gas * price + value: balance 0, tx cost 8000000000000, overshot 8000000000000 |
 | request to issue a book | `farebox-bnb.vercel.app` | purchase | 128.127.180.221 | 503, refused: the contract is not on this chain yet |
 | signatures by receipt (a made-up hash, to show the route) | `bsc-testnet-dataseed.bnbchain.org` | purchase | 128.127.180.221 | 200, answered: no such transaction |
@@ -30,7 +30,7 @@ npm run report               # write this file again from the evidence
 | the node log: own row, shown for a spent ticket | `farebox-bnb.vercel.app` | test wallet | 207.244.254.173 | 200, answered: 19 fields |
 | the public log | `farebox-bnb.vercel.app` | lane-0 | 89.36.162.71 | 200, answered: 500 rows |
 | gateway health | `farebox-bnb.vercel.app` | lane-0 | 89.36.162.71 | 200, answered |
-| echo check and health probe of a lane | `api.ipify.org` | test wallet | 207.244.254.173 | 200, answered with the exit address |
+| echo check and health probe of a lane; it also asks `icanhazip.com`, and the first answer counts | `api.ipify.org` | test wallet | 207.244.254.173 | 200, answered with the exit address |
 
 Name lookups for these hosts travel inside the tunnel too, as DNS over HTTPS to the resolvers farebox sets: `https://9.9.9.9/dns-query`, `https://1.1.1.1/dns-query`. Hosts the tunnels themselves report having connected to: `api.ipify.org:443`, `bsc-testnet-dataseed.bnbchain.org:443`, `bsc-testnet-rpc.publicnode.com:443`, `farebox-bnb.vercel.app:443`, `icanhazip.com:443`.
 
@@ -103,9 +103,9 @@ Milliseconds, 7 runs per path, one request at a time from one machine in Asia. T
 
 First request to a host: `farebox-bnb.vercel.app` 5686 ms through the mixnet, 703 ms direct; `bsc-testnet-dataseed.bnbchain.org` 5939 ms through the mixnet, 384 ms direct.
 
-Starting a tunnel, until its exit has proven that it forwards: median 14.4 s, slowest 15.0 s, 4 tunnels.
+Starting a tunnel, until its exit has proven that it forwards: median 14.1 s, slowest 15.0 s, 4 tunnels.
 
-**With several wallets you wait for this once.** After a wallet's first turn, farebox refreshes each wallet on that wallet's own clock and answers your app from the last refresh. In the run below 162 questions were answered at once from there, and 78 came before the first refresh and got "no answer yet". For a new wallet that first turn can take a while: about half an hour for the first one, up to seven days for each further one, so that they do not appear together. The price is age: with the shipped setting a balance is 30 minutes old on average, unless you ask for one wallet with `farebox live`.
+**With several wallets, a read answered from the clock does not wait for this.** After a wallet's first turn, farebox refreshes each wallet on that wallet's own clock and answers your app from the last refresh. In the run below 162 questions were answered at once from there, and 78 came before the first refresh and got "no answer yet". For a new wallet that first turn can take a while: half an hour on average for the first one, up to seven days for each further one, so that they do not appear together. The price is age: with the shipped setting a balance is 30 minutes old on average, unless you ask for one wallet with `farebox live`.
 
 ## 5. One wallet, one exit, one clock
 Four test wallets, live tunnels. Exit addresses all different: **yes** (lane-0 `148.113.172.80`, wallet 2 `85.137.170.131`, wallet 4 `85.17.180.103`, wallet 3 `87.121.162.124`, wallet 1 `103.82.101.76`).
@@ -114,9 +114,9 @@ An app opened 10 times and asked about all four wallets at once. Reads that left
 
 ## 6. What the node can still work out
 
-We gave the node's whole log to an attacker and asked which wallets belong to the same customer. Tickets reduced linking, they did not stop it: with 48 wallets awake it named 521 pairs and was right about 41 of the 126 true ones (AUC 0.58, 95% interval 0.53 to 0.63; guessing gives 0.50); with 14 wallets awake it named 198 pairs and was right about 59 of the 84 true ones (AUC 0.63, 95% interval 0.55 to 0.67; guessing gives 0.50). 5 exits carried all the wallets, and the client never switched off. 16 of 60 customers had every one of their pairs named, among the wrong ones.
+We gave the node's whole log to an attacker and asked which wallets belong to the same customer. Tickets reduced linking, they did not stop it: with 48 wallets awake it named 521 pairs and was right about 41 of the 126 true ones (AUC 0.58, 95% interval 0.53 to 0.63; guessing gives 0.50); with 14 wallets awake it named 198 pairs and was right about 59 of the 84 true ones (AUC 0.63, 95% interval 0.55 to 0.67; guessing gives 0.50). 5 exits carried all the wallets, and the client never switched off. 16 of the 60 customers with several wallets had every one of their pairs named, among the wrong ones.
 
-24 simulated customers with 48 wallets, 90 seconds, real tunnels and the live gateway; three such runs, and six more quiet runs of 90 seconds with 6 customers and 14 wallets. All traffic is ours. The attacker knows the client's rules, was trained on labelled logs of the same mode and is told which client every request without a wallet came from. A real operator has less. Its code and weights were frozen before the final runs ([`freeze.json`](../evidence/linking/freeze.json)); of two attackers the one with the higher F1 is shown.
+24 simulated customers with 48 wallets, 90 seconds, real tunnels and the live gateway; three such runs, and six more quiet runs of 90 seconds with 6 customers and 14 wallets. All traffic is ours: a test rig sent it, with the client's clock and wallet rules. **The wallets did not have tunnels of their own.** In the last modes they shared 5 live tunnels, never two of one customer on the same one, and the gateway was reached under four host names so that customers on one tunnel do not wait for each other. The attacker knows the client's rules, was trained on labelled logs of the same mode and is told which client every request without a wallet came from. A real operator has less. Its code and weights were frozen before the final runs ([`freeze.json`](../evidence/linking/freeze.json)); of two attackers the one with the higher F1 is shown.
 
 **48 wallets awake.** Naming every pair is right 3.7% of the time and scores F1 0.07. In this test 5 exits carried all 48 wallets, and the client never switched off.
 
@@ -125,16 +125,16 @@ We gave the node's whole log to an attacker and asked which wallets belong to th
 | 1. API key, direct (expected) | 126 | 100.0% | 126 of 126 | 1.00 (1.00 to 1.00) | 1.00 (1.00 to 1.00) | 126 | 36 of 36 |
 | 2. API key, through the mixnet (expected; 6 tunnels, 24 customers) | 126 | 100.0% | 126 of 126 | 1.00 (1.00 to 1.00) | 1.00 (1.00 to 1.00) | 126 | 36 of 36 |
 | 3. Tickets, one tunnel for all wallets of a customer (6 tunnels, 24 customers) | 138 | 86.2% | 119 of 126 | 0.90 (0.81 to 0.97) | 1.00 (1.00 to 1.00) | 117 | 31 of 36 |
-| Tickets, one tunnel per wallet, no clock (further wallets wait 0 to 8 s) | 155 | 77.4% | 120 of 126 | 0.85 (0.74 to 0.95) | 1.00 (0.99 to 1.00) | 78 | 33 of 36 |
-| 4. **farebox**: tickets, one tunnel per wallet, own clock | 521 | 7.9% | 41 of 126 | 0.13 (0.10 to 0.18) | 0.58 (0.53 to 0.63) | 0 | 6 of 36 |
+| Tickets, a customer's wallets never share a tunnel, no clock (further wallets wait 0 to 8 s) | 155 | 77.4% | 120 of 126 | 0.85 (0.74 to 0.95) | 1.00 (0.99 to 1.00) | 78 | 33 of 36 |
+| 4. **farebox**: tickets, a customer's wallets never share a tunnel, own clock | 521 | 7.9% | 41 of 126 | 0.13 (0.10 to 0.18) | 0.58 (0.53 to 0.63) | 0 | 6 of 36 |
 | As 4, ticket fields removed (what a keyless node would see; the same by construction, because neither attacker reads them) | 521 | 7.9% | 41 of 126 | 0.13 (0.10 to 0.18) | 0.58 (0.53 to 0.63) | 0 | 6 of 36 |
 
 **Quiet runs, 14 wallets awake.** Naming every pair is right 15.4% of the time and scores F1 0.27. In this test 5 exits carried all 14 wallets, and the client never switched off.
 
 | How the node is paid | Pairs named | Right | True pairs found | F1 (95%) | AUC (95%) | Sure pairs | Whole customers |
 |---|---|---|---|---|---|---|---|
-| Tickets, one tunnel per wallet, no clock (further wallets wait 0 to 8 s) | 65 | 96.9% | 63 of 84 | 0.85 (0.71 to 0.95) | 1.00 (0.92 to 1.00) | 63 | 18 of 24 |
-| 4. **farebox**: tickets, one tunnel per wallet, own clock | 198 | 29.8% | 59 of 84 | 0.42 (0.38 to 0.56) | 0.63 (0.55 to 0.67) | 1 | 10 of 24 |
+| Tickets, a customer's wallets never share a tunnel, no clock (further wallets wait 0 to 8 s) | 65 | 96.9% | 63 of 84 | 0.85 (0.71 to 0.95) | 1.00 (0.92 to 1.00) | 63 | 18 of 24 |
+| 4. **farebox**: tickets, a customer's wallets never share a tunnel, own clock | 198 | 29.8% | 59 of 84 | 0.42 (0.38 to 0.56) | 0.63 (0.55 to 0.67) | 1 | 10 of 24 |
 
 **A simpler attacker finds all pairs, at about the same precision.** Two wallets of one customer never share an exit, and only customers with several wallets are on a clock. Someone who knows these two rules and looks at nothing else, no times, no tokens, names 1554 pairs with 48 wallets awake, among them all 126 of the 126 true ones (8.1% right, F1 0.15), and names 342 pairs with 14 wallets awake, among them all 84 of the 84 true ones (24.6% right, F1 0.39). So a pair that our attackers missed is not a hidden pair: it is one among many candidates, and the share of right names is the number to look at. We added this comparison after seeing the results; it does not change the wording above.
 
@@ -144,7 +144,7 @@ Asked for its single best guess about a wallet that has a sibling, the attacker 
 
 **What the clock costs the user.** In the three busy runs the client refused 26 questions of the apps because they would have tied two wallets together, and sent 720 requests about wallets. Another 320 requests named no wallet; they leave on the client's shared lane, so the node knows that they belong to one client. **When the tickets of a client run out, all its wallets go silent together, and that links them.** `farebox status` warns a day ahead.
 
-*Sure pairs*: true pairs the node can name while nine of ten names are right. *Whole customers*: every pair of a person found. AUC counts only wallets that are on a clock.
+*Sure pairs*: true pairs the node can name while nine of ten names are right. *Whole customers*: every pair of a person found. AUC counts only pairs of wallets whose owners have several (with farebox: those on a clock).
 
 How late requests reached the gateway, median and 95th percentile: key-direct 0.2 s and 0.4 s; key-mixnet 3.4 s and 12.3 s; tickets-one-tunnel 4.5 s and 14.1 s; tickets-own-lanes 1.4 s and 4.4 s; tickets-own-clock 1.6 s and 5.8 s; tickets-own-lanes (quiet) 1.2 s and 4.1 s; tickets-own-clock (quiet) 1.3 s and 3.8 s. A run with a 95th percentile over 30 s does not count.
 
@@ -171,7 +171,7 @@ Try your own attacker on the same logs: `npm run attack -- --attacker ./yours.mj
 
 **The clocks only help while the client stays on.** After 10 days the attacker scores F1 0.12 against a client that never stops, 0.97 against one that runs 45 minutes a day, and 1.00 when there is no clock at all. Hours in which all your wallets are awake together, day after day, give them away. Only wallets the node saw are counted; in one day of 45 minutes it never saw 221 of 960.
 
-Before the quiet runs we wrote down what a second simulation expects of them. It draws the delays in the same way, but it is not the code behind the table above. Close enough meant: F1 and AUC inside the measured interval, and the median time between two wallets of one customer within 20%. **This simulation missed our own check**, and for the stronger attacker it expected less linking than we then measured, so do not read these rows as exact: they are too kind to farebox. We use them for one warning only, the one above. A likely reason: it draws every delay by itself, while real requests that leave together are late together.
+Before the quiet runs we wrote down what a second simulation expects of them. It draws the delays in the same way, but it is not the code behind the table above. Close enough meant: F1 and AUC inside the measured interval, and the median time between two wallets of one customer within 20%. **This simulation missed our own check**, and for the stronger attacker it expected less linking than we then measured, so do not read the rows above as exact: the second simulation was too kind to farebox, and these may be too. We use them for one warning only, the one above. A likely reason: it draws every delay by itself, while real requests that leave together are late together.
 
 | Quiet runs | F1 expected | F1 measured | AUC expected | AUC measured | Median gap expected | Median gap measured |
 |---|---|---|---|---|---|---|

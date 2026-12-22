@@ -428,7 +428,7 @@ export class Farebox {
         jobs.push(this.#fetchHead().catch((e) => this.#o.say(`timetable: ${e instanceof Error ? e.message : String(e)}`)));
       }
       for (const w of this.#o.rules.declared) {
-        if (this.#o.rules.paidInPublic(w) && !this.#o.rules.allowLinked) continue;
+        if (this.#o.rules.paidInPublic(w)) continue; // `allow-linked` is for questions an app asks, not for these
         const own = this.#wallet(w);
         if (own.due !== null && now >= own.due && !own.running) jobs.push(this.#refresh(w, own));
       }

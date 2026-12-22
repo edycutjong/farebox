@@ -153,6 +153,11 @@ test('a rare contract without an owner goes to the wallet a person called live, 
   rules.liveWallet = () => B;
   expect(await rules.route(call(RARE, enc('getReserves', [])))).toMatchObject({ wallet: B });
   await expect(rules.route(balanceOf(RARE, A))).rejects.toMatchObject({ code: -32053 });
+  // One contract is B's, nobody asked about the other yet: both are B's now.
+  expect(await rules.route(batch([[RARE, enc('getReserves', [])], [POOL, enc('getReserves', [])]]))).toMatchObject({ wallet: B });
+  expect(rules.state.marks[POOL]).toBe(B);
+  rules.state.payers.push(B);
+  await expect(rules.route(call(RARE, enc('getReserves', [])))).rejects.toThrow('paid for a book');
 });
 
 test('nor does anyone ask the gateway about the wallet that paid', async () => {

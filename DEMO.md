@@ -2,7 +2,7 @@
 
 Node 22 (from 22.18), Node 24 (from 24.2) or Node 26 and later. Everything here is on BSC testnet; the tickets cost test tokens only.
 
-**Today nobody outside can buy a ticket**, because the contract is not on the live testnet yet. A fresh install answers what needs no ticket, such as `cast chain-id` and `cast block-number`. Everything about a wallet gets `-32051`, no tickets left. What the rest looks like with tickets is recorded in [evidence/apps.json](evidence/apps.json).
+**Today nobody outside can buy a ticket**, because the contract is not on the live testnet yet. A fresh install answers what needs no ticket, such as `cast chain-id` and `cast block-number`. Everything about a wallet gets `-32051`, no tickets left. What the rest looks like with tickets is recorded in [evidence/apps.json](evidence/apps.json), with tickets we bought on a local fork.
 
 ```
 npm ci
@@ -39,8 +39,8 @@ npm run farebox -- live 0xFirst
 ```
 
 - Each wallet gets its own tunnel and its own random clock, about every 30 minutes. Your app is answered from the last refresh, so a balance can be half an hour old or more. `live` lets one wallet's questions leave at once for ten minutes.
-- `start` puts new wallets on their clocks. The first one begins after about half an hour, each further one at a random moment within 7 days, so that they do not appear together. Until then the answer is `-32052`, no answer yet. Once the contract is live, the clocks start by themselves when enough other people have bought.
-- A question about a contract few people use, without a wallet in it, waits for the wallet it belongs to, or for the one you call `live`.
+- `start` puts new wallets on their clocks. The first one begins after a random wait, half an hour on average, each further one at a random moment within 7 days, so that they do not appear together. Until then the answer is `-32052`, no answer yet. Once the contract is live, the clocks start by themselves when enough other people have bought.
+- A question about a contract few people use, or about the code at an address, without a wallet of yours in it, waits for the wallet it belongs to, or for the one you call `live`.
 - A wallet that paid for a book is not asked about at all: its purchase is public.
 - A request that names two of your wallets is refused with `-32053`, because it would tell the node that they belong together.
 - **A wallet you did not declare is not protected.** farebox cannot know that it is yours.
@@ -54,7 +54,7 @@ npm run farebox -- buy --from 0xYourPayer    # or: prints two transactions for a
 npm run farebox -- buy --raw 0x… --raw 0x…   #     and sends them once you give them back signed
 ```
 
-A purchase is public on chain, with its sender. Buying works once the contract is on BSC testnet. We ran whole purchases on a local fork of BSC testnet with `npm run fork-books` ([evidence/book.json](evidence/book.json)); that script needs the operator's keys, so it does not run from a fresh clone.
+A purchase is public on chain, with its sender. Pay from a separate wallet: farebox answers nothing about the one that paid. Buying works once the contract is on BSC testnet. We ran whole purchases on a local fork of BSC testnet with `npm run fork-books` ([evidence/book.json](evidence/book.json)); that script needs the operator's keys, so it does not run from a fresh clone.
 
 ## When there is no mixnet
 

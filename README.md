@@ -19,16 +19,16 @@ We gave the gateway's whole log to an attacker we wrote ourselves, frozen before
 |---|---|---|---|---|
 | API key, through the mixnet | 48 | 126 of 126 | 100% | 3.7% |
 | Tickets, one tunnel for all wallets of a person | 48 | 119 of 126 | 86.2% | 3.7% |
-| Tickets, one tunnel per wallet, no clock | 48 | 120 of 126 | 77.4% | 3.7% |
-| **Farebox**: tickets, own tunnel, own clock | 48 | 41 of 126 | 7.9% | 3.7% |
+| Tickets, a person's wallets never share a tunnel, no clock | 48 | 120 of 126 | 77.4% | 3.7% |
+| **Farebox**: the same, and each wallet on its own clock | 48 | 41 of 126 | 7.9% | 3.7% |
 | **Farebox**, few people awake | 14 | 59 of 84 | 29.8% | 15.4% |
 
 Tickets reduced linking, they did not stop it.
 
-- **A pair the attacker missed is not a hidden pair.** Someone who knows only two rules of our client, and looks at no times and no tokens, names all 126 pairs, buried among 1,428 wrong ones (8.1% right). With 14 wallets awake the same trick is right 24.6% of the time.
-- 16 of 60 simulated people had every one of their pairs named, among wrong names.
-- 5 exits carried all the wallets, and the client never switched off.
-- **Leave the client on.** In a simulation that missed our own accuracy check, a client that runs 45 minutes a day is linked almost completely after ten days (F1 0.97).
+- **A pair the attacker missed is not a hidden pair.** Two rules of our client are public: wallets of one person never share an exit, and only people with several wallets are on a clock. Someone who uses only these two names all 126 pairs, buried among 1,428 wrong ones (8.1% right). With 14 wallets awake the same trick is right 24.6% of the time.
+- 16 of the 60 simulated people with several wallets had every one of their pairs named, among wrong names.
+- A test rig sent the traffic, with the client's clock and wallet rules. The wallets shared 5 live tunnels, never two of one person on the same one. The client never switched off.
+- **Leave the client on.** In a simulation we could not confirm (a second one, built on the same delays, missed our accuracy check), a client that runs 45 minutes a day is linked almost completely after ten days (F1 0.97).
 - We run the only gateway. It decides when a book is issued, and it could buy books itself to make the crowd look larger.
 
 The whole measurement, its raw logs and its limits: [docs/ROUTING-REPORT.md](docs/ROUTING-REPORT.md). Try your own attacker on them: `npm run attack -- --attacker ./yours.mjs`.
@@ -41,7 +41,7 @@ The whole measurement, its raw logs and its limits: [docs/ROUTING-REPORT.md](doc
 | Own clocks | four test wallets on live tunnels, sped up to a mean of 20 s ([evidence/clock.json](evidence/clock.json)) |
 | Gateway `farebox-bnb.vercel.app` | live: checks tickets, burns each one once ([evidence/double-spend.json](evidence/double-spend.json)), reads BSC testnet, opBNB testnet and both mainnets ([part 1 of the report](docs/ROUTING-REPORT.md)) |
 | ERC-8004 record of the gateway, agent 3332 | live on BSC testnet, gas paid by MegaFuel ([evidence/erc8004.json](evidence/erc8004.json)) |
-| `FareboxBooks` contract | **not on the live testnet yet**: the deployer has no test BNB. So today nobody but us has tickets, and nobody else can ride. Whole purchases run on a local fork of BSC testnet ([evidence/book.json](evidence/book.json)). It checks all 50 blind signatures of a book with the BLS12-381 precompiles before the operator is paid |
+| `FareboxBooks` contract | **not on the live testnet yet**: the deployer has no test BNB. So today nobody else can ride. Our own tickets were bought on a local fork; the live gateway takes them because the keys are the same, and no money changed hands. Whole purchases run on a local fork of BSC testnet ([evidence/book.json](evidence/book.json)). It checks all 50 blind signatures of a book with the BLS12-381 precompiles before the operator is paid |
 | Web page | not built yet |
 
 ## Run it

@@ -135,10 +135,11 @@ export class Rules {
       // "How many decimals has this rare token?" names no wallet, but the wallet that asks about the token next is easy to guess.
       const rare = this.clockOn && !this.allowLinked ? [...names.contracts].filter((c) => !isCommon(this.#chain, c)) : [];
       if (rare.length) {
-        const keepers = new Set(rare.map((c) => this.state.marks[c]));
+        const keepers = new Set(rare.flatMap((c) => this.state.marks[c] ?? []));
         const keeper = [...keepers][0] ?? this.liveWallet();
         if (keepers.size > 1) throw new RpcError(CODES.wouldLink, `this ${call.method} names contracts that different wallets of yours asked about. farebox allow-linked overrides this`);
         if (keeper === undefined) throw new RpcError(CODES.noAnswerYet, `no answer yet: few people ask about ${rare[0]}, so farebox waits until one of your wallets asks about it and lets that wallet ask this too. To have it now: farebox live WALLET`);
+        if (this.paidInPublic(keeper)) throw new RpcError(CODES.wouldLink, `${keeper} asked about ${rare[0]} before, and it paid for a book, which is public. farebox allow-linked overrides this`);
         for (const c of rare) this.state.marks[c] = keeper;
         return { to: 'wallet', wallet: keeper, atOnce: false, own: true };
       }

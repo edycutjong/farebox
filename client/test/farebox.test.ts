@@ -317,6 +317,7 @@ test('a wallet that paid for a book is left off the clock, also when it pays whi
   await run(20);
   expect(about(A)).toBe(0);
   expect(about(B)).toBeGreaterThan(3);
+  r.farebox.allowLinked(60 * MIN); // for questions of an app, not for the clock
   r.rules.state.payers.push(C);
   const before = about(C);
   await run(20);

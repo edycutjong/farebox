@@ -5,7 +5,15 @@ import type { Score } from './linking/score.ts';
 
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 const table = (head: string[], rows: (string | number)[][]) => [`| ${head.join(' | ')} |`, `|${head.map(() => '---').join('|')}|`, ...rows.map((r) => `| ${r.map((c) => String(c).replaceAll('|', '\\|').replaceAll('\n', ' ')).join(' | ')} |`)].join('\n');
-const median = (l: number[]) => [...l].sort((a, b) => a - b)[l.length >> 1]!;
+const median = (l: number[]) => {
+  const s = [...l].sort((a, b) => a - b);
+  return Math.round((s[(s.length - 1) >> 1]! + s[s.length >> 1]!) / 2);
+};
+/** What a row really asked, where its name says more or less. */
+const ASKED: Record<string, string> = {
+  'price, epoch, key, crowd': 'current epoch; price, key and crowd are read the same way',
+  'echo check and health probe of a lane': 'echo check and health probe of a lane; it also asks `icanhazip.com`, and the first answer counts',
+};
 const f2 = (x: number) => x.toFixed(2);
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 const range = ([a, b]: [number, number]) => `${f2(a)} to ${f2(b)}`;
@@ -28,8 +36,8 @@ const MODE: Record<string, string> = {
   'key-direct': '1. API key, direct (expected)',
   'key-mixnet': '2. API key, through the mixnet (expected; 6 tunnels, 24 customers)',
   'tickets-one-tunnel': '3. Tickets, one tunnel for all wallets of a customer (6 tunnels, 24 customers)',
-  'tickets-own-lanes': 'Tickets, one tunnel per wallet, no clock (further wallets wait 0 to 8 s)',
-  'tickets-own-clock': '4. **farebox**: tickets, one tunnel per wallet, own clock',
+  'tickets-own-lanes': 'Tickets, a customer\'s wallets never share a tunnel, no clock (further wallets wait 0 to 8 s)',
+  'tickets-own-clock': '4. **farebox**: tickets, a customer\'s wallets never share a tunnel, own clock',
   'no-credential': 'As 4, ticket fields removed (what a keyless node would see; the same by construction, because neither attacker reads them)',
 };
 
@@ -49,7 +57,7 @@ export function verdict(results: Result[], longAlwaysOn: number | null): { row: 
   const sure = Math.max(...stop4.flatMap((r) => [r.regression.surePairsShare, r.ratios.surePairsShare]));
   const exposed = stop4.reduce((n, r) => n + best(r).wholeCustomers, 0);
   const all = stop4.reduce((n, r) => n + best(r).customersWithSeveral, 0);
-  const tail = exposed ? ` ${exposed} of ${all} customers had every one of their pairs named, among the wrong ones.` : '';
+  const tail = exposed ? ` ${exposed} of the ${all} customers with several wallets had every one of their pairs named, among the wrong ones.` : '';
   if (Math.max(...stop4.map((r) => best(r).f1)) >= best(stop2).f1) return { row: 4, text: `Tickets did not reduce linking in this test: ${numbers}${tail}` };
   if (auc <= 0.6) return { row: 1, text: `In this test the node did no better than guessing: ${numbers}${tail}` };
   if (f1 <= 0.5 && sure <= 0.1) return { row: 2, text: `${longAlwaysOn !== null && longAlwaysOn <= 0.5 ? 'While the client stays on, the' : 'In 90 seconds of traffic the'} node found few of the pairs: ${numbers}${tail}` };
@@ -84,7 +92,7 @@ export function render(dir: string): string {
   add('## 1. Every connection', '**Through the mixnet.** Each row was run once for this report. "Lane" is a tunnel of its own.');
   const flowRows = r.rows as { id: string; flow: string; host: string; lane: string; exit: string | null; status: number | null; answer: string }[];
   const lane = (l: string) => (l.startsWith('0x') ? 'test wallet' : l);
-  add(table(['Flow', 'Host', 'Lane', 'Exit address', 'Answer'], flowRows.map((x) => [x.flow, `\`${x.host}\``, lane(x.lane), x.exit ?? 'none', x.status === null ? x.answer : `${x.status}, ${x.answer}`])));
+  add(table(['Flow', 'Host', 'Lane', 'Exit address', 'Answer'], flowRows.map((x) => [ASKED[x.flow] ?? x.flow, `\`${x.host}\``, lane(x.lane), x.exit ?? 'none', x.status === null ? x.answer : `${x.status}, ${x.answer}`])));
   const inside = r.hostsInsideTheTunnels as string[];
   add(`Name lookups for these hosts travel inside the tunnel too, as DNS over HTTPS to the resolvers farebox sets: ${list((options.options?.dohEndpoints ?? []).map((e: unknown) => (typeof e === 'string' ? e : JSON.stringify(e))))}. Hosts the tunnels themselves report having connected to: ${list(inside)}.`);
   const tunnelHosts = [...new Set((r.bypass.workers as { tunnelHosts: string[] }[]).flatMap((w) => w.tunnelHosts))].sort();
@@ -152,7 +160,7 @@ export function render(dir: string): string {
   add(`First request to a host: ${firsts.map((t) => `\`${t.host}\` ${t.firstRequestToThisHost} ms through the mixnet, ${base.get(t.flow)!.firstRequestToThisHost} ms direct`).join('; ')}.`);
   const ready = (r.tunnels as { readyMs: number }[]).map((t) => t.readyMs);
   add(`Starting a tunnel, until its exit has proven that it forwards: median ${(median(ready) / 1000).toFixed(1)} s, slowest ${(Math.max(...ready) / 1000).toFixed(1)} s, ${ready.length} tunnels.`);
-  add(`**With several wallets you wait for this once.** After a wallet's first turn, farebox refreshes each wallet on that wallet's own clock and answers your app from the last refresh. In the run below ${clock.answersFromTheLastRefresh} questions were answered at once from there, and ${clock.answersNotYetThere} came before the first refresh and got "no answer yet". For a new wallet that first turn can take a while: about half an hour for the first one, up to seven days for each further one, so that they do not appear together. The price is age: with the shipped setting a balance is 30 minutes old on average, unless you ask for one wallet with \`farebox live\`.`);
+  add(`**With several wallets, a read answered from the clock does not wait for this.** After a wallet's first turn, farebox refreshes each wallet on that wallet's own clock and answers your app from the last refresh. In the run below ${clock.answersFromTheLastRefresh} questions were answered at once from there, and ${clock.answersNotYetThere} came before the first refresh and got "no answer yet". For a new wallet that first turn can take a while: half an hour on average for the first one, up to seven days for each further one, so that they do not appear together. The price is age: with the shipped setting a balance is 30 minutes old on average, unless you ask for one wallet with \`farebox live\`.`);
 
   // ── lanes and clock ──
   add('## 5. One wallet, one exit, one clock', `Four test wallets, live tunnels. Exit addresses all different: **${lanes[0]!.exitsAllDifferent ? 'yes' : 'no'}** (${lanes.slice(1).map((l) => `${l.lane} \`${l.exit}\``).join(', ')}).`);
@@ -166,7 +174,7 @@ export function render(dir: string): string {
     const always = long && check?.closeEnough ? Math.max(...(long.settings as Json[]).filter((s) => s.rule === 'own clock' && s.client === 'always on').map((s) => s.f1)) : null;
     const v = verdict(results, always);
     add(`We gave the node's whole log to an attacker and asked which wallets belong to the same customer. ${v.text}`);
-    add('24 simulated customers with 48 wallets, 90 seconds, real tunnels and the live gateway; three such runs, and six more quiet runs of 90 seconds with 6 customers and 14 wallets. All traffic is ours. The attacker knows the client\'s rules, was trained on labelled logs of the same mode and is told which client every request without a wallet came from. A real operator has less. Its code and weights were frozen before the final runs ([`freeze.json`](../evidence/linking/freeze.json)); of two attackers the one with the higher F1 is shown.');
+    add('24 simulated customers with 48 wallets, 90 seconds, real tunnels and the live gateway; three such runs, and six more quiet runs of 90 seconds with 6 customers and 14 wallets. All traffic is ours: a test rig sent it, with the client\'s clock and wallet rules. **The wallets did not have tunnels of their own.** In the last modes they shared 5 live tunnels, never two of one customer on the same one, and the gateway was reached under four host names so that customers on one tunnel do not wait for each other. The attacker knows the client\'s rules, was trained on labelled logs of the same mode and is told which client every request without a wallet came from. A real operator has less. Its code and weights were frozen before the final runs ([`freeze.json`](../evidence/linking/freeze.json)); of two attackers the one with the higher F1 is shown.');
     const row = (x: Result) => {
       const s = best(x);
       return [MODE[x.mode]!, s.named, typeof s.precision === 'number' ? pct(s.precision) : s.precision, `${s.right} of ${s.truePairs}`, `${f2(s.f1)} (${range(s.f1Interval)})`, `${f2(s.auc)} (${range(s.aucInterval)})`, s.surePairs, `${s.wholeCustomers} of ${s.customersWithSeveral}`];
@@ -187,7 +195,7 @@ export function render(dir: string): string {
     const plays = ['final-1', 'final-2', 'final-3'].map((s) => maybe(`linking/${s}/run-tickets-own-clock.json`)!);
     const sum = (k: string) => plays.reduce((n, p) => n + Number(p[k]), 0);
     add(`**What the clock costs the user.** In the three busy runs the client refused ${sum('questionsRefusedByTheClient')} questions of the apps because they would have tied two wallets together, and sent ${sum('answeredAboutWallets')} requests about wallets. Another ${sum('withoutWallet')} requests named no wallet; they leave on the client's shared lane, so the node knows that they belong to one client. **When the tickets of a client run out, all its wallets go silent together, and that links them.** \`farebox status\` warns a day ahead.`);
-    add('*Sure pairs*: true pairs the node can name while nine of ten names are right. *Whole customers*: every pair of a person found. AUC counts only wallets that are on a clock.');
+    add('*Sure pairs*: true pairs the node can name while nine of ten names are right. *Whole customers*: every pair of a person found. AUC counts only pairs of wallets whose owners have several (with farebox: those on a clock).');
     add(`How late requests reached the gateway, median and 95th percentile: ${results.filter((x) => x.delays && x.mode !== 'no-credential').map((x) => `${x.mode}${x.hour === 'quiet' ? ' (quiet)' : ''} ${(x.delays!.medianMs / 1000).toFixed(1)} s and ${(x.delays!.p95Ms / 1000).toFixed(1)} s`).join('; ')}. A run with a 95th percentile over 30 s does not count.`);
     const again = results.flatMap((x) => x.otherRuns.map((o) => o.run));
     add(again.length ? `Runs that were repeated because a tunnel failed or held requests back are kept and scored too: ${list([...new Set(again)])}.` : 'No final run had to be repeated.');
@@ -203,7 +211,7 @@ export function render(dir: string): string {
     if (check) {
       const best = (x: Json) => Math.max(x.regression.f1, x.ratios.f1);
       const kind = Object.values(check.modes as Json).every((c: Json) => best(c.predicted) < best(c.measured));
-      add(`Before the quiet runs we wrote down what a second simulation expects of them. It draws the delays in the same way, but it is not the code behind the table above. Close enough meant: F1 and AUC inside the measured interval, and the median time between two wallets of one customer within 20%. ${check.closeEnough ? 'It was close enough by the rule we had set.' : `**${String(check.sentence)[0]!.toUpperCase()}${String(check.sentence).slice(1)}**${kind ? ', and for the stronger attacker it expected less linking than we then measured' : ''}, so do not read these rows as exact${kind ? ': they are too kind to farebox' : ''}. We use them for one warning only, the one above. A likely reason: it draws every delay by itself, while real requests that leave together are late together.`}`);
+      add(`Before the quiet runs we wrote down what a second simulation expects of them. It draws the delays in the same way, but it is not the code behind the table above. Close enough meant: F1 and AUC inside the measured interval, and the median time between two wallets of one customer within 20%. ${check.closeEnough ? 'It was close enough by the rule we had set.' : `**${String(check.sentence)[0]!.toUpperCase()}${String(check.sentence).slice(1)}**${kind ? ', and for the stronger attacker it expected less linking than we then measured' : ''}, so do not read the rows above as exact${kind ? ': the second simulation was too kind to farebox, and these may be too' : ''}. We use them for one warning only, the one above. A likely reason: it draws every delay by itself, while real requests that leave together are late together.`}`);
       const name = { 'tickets-own-lanes': 'no clock', 'tickets-own-clock': 'own clock' } as Record<string, string>;
       add(table(['Quiet runs', 'F1 expected', 'F1 measured', 'AUC expected', 'AUC measured', 'Median gap expected', 'Median gap measured'], Object.entries(check.modes as Json).flatMap(([m, c]) => (['regression', 'ratios'] as const).map((k) => [`${name[m]}, ${k}`, f2(c.predicted[k].f1), `${f2(c.measured[k].f1)} (${range(c.measured[k].f1Interval)})`, f2(c.predicted[k].auc), `${f2(c.measured[k].auc)} (${range(c.measured[k].aucInterval)})`, `${(c.predicted.medianGapMs / 1000).toFixed(1)} s`, `${(c.measured.medianGapMs / 1000).toFixed(1)} s`]))));
     }
