@@ -1,0 +1,599 @@
+{
+ "attackerSha256": "2fa596d5fd9340ed1647873a97801964416d3902c27e38961d8469e8ce44efb7",
+ "bootstrapSeed": "farebox bootstrap",
+ "command": "npm run attack",
+ "results": [
+  {
+   "mode": "key-direct",
+   "hour": "busy",
+   "delays": {
+    "medianMs": 154,
+    "p95Ms": 364
+   },
+   "label": null,
+   "runs": [
+    "final-1",
+    "final-2",
+    "final-3"
+   ],
+   "strongest": "regression",
+   "regression": {
+    "pairs": 3384,
+    "truePairs": 126,
+    "named": 126,
+    "right": 126,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1,
+    "f1Interval": [
+     1,
+     1
+    ],
+    "surePairs": 126,
+    "surePairsShare": 1,
+    "wholeCustomers": 36,
+    "customersWithSeveral": 36,
+    "auc": 1,
+    "aucInterval": [
+     1,
+     1
+    ],
+    "averagePrecision": 1,
+    "aucAllPairs": 1,
+    "siblingHit": 1,
+    "siblingChance": 0.0496,
+    "baseRate": 0.0372,
+    "f1NamingEveryPair": 0.0718
+   },
+   "ratios": {
+    "pairs": 3384,
+    "truePairs": 126,
+    "named": 126,
+    "right": 126,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1,
+    "f1Interval": [
+     1,
+     1
+    ],
+    "surePairs": 126,
+    "surePairsShare": 1,
+    "wholeCustomers": 36,
+    "customersWithSeveral": 36,
+    "auc": 1,
+    "aucInterval": [
+     1,
+     1
+    ],
+    "averagePrecision": 1,
+    "aucAllPairs": 1,
+    "siblingHit": 1,
+    "siblingChance": 0.0496,
+    "baseRate": 0.0372,
+    "f1NamingEveryPair": 0.0718
+   },
+   "otherRuns": []
+  },
+  {
+   "mode": "key-mixnet",
+   "hour": "busy",
+   "delays": {
+    "medianMs": 3355,
+    "p95Ms": 12332
+   },
+   "label": null,
+   "runs": [
+    "final-1",
+    "final-2",
+    "final-3"
+   ],
+   "strongest": "regression",
+   "regression": {
+    "pairs": 3384,
+    "truePairs": 126,
+    "named": 126,
+    "right": 126,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1,
+    "f1Interval": [
+     1,
+     1
+    ],
+    "surePairs": 126,
+    "surePairsShare": 1,
+    "wholeCustomers": 36,
+    "customersWithSeveral": 36,
+    "auc": 1,
+    "aucInterval": [
+     1,
+     1
+    ],
+    "averagePrecision": 1,
+    "aucAllPairs": 1,
+    "siblingHit": 1,
+    "siblingChance": 0.0496,
+    "baseRate": 0.0372,
+    "f1NamingEveryPair": 0.0718
+   },
+   "ratios": {
+    "pairs": 3384,
+    "truePairs": 126,
+    "named": 120,
+    "right": 120,
+    "precision": 1,
+    "recall": 0.9524,
+    "f1": 0.9756,
+    "f1Interval": [
+     0.9545,
+     0.994
+    ],
+    "surePairs": 126,
+    "surePairsShare": 1,
+    "wholeCustomers": 31,
+    "customersWithSeveral": 36,
+    "auc": 0.9999,
+    "aucInterval": [
+     0.9993,
+     1
+    ],
+    "averagePrecision": 0.9986,
+    "aucAllPairs": 0.9999,
+    "siblingHit": 1,
+    "siblingChance": 0.0496,
+    "baseRate": 0.0372,
+    "f1NamingEveryPair": 0.0718
+   },
+   "otherRuns": []
+  },
+  {
+   "mode": "tickets-one-tunnel",
+   "hour": "busy",
+   "delays": {
+    "medianMs": 4489,
+    "p95Ms": 14112
+   },
+   "label": null,
+   "runs": [
+    "final-1",
+    "final-2",
+    "final-3"
+   ],
+   "strongest": "regression",
+   "regression": {
+    "pairs": 3384,
+    "truePairs": 126,
+    "named": 138,
+    "right": 119,
+    "precision": 0.8623,
+    "recall": 0.9444,
+    "f1": 0.9015,
+    "f1Interval": [
+     0.8089,
+     0.9733
+    ],
+    "surePairs": 117,
+    "surePairsShare": 0.9286,
+    "wholeCustomers": 31,
+    "customersWithSeveral": 36,
+    "auc": 0.9992,
+    "aucInterval": [
+     0.9965,
+     1
+    ],
+    "averagePrecision": 0.9893,
+    "aucAllPairs": 0.999,
+    "siblingHit": 0.9815,
+    "siblingChance": 0.0496,
+    "baseRate": 0.0372,
+    "f1NamingEveryPair": 0.0718
+   },
+   "ratios": {
+    "pairs": 3384,
+    "truePairs": 126,
+    "named": 106,
+    "right": 98,
+    "precision": 0.9245,
+    "recall": 0.7778,
+    "f1": 0.8448,
+    "f1Interval": [
+     0.7788,
+     0.9048
+    ],
+    "surePairs": 100,
+    "surePairsShare": 0.7937,
+    "wholeCustomers": 22,
+    "customersWithSeveral": 36,
+    "auc": 0.9973,
+    "aucInterval": [
+     0.9901,
+     1
+    ],
+    "averagePrecision": 0.9632,
+    "aucAllPairs": 0.9967,
+    "siblingHit": 0.9537,
+    "siblingChance": 0.0496,
+    "baseRate": 0.0372,
+    "f1NamingEveryPair": 0.0718
+   },
+   "otherRuns": []
+  },
+  {
+   "mode": "tickets-own-lanes",
+   "hour": "busy",
+   "delays": {
+    "medianMs": 1360,
+    "p95Ms": 4425
+   },
+   "label": null,
+   "runs": [
+    "final-1",
+    "final-2",
+    "final-3"
+   ],
+   "strongest": "regression",
+   "regression": {
+    "pairs": 3384,
+    "truePairs": 126,
+    "named": 155,
+    "right": 120,
+    "precision": 0.7742,
+    "recall": 0.9524,
+    "f1": 0.8541,
+    "f1Interval": [
+     0.7391,
+     0.95
+    ],
+    "surePairs": 78,
+    "surePairsShare": 0.619,
+    "wholeCustomers": 33,
+    "customersWithSeveral": 36,
+    "auc": 0.998,
+    "aucInterval": [
+     0.9906,
+     1
+    ],
+    "averagePrecision": 0.9717,
+    "aucAllPairs": 0.997,
+    "siblingHit": 0.9228,
+    "siblingChance": 0.0496,
+    "baseRate": 0.0372,
+    "f1NamingEveryPair": 0.0718
+   },
+   "ratios": {
+    "pairs": 3384,
+    "truePairs": 126,
+    "named": 113,
+    "right": 91,
+    "precision": 0.8053,
+    "recall": 0.7222,
+    "f1": 0.7615,
+    "f1Interval": [
+     0.6667,
+     0.8587
+    ],
+    "surePairs": 26,
+    "surePairsShare": 0.2063,
+    "wholeCustomers": 22,
+    "customersWithSeveral": 36,
+    "auc": 0.991,
+    "aucInterval": [
+     0.9801,
+     0.9983
+    ],
+    "averagePrecision": 0.8837,
+    "aucAllPairs": 0.9899,
+    "siblingHit": 0.8796,
+    "siblingChance": 0.0496,
+    "baseRate": 0.0372,
+    "f1NamingEveryPair": 0.0718
+   },
+   "otherRuns": []
+  },
+  {
+   "mode": "tickets-own-clock",
+   "hour": "busy",
+   "delays": {
+    "medianMs": 1587,
+    "p95Ms": 5827
+   },
+   "label": "In this test 5 exits carried all 48 wallets, and the client never switched off.",
+   "runs": [
+    "final-1",
+    "final-2",
+    "final-3"
+   ],
+   "rulesOnly": {
+    "named": 1554,
+    "right": 126,
+    "f1": 0.15
+   },
+   "strongest": "ratios",
+   "regression": {
+    "pairs": 3384,
+    "truePairs": 126,
+    "named": 103,
+    "right": 7,
+    "precision": 0.068,
+    "recall": 0.0556,
+    "f1": 0.0611,
+    "f1Interval": [
+     0.0297,
+     0.0995
+    ],
+    "surePairs": 0,
+    "surePairsShare": 0,
+    "wholeCustomers": 0,
+    "customersWithSeveral": 36,
+    "auc": 0.6136,
+    "aucInterval": [
+     0.5757,
+     0.6504
+    ],
+    "averagePrecision": 0.0924,
+    "aucAllPairs": 0.7908,
+    "siblingHit": 0.0833,
+    "siblingChance": 0.0496,
+    "baseRate": 0.0372,
+    "f1NamingEveryPair": 0.0718
+   },
+   "ratios": {
+    "pairs": 3384,
+    "truePairs": 126,
+    "named": 521,
+    "right": 41,
+    "precision": 0.0787,
+    "recall": 0.3254,
+    "f1": 0.1267,
+    "f1Interval": [
+     0.095,
+     0.1803
+    ],
+    "surePairs": 0,
+    "surePairsShare": 0,
+    "wholeCustomers": 6,
+    "customersWithSeveral": 36,
+    "auc": 0.5806,
+    "aucInterval": [
+     0.5349,
+     0.6275
+    ],
+    "averagePrecision": 0.0875,
+    "aucAllPairs": 0.7729,
+    "siblingHit": 0.1019,
+    "siblingChance": 0.0496,
+    "baseRate": 0.0372,
+    "f1NamingEveryPair": 0.0718
+   },
+   "otherRuns": []
+  },
+  {
+   "mode": "no-credential",
+   "hour": "busy",
+   "delays": {
+    "medianMs": 1587,
+    "p95Ms": 5827
+   },
+   "label": "In this test 5 exits carried all 48 wallets, and the client never switched off.",
+   "runs": [
+    "final-1",
+    "final-2",
+    "final-3"
+   ],
+   "strongest": "ratios",
+   "regression": {
+    "pairs": 3384,
+    "truePairs": 126,
+    "named": 103,
+    "right": 7,
+    "precision": 0.068,
+    "recall": 0.0556,
+    "f1": 0.0611,
+    "f1Interval": [
+     0.0297,
+     0.0995
+    ],
+    "surePairs": 0,
+    "surePairsShare": 0,
+    "wholeCustomers": 0,
+    "customersWithSeveral": 36,
+    "auc": 0.6136,
+    "aucInterval": [
+     0.5757,
+     0.6504
+    ],
+    "averagePrecision": 0.0924,
+    "aucAllPairs": 0.7908,
+    "siblingHit": 0.0833,
+    "siblingChance": 0.0496,
+    "baseRate": 0.0372,
+    "f1NamingEveryPair": 0.0718
+   },
+   "ratios": {
+    "pairs": 3384,
+    "truePairs": 126,
+    "named": 521,
+    "right": 41,
+    "precision": 0.0787,
+    "recall": 0.3254,
+    "f1": 0.1267,
+    "f1Interval": [
+     0.095,
+     0.1803
+    ],
+    "surePairs": 0,
+    "surePairsShare": 0,
+    "wholeCustomers": 6,
+    "customersWithSeveral": 36,
+    "auc": 0.5806,
+    "aucInterval": [
+     0.5349,
+     0.6275
+    ],
+    "averagePrecision": 0.0875,
+    "aucAllPairs": 0.7729,
+    "siblingHit": 0.1019,
+    "siblingChance": 0.0496,
+    "baseRate": 0.0372,
+    "f1NamingEveryPair": 0.0718
+   },
+   "otherRuns": []
+  },
+  {
+   "mode": "tickets-own-lanes",
+   "hour": "quiet",
+   "delays": {
+    "medianMs": 1207,
+    "p95Ms": 4112
+   },
+   "label": null,
+   "runs": [
+    "quiet-1",
+    "quiet-2",
+    "quiet-3",
+    "quiet-4",
+    "quiet-5",
+    "quiet-6"
+   ],
+   "strongest": "regression",
+   "regression": {
+    "pairs": 546,
+    "truePairs": 84,
+    "named": 65,
+    "right": 63,
+    "precision": 0.9692,
+    "recall": 0.75,
+    "f1": 0.8456,
+    "f1Interval": [
+     0.7111,
+     0.9481
+    ],
+    "surePairs": 63,
+    "surePairsShare": 0.75,
+    "wholeCustomers": 18,
+    "customersWithSeveral": 24,
+    "auc": 0.9951,
+    "aucInterval": [
+     0.9218,
+     1
+    ],
+    "averagePrecision": 0.9813,
+    "aucAllPairs": 0.9967,
+    "siblingHit": 0.9236,
+    "siblingChance": 0.1795,
+    "baseRate": 0.1538,
+    "f1NamingEveryPair": 0.2667
+   },
+   "ratios": {
+    "pairs": 546,
+    "truePairs": 84,
+    "named": 60,
+    "right": 59,
+    "precision": 0.9833,
+    "recall": 0.7024,
+    "f1": 0.8194,
+    "f1Interval": [
+     0.6809,
+     0.9245
+    ],
+    "surePairs": 82,
+    "surePairsShare": 0.9762,
+    "wholeCustomers": 14,
+    "customersWithSeveral": 24,
+    "auc": 0.9989,
+    "aucInterval": [
+     0.9975,
+     1
+    ],
+    "averagePrecision": 0.9965,
+    "aucAllPairs": 0.9988,
+    "siblingHit": 1,
+    "siblingChance": 0.1795,
+    "baseRate": 0.1538,
+    "f1NamingEveryPair": 0.2667
+   },
+   "otherRuns": []
+  },
+  {
+   "mode": "tickets-own-clock",
+   "hour": "quiet",
+   "delays": {
+    "medianMs": 1290,
+    "p95Ms": 3808
+   },
+   "label": "In this test 5 exits carried all 14 wallets, and the client never switched off.",
+   "runs": [
+    "quiet-1",
+    "quiet-2",
+    "quiet-3",
+    "quiet-4",
+    "quiet-5",
+    "quiet-6"
+   ],
+   "rulesOnly": {
+    "named": 342,
+    "right": 84,
+    "f1": 0.39436619718309857
+   },
+   "strongest": "regression",
+   "regression": {
+    "pairs": 546,
+    "truePairs": 84,
+    "named": 198,
+    "right": 59,
+    "precision": 0.298,
+    "recall": 0.7024,
+    "f1": 0.4184,
+    "f1Interval": [
+     0.3824,
+     0.5556
+    ],
+    "surePairs": 1,
+    "surePairsShare": 0.0119,
+    "wholeCustomers": 10,
+    "customersWithSeveral": 24,
+    "auc": 0.6287,
+    "aucInterval": [
+     0.5478,
+     0.6739
+    ],
+    "averagePrecision": 0.3116,
+    "aucAllPairs": 0.7492,
+    "siblingHit": 0.2222,
+    "siblingChance": 0.1795,
+    "baseRate": 0.1538,
+    "f1NamingEveryPair": 0.2667
+   },
+   "ratios": {
+    "pairs": 546,
+    "truePairs": 84,
+    "named": 138,
+    "right": 32,
+    "precision": 0.2319,
+    "recall": 0.381,
+    "f1": 0.2883,
+    "f1Interval": [
+     0.236,
+     0.4156
+    ],
+    "surePairs": 0,
+    "surePairsShare": 0,
+    "wholeCustomers": 2,
+    "customersWithSeveral": 24,
+    "auc": 0.543,
+    "aucInterval": [
+     0.4712,
+     0.597
+    ],
+    "averagePrecision": 0.2623,
+    "aucAllPairs": 0.6912,
+    "siblingHit": 0.25,
+    "siblingChance": 0.1795,
+    "baseRate": 0.1538,
+    "f1NamingEveryPair": 0.2667
+   },
+   "otherRuns": []
+  }
+ ]
+}

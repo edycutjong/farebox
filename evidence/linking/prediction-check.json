@@ -1,0 +1,130 @@
+{
+ "closeEnough": false,
+ "sentence": "this simulation missed our own check",
+ "modes": {
+  "tickets-own-lanes": {
+   "predicted": {
+    "regression": {
+     "f1": 0.542,
+     "f1Interval": [
+      0.505,
+      0.578
+     ],
+     "auc": 0.992,
+     "aucInterval": [
+      0.986,
+      0.996
+     ]
+    },
+    "ratios": {
+     "f1": 0.369,
+     "f1Interval": [
+      0.339,
+      0.397
+     ],
+     "auc": 0.99,
+     "aucInterval": [
+      0.986,
+      0.995
+     ]
+    },
+    "medianGapMs": 3126.908454105258
+   },
+   "measured": {
+    "regression": {
+     "f1": 0.846,
+     "f1Interval": [
+      0.711,
+      0.948
+     ],
+     "auc": 0.995,
+     "aucInterval": [
+      0.922,
+      1
+     ]
+    },
+    "ratios": {
+     "f1": 0.819,
+     "f1Interval": [
+      0.681,
+      0.925
+     ],
+     "auc": 0.999,
+     "aucInterval": [
+      0.998,
+      1
+     ]
+    },
+    "medianGapMs": 3156
+   },
+   "checks": {
+    "f1": false,
+    "auc": false,
+    "medianGap": true
+   },
+   "closeEnough": false
+  },
+  "tickets-own-clock": {
+   "predicted": {
+    "regression": {
+     "f1": 0.336,
+     "f1Interval": [
+      0.349,
+      0.389
+     ],
+     "auc": 0.587,
+     "aucInterval": [
+      0.568,
+      0.606
+     ]
+    },
+    "ratios": {
+     "f1": 0.322,
+     "f1Interval": [
+      0.332,
+      0.372
+     ],
+     "auc": 0.579,
+     "aucInterval": [
+      0.561,
+      0.596
+     ]
+    },
+    "medianGapMs": 6375.4428394465795
+   },
+   "measured": {
+    "regression": {
+     "f1": 0.418,
+     "f1Interval": [
+      0.382,
+      0.556
+     ],
+     "auc": 0.629,
+     "aucInterval": [
+      0.548,
+      0.674
+     ]
+    },
+    "ratios": {
+     "f1": 0.288,
+     "f1Interval": [
+      0.236,
+      0.416
+     ],
+     "auc": 0.543,
+     "aucInterval": [
+      0.471,
+      0.597
+     ]
+    },
+    "medianGapMs": 7136
+   },
+   "checks": {
+    "f1": false,
+    "auc": true,
+    "medianGap": true
+   },
+   "closeEnough": false
+  }
+ }
+}

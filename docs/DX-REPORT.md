@@ -7,9 +7,10 @@ Written while building, with versions and measured numbers. `@nymproject/mix-fet
 | What we saw | Numbers | What follows for us ("plan" = not built yet) |
 |---|---|---|
 | Most tunnels come up; some fail, and one came up and forwarded nothing | 24 starts, 6 at a time: 22 usable, 1 failed at 30 s, 1 silent. Median 8.1 s to `setupMixTunnel()`, 14.8 s to the first answer, slowest 58 s | A lane is "ready" only after a real answer |
-| A dead lane is replaced quickly | 5 replacements: 12.3 to 14.2 s, one try each | Plan: start the next lane before it is needed |
+| A dead lane is replaced quickly | 5 replacements: 12.3 to 14.2 s, one try each | A failed request goes again on a new lane of the same wallet, with a fresh ticket |
 | The first request to a host is slow, the next is not | medians 6.7 s, then 0.7 s | Expect it on every new host |
 | Calls to one host queue inside the tunnel (`origin lock` in the debug trace). Two tunnels, each with three hosts at one call a second and not waiting for answers, both choked | 22 to 29 timeouts per host on the four BNB Chain and PublicNode hosts. The same hosts, one tunnel each and one call at a time: 200 of 200 | Plan: one call at a time per lane and host |
+| One request per host at a time is a limit per *host name*. Four names for one server carried four requests at once | 12 requests in one tunnel: 11.5 s on one name, 4.2 s on four, names already looked up | Used in the linking test only, so that simulated customers who share a tunnel do not wait for each other |
 | `dohEndpoints: ['9.9.9.9']` fails with `relative URL without a base` | – | Pass full URLs: `https://9.9.9.9/dns-query` |
 | The exit's Nym address is only in the debug trace, not in the API | – | We parse the trace |
 | In a browser, two page loads with the same `clientId` are one Nym client: no second registration, same entry gateway. A new `clientId` registers again | 2 loads each | Plan: a fresh `clientId` per page |

@@ -4,7 +4,7 @@
   "why": "the deployer has no test BNB yet; on the live testnet the contract gets the same address",
   "command": "npm run fork-books",
   "date": "2026-12-22",
-  "forkedAtBlock": 150017975,
+  "forkedAtBlock": 150023719,
   "contract": "0xe9f0b06d09d53cbf105f044106460cd7746a30f2",
   "deploy": {
     "operator": "0x23F7025EeA25017b426CfaB4c1067A50F659B1A4",
@@ -20,42 +20,42 @@
     }
   },
   "example": {
-    "buyer": "0xe1a50421c77F013a04A3cb40C4BFd935B80BfcF8",
-    "id": "2",
-    "buyTx": "0xd4f4c5aed2eaa7b81699836740f4c47ea090f5734b29f96668a93afcf00d472b",
-    "issueTx": "0xf2d4db227d09c7d2572fa2e453d24aeb9125aaf3606b663ce04835a277736d5b",
+    "buyer": "0xA4791E7e285033FE60b2a0f4b9E81DAa829508b0",
+    "id": "1",
+    "buyTx": "0x96049d624fa1fa3a61ae47ba3521975d49db4062e3c9ed189d8092fcd5711422",
+    "issueTx": "0x9ece3f713f592fda086753598df2dfb40cbc61da0fb486566a30471aae770082",
     "epoch": 0,
     "goodTickets": 50,
     "buy": {
       "status": "success",
-      "gas": 264692
+      "gas": 298928
     },
     "issue": {
       "status": "success",
-      "gas": 1219005
+      "gas": 1219041
     }
   },
-  "operatorPaid": "119 tFBX for 119 books",
+  "operatorPaid": "72 tFBX for 72 books",
   "refund": {
-    "book": 120,
+    "book": 73,
     "buy": {
-      "hash": "0xf232e0c54c08fd261787c10e56efcd53470a40eb1ede413b2e9cf6bb4b78427e",
-      "gas": 276908,
-      "block": 150019094
+      "hash": "0x12b6ba7d03d8c6ea1a441cde14b6b109b5df06a748cd86a96029188808eac380",
+      "gas": 276956,
+      "block": 150024395
     },
     "refund": {
-      "hash": "0xf1ff1e1a3bf81d1ac446882243d0bbb3dab377044eb2c2ec210f096f4c6c887b",
+      "hash": "0xbe1944a843406968143ed34e55fc781016a7e5bb608f0a569cc21e90de095174",
       "gas": 60639,
-      "block": 150019119
+      "block": 150024415
     }
   },
   "testBuyers": {
     "buyers": 24,
-    "booksInThisRun": 119,
-    "goodTickets": 5950,
+    "booksInThisRun": 72,
+    "goodTickets": 3600,
     "ours": true,
-    "seconds": 278
+    "seconds": 136
   },
-  "booksIssued": 119,
+  "booksIssued": 72,
   "newBuyers": 24
 }

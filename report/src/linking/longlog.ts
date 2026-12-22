@@ -97,16 +97,31 @@ function simulate(trace: Trace, s: Setting, delays: Delays, random: Random): Vie
 }
 const truthOf = (t: Trace): Truth => new Map(t.customers.flatMap((c, i) => c.wallets.map((w): [Hex, number] => [w, i + 1])));
 
+/** A month has millions of gaps in a few dozen kinds. One object for each kind keeps them in memory; the attacker sees the same. */
+const kinds = new Map<string, Pair['bins'][number]>();
+function compact(list: Pair[]): Pair[] {
+  for (const p of list)
+    p.bins = p.bins.map((b) => {
+      const k = `${b[0]} ${b[1]}`;
+      if (!kinds.has(k)) kinds.set(k, b);
+      return kinds.get(k)!;
+    });
+  return list;
+}
+
 function runSetting(s: Setting, delays: Delays) {
   const name = `${s.days} ${s.client} ${s.rule}`;
   const see = (seed: string): { p: Pair[]; truth: Truth } => {
     const t = makeTrace(seed);
-    return { p: pairs(simulate(t, s, delays, seeded(`long ${name} ${seed}`))), truth: truthOf(t) };
+    return { p: compact(pairs(simulate(t, s, delays, seeded(`long ${name} ${seed}`)))), truth: truthOf(t) };
   };
   const tune = Array.from({ length: 4 }, (_, i) => see(`tune-long-${i}`));
   const model = train(tune.map(({ p, truth }) => ({ pairs: p, same: (a, b) => truth.get(a) === truth.get(b) })));
-  const tests = Array.from({ length: POPULATIONS }, (_, i) => see(`long-${i}`));
-  const g = tests.map((t) => ({ g: guess(t.p, model), truth: t.truth }));
+  // One population at a time: only the verdicts are kept.
+  const g = Array.from({ length: POPULATIONS }, (_, i) => {
+    const t = see(`long-${i}`);
+    return { g: guess(t.p, model), truth: t.truth };
+  });
   const both = {
     regression: score(g.map((x) => ({ guesses: x.g.regression, truth: x.truth }))),
     ratios: score(g.map((x) => ({ guesses: x.g.ratios, truth: x.truth }))),
@@ -139,7 +154,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       Array.from({ length: workers }, async () => {
         for (let i = queue.shift(); i !== undefined; i = queue.shift()) {
           const text = await new Promise<string>((resolve, reject) => {
-            const child = fork(fileURLToPath(import.meta.url), ['--setting', String(i)], { silent: true });
+            const child = fork(fileURLToPath(import.meta.url), ['--setting', String(i)], { silent: true, execArgv: [...process.execArgv, '--max-old-space-size=6000'] });
             let [o, e] = ['', ''];
             child.stdout!.on('data', (d) => (o += String(d)));
             child.stderr!.on('data', (d) => (e += String(d)));

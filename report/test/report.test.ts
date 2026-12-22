@@ -28,7 +28,7 @@ test('every sentence carries the size of the crowd and the condition, and expose
     expect(v.text).toContain('14 wallets');
     expect(v.text).toContain('never switched off');
   }
-  expect(say({ f1Top: 0.6, aucTop: 0.9 }, { whole: 2 }).text).toContain('2 customers had every one of their pairs named');
+  expect(say({ f1Top: 0.6, aucTop: 0.9 }, { whole: 2 }).text).toContain('2 of 72 customers had every one of their pairs named');
 });
 
 const evidence = fileURLToPath(new URL('../../evidence/', import.meta.url));

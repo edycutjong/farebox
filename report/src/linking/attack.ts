@@ -57,6 +57,26 @@ const see = (seed: string, mode: RowMode, sub = '') => {
   return pairs(view(rows, tags));
 };
 
+/** No time, no tokens, no training: names every pair of wallets that are both on a clock and never shared an exit. Not part of the verdict. */
+function rulesOnly(seeds: string[], mode: RowMode) {
+  let [named, right, all] = [0, 0, 0];
+  for (const seed of seeds) {
+    const { rows, tags } = load(seed, mode);
+    const t = truth(seed);
+    const w = view(rows, tags).wallets;
+    w.forEach((a, i) =>
+      w.slice(i + 1).forEach((b) => {
+        const same = t.get(a.address) === t.get(b.address);
+        all += Number(same);
+        if (!a.batched || !b.batched || [...a.exits.keys()].some((e) => b.exits.has(e))) return;
+        named++;
+        right += Number(same);
+      }),
+    );
+  }
+  return { named, right, f1: (2 * right) / (named + all) };
+}
+
 export interface Freeze {
   frozen: string;
   attackerSha256: string;
@@ -140,7 +160,7 @@ if (values.freeze) {
       );
       const clocked = mode === 'tickets-own-clock' || mode === 'no-credential';
       const delays = seeds.flatMap((seed) => (JSON.parse(readFileSync(`${dir}${seed}/run-${file}.json`, 'utf8')) as { delaysMs: number[] }).delaysMs).sort((a, b) => a - b);
-      return { mode, hour, delays: { medianMs: delays[delays.length >> 1], p95Ms: delays[Math.floor(delays.length * 0.95)] }, label: clocked ? LABEL[hour] : null, runs: seeds, ...of(seeds.map((s) => [s, ''])), otherRuns };
+      return { mode, hour, delays: { medianMs: delays[delays.length >> 1], p95Ms: delays[Math.floor(delays.length * 0.95)] }, label: clocked ? LABEL[hour] : null, runs: seeds, ...(mode === 'tickets-own-clock' ? { rulesOnly: rulesOnly(seeds, mode) } : {}), ...of(seeds.map((s) => [s, ''])), otherRuns };
     });
     for (const r of results) for (const which of ['regression', 'ratios'] as const) table(`${r.mode} ${r.hour} ${which}${r.strongest === which ? ' *' : ''}`, r[which]);
     if (!values.mode) writeFileSync(`${dir}scores.json`, JSON.stringify({ attackerSha256: freeze.attackerSha256, bootstrapSeed: freeze.bootstrapSeed, command: 'npm run attack', results }, null, 1) + '\n');

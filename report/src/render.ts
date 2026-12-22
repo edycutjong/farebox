@@ -17,6 +17,7 @@ interface Result {
   runs: string[];
   delays?: { medianMs: number; p95Ms: number };
   label: string | null;
+  rulesOnly?: { named: number; right: number; f1: number };
   strongest: 'regression' | 'ratios';
   regression: Score;
   ratios: Score;
@@ -47,7 +48,8 @@ export function verdict(results: Result[], longAlwaysOn: number | null): { row: 
   const f1 = Math.max(...stop4.flatMap((r) => [r.regression.f1Interval[1], r.ratios.f1Interval[1]]));
   const sure = Math.max(...stop4.flatMap((r) => [r.regression.surePairsShare, r.ratios.surePairsShare]));
   const exposed = stop4.reduce((n, r) => n + best(r).wholeCustomers, 0);
-  const tail = exposed ? ` ${exposed} customers had every one of their pairs named.` : '';
+  const all = stop4.reduce((n, r) => n + best(r).customersWithSeveral, 0);
+  const tail = exposed ? ` ${exposed} of ${all} customers had every one of their pairs named, among the wrong ones.` : '';
   if (Math.max(...stop4.map((r) => best(r).f1)) >= best(stop2).f1) return { row: 4, text: `Tickets did not reduce linking in this test: ${numbers}${tail}` };
   if (auc <= 0.6) return { row: 1, text: `In this test the node did no better than guessing: ${numbers}${tail}` };
   if (f1 <= 0.5 && sure <= 0.1) return { row: 2, text: `${longAlwaysOn !== null && longAlwaysOn <= 0.5 ? 'While the client stays on, the' : 'In 90 seconds of traffic the'} node found few of the pairs: ${numbers}${tail}` };
@@ -167,6 +169,9 @@ export function render(dir: string): string {
       if (!rows.length) continue;
       add(`**${hour === 'busy' ? '48 wallets awake' : 'Quiet hour, 14 wallets awake'}.** Naming every pair is right ${pct(best(rows[0]!).baseRate)} of the time and scores F1 ${f2(best(rows[0]!).f1NamingEveryPair)}. ${rows.find((x) => x.label)?.label ?? ''}`, '', table(head, rows.map(row)));
     }
+    const plain = results.filter((x) => x.rulesOnly);
+    if (plain.length)
+      add(`**How much of that is the test itself?** Two wallets of one customer never share an exit, and only customers with several wallets are on a clock. Someone who knows these two rules and looks at nothing else, no times, no tokens, scores F1 ${plain.map((x) => `${f2(x.rulesOnly!.f1)} ${x.hour === 'busy' ? 'with 48 wallets' : 'in the quiet hour'}`).join(' and ')}. We added this line after seeing the results; it does not change the wording above.`);
     add('*Sure pairs*: true pairs the node can name while nine of ten names are right. *Whole customers*: every pair of a person found. AUC counts only wallets that are on a clock.');
     add(`How late requests reached the gateway, median and 95th percentile: ${results.filter((x) => x.delays && x.mode !== 'no-credential').map((x) => `${x.mode}${x.hour === 'quiet' ? ' (quiet)' : ''} ${(x.delays!.medianMs / 1000).toFixed(1)} s and ${(x.delays!.p95Ms / 1000).toFixed(1)} s`).join('; ')}. A run with a 95th percentile over 30 s does not count.`);
     const again = results.flatMap((x) => x.otherRuns.map((o) => o.run));
@@ -179,7 +184,7 @@ export function render(dir: string): string {
     add(table(['Days of log', 'Client', 'Rule', 'F1 (95%)', 'AUC (95%)', 'Whole customers'], (long.settings as Json[]).map((s) => [s.days, s.client, s.rule, `${f2(s.f1)} (${range(s.f1Interval)})`, `${f2(s.auc)} (${range(s.aucInterval)})`, s.wholeCustomers])));
     add('**Leave the client on.** Hours in which all your wallets are awake together, day after day, give them away.');
     if (check) {
-      add(`Before the quiet runs we wrote down what this simulation expects of them. ${check.closeEnough ? 'It was close enough by the rule we had set.' : `**${String(check.sentence)[0]!.toUpperCase()}${String(check.sentence).slice(1)}**, so nothing above rests on these rows.`}`);
+      add(`Before the quiet runs we wrote down what this simulation expects of them. Close enough meant: F1 and AUC inside the measured interval, and the median time between two wallets of one customer within 20%. ${check.closeEnough ? 'It was close enough by the rule we had set.' : `**${String(check.sentence)[0]!.toUpperCase()}${String(check.sentence).slice(1)}**, so nothing we say rests on these rows. A likely reason: it draws every delay by itself, while real requests that leave together are late together.`}`);
       const name = { 'tickets-own-lanes': 'no clock', 'tickets-own-clock': 'own clock' } as Record<string, string>;
       add(table(['Quiet runs', 'F1 expected', 'F1 measured', 'AUC expected', 'AUC measured', 'Median gap expected', 'Median gap measured'], Object.entries(check.modes as Json).flatMap(([m, c]) => (['regression', 'ratios'] as const).map((k) => [`${name[m]}, ${k}`, f2(c.predicted[k].f1), `${f2(c.measured[k].f1)} (${range(c.measured[k].f1Interval)})`, f2(c.predicted[k].auc), `${f2(c.measured[k].auc)} (${range(c.measured[k].aucInterval)})`, `${(c.predicted.medianGapMs / 1000).toFixed(1)} s`, `${(c.measured.medianGapMs / 1000).toFixed(1)} s`]))));
     }
