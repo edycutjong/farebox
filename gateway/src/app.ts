@@ -163,7 +163,12 @@ export function createGateway(env: Env): (req: Request) => Promise<Response> {
       }
       if (path === '/api/issue-sweep' && req.method === 'GET') {
         if (!env.sweepSecret || h.get('authorization') !== `Bearer ${env.sweepSecret}`) return json(401, { error: 'not for you' });
-        return json(200, env.issuer ? await env.issuer.sweep() : { issued: [] });
+        // Before the contract is on the chain there are no books to read, and the purge still has to run.
+        if (!env.issuer || (env.relay && !(await env.relay.onSale()))) {
+          await env.store.purge(t);
+          return json(200, { issued: [] });
+        }
+        return json(200, await env.issuer.sweep());
       }
       if (path === '/api/log/row' && req.method === 'GET') {
         // Only the holder of a spent ticket can name its serial. The full ticket is checked, not just the number.
