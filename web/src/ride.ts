@@ -142,9 +142,10 @@ function verdict(seat: Seat): HTMLElement {
   const book = loadBook()!;
   if (seat.guess === null) return notice('No guess to show.', 'The newest book could not be read when you got on.');
   const help = 'What helps: buy ahead, wait until 20 new buyers came after you, and start new wallets on different days. The local client does this.';
-  return seat.guess === book.id
-    ? notice('It found you.', `The simplest guess a node can make is the newest book when a new wallet gets on. That was book ${seat.guess}, and it is yours. An empty bus hides nobody. ${help}`)
-    : notice('It picked another buyer.', `It guessed the newest book when you got on, number ${seat.guess}. Yours is number ${book.id}, ${Number(seat.guess) - Number(book.id) === 1 ? '1 book was' : `${Number(seat.guess) - Number(book.id)} books were`} issued after yours. ${help}`);
+  const later = Number(seat.guess) - Number(book.id);
+  if (later === 0) return notice('It found you.', `The simplest guess a node can make is the newest book when a new wallet gets on. That was book ${seat.guess}, and it is yours. An empty bus hides nobody. ${help}`);
+  const why = later < 0 ? `the newest it could see was older than yours, number ${book.id}.` : `Yours is number ${book.id}, ${later === 1 ? '1 book was' : `${later} books were`} issued after yours.`;
+  return notice('It picked another buyer.', `It guessed the newest book when you got on, number ${seat.guess}: ${why} ${help}`);
 }
 
 function epilogue(tunnel: Tunnel, seat: Seat): void {
@@ -195,7 +196,7 @@ async function run(): Promise<void> {
   steps.run('tunnel');
   const tunnel = await connect(steps, after, (step, _state, seconds) => step === 'exit' && seconds !== undefined && fact('exit', 'Exit', 'found, first call…'));
   if (!tunnel) return;
-  // The counter saw one exit, and the other wallet had its own. This one must differ, or the node could join them.
+  // The counter saw one exit, and the other wallet had its own. This one must differ, or the gateway could join them.
   const theirs = loadSeat(seatNumber === 2 ? 1 : 2)?.exits ?? [];
   const same = tunnel.exitIp === book.counterExit || theirs.includes(tunnel.exitIp);
   if (same && seat.used.length === 0 && again('same-exit', 3)) {
@@ -207,7 +208,7 @@ async function run(): Promise<void> {
   settled('same-exit');
   fact('exit', 'Exit', tunnel.exitIp);
   fact('counter', 'Exit at the counter', book.counterExit);
-  steps.done('tunnel', same ? 'Still an exit the node has seen from you. It can join the two.' : `The node sees ${tunnel.exitIp}, the counter saw ${book.counterExit}`);
+  steps.done('tunnel', same ? 'Still an exit our gateway has seen from you. It can join the two.' : `Our gateway sees ${tunnel.exitIp} now; at the counter it saw ${book.counterExit}`);
   seat.exits = [...new Set([...(seat.exits ?? []), tunnel.exitIp])];
   for (const header of seat.used) void row(tunnel, header);
   void others(tunnel);

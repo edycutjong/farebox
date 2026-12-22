@@ -56,7 +56,7 @@ async function lookAround(tunnel: Tunnel, title: string, why: string): Promise<v
   const head = await json<{ block: { number: Hex }; gasPrice: Hex }>(tunnel, gatewayHead(gateway, CHAIN_ID)).catch(() => null);
   if (head?.status !== 200) return;
   box.querySelector('p')!.append(
-    ` Your tunnel works, though: BSC testnet is at block ${Number(head.body.block.number)}, asked just now through the mixnet. The node saw exit ${tunnel.exitIp}, not you.`,
+    ` Your tunnel works, though: BSC testnet is at block ${Number(head.body.block.number)}, asked just now through the mixnet. Our gateway saw exit ${tunnel.exitIp}, not you; the BSC node saw only the gateway.`,
   );
 }
 

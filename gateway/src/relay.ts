@@ -112,6 +112,13 @@ export class Relay {
     if (!hex(blinded, TICKETS_PER_BOOK * 128)) return bad(`a book is ${TICKETS_PER_BOOK} points of 128 bytes`);
     const { chain, account, send, contract, token, store, now } = this.#o;
     if (Number(deadline) * 1000 < now()) return bad('the order is past its deadline');
+    // Closed or used up: say so before the signature and the fifty curve checks cost anything.
+    if (!(await this.onSale())) return { status: 503, error: 'the contract is not on this chain yet' };
+
+    const used = await store.used('book', now());
+    const full = capMessage('test books', BOOK_CAPS.perHour, BOOK_CAPS.total, used, now());
+    if (full) return { status: 429, error: full };
+
     const message = { buyer: buyer as Hex, epoch: epoch as number, pointsHash: keccak256(blinded), nonce: BigInt(nonce), deadline: BigInt(deadline) };
     const signed = await verifyTypedData({ address: buyer as Hex, domain: ORDER_DOMAIN(contract), types: ORDER_TYPES, primaryType: 'BookOrder', message, signature }).catch(() => false);
     if (!signed) return bad('the order is not signed by its buyer');
@@ -122,12 +129,6 @@ export class Relay {
     } catch {
       return bad('a point is not in the group');
     }
-    if (!(await this.onSale())) return { status: 503, error: 'the contract is not on this chain yet' };
-
-    const used = await store.used('book', now());
-    const full = capMessage('test books', BOOK_CAPS.perHour, BOOK_CAPS.total, used, now());
-    if (full) return { status: 429, error: full };
-
     // Money first: the test token has an open mint, so the relay tops itself up.
     const read = <T>(address: Hex, functionName: string, args: unknown[] = []) => chain.readContract({ address, abi: RELAY_ABI, functionName, args } as never) as Promise<T>;
     const price = await read<bigint>(contract, 'price');
