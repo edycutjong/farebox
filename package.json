@@ -6,7 +6,7 @@
   "license": "MIT",
   "type": "module",
   "engines": {
-    "node": ">=22.18"
+    "node": "^22.18.0 || >=24.2.0"
   },
   "workspaces": [
     "contracts",
@@ -22,7 +22,8 @@
     "test:contracts": "npm test -w @farebox/contracts",
     "build": "npm run build -w @farebox/web",
     "smoke": "npm run smoke -w @farebox/report",
-    "fixture": "node client/test/make-fixture.ts"
+    "fixture": "node client/test/make-fixture.ts",
+    "gas": "node contracts/script/gas.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",
@@ -30,6 +31,7 @@
     "eslint": "10.17.0",
     "typescript": "~6.0.0",
     "typescript-eslint": "8.77.0",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "viem": "2.58.15"
   }
 }

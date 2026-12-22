@@ -14,5 +14,5 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["client", "gateway", "report", "web", "*.ts"]
+  "include": ["contracts/script", "client", "gateway", "report", "web", "*.ts"]
 }
