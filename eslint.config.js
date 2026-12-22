@@ -51,7 +51,7 @@ export default ts.config(
   { files: ['client/src/{endpoint,control}.ts'], rules: wall({ allow: ['http'] }) },
   // Runs on a local fork, and the direct half of the comparison. Not part of the client; nothing in client/ may import them.
   {
-    files: ['report/src/{behind-firewall,report,loopback,baseline,fork-books,fork-buyer,linking/direct,planted,planted-worker}.ts'],
+    files: ['report/src/{unchanged-apps,apps/viem-script,behind-firewall,report,loopback,baseline,fork-books,fork-buyer,linking/direct,planted,planted-worker}.ts'],
     rules: { 'no-restricted-globals': 'off', 'no-restricted-properties': 'off', 'no-restricted-syntax': 'off', '@typescript-eslint/no-restricted-imports': 'off' },
   },
   { files: ['report/src/linking/longlog.ts'], rules: wall({ allow: ['child_process'] }) },
