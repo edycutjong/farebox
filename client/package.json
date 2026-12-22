@@ -19,7 +19,8 @@
     "./chain": "./src/chain.ts",
     "./farebox": "./src/farebox.ts",
     "./pinned": "./src/pinned.ts",
-    "./endpoint": "./src/endpoint.ts"
+    "./endpoint": "./src/endpoint.ts",
+    "./advice": "./src/advice.ts"
   },
   "dependencies": {
     "@noble/curves": "2.5.2",

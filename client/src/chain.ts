@@ -4,7 +4,8 @@ import {
   bytesToHex, decodeAbiParameters, decodeEventLog, decodeFunctionResult, encodeFunctionData, hexToBytes, parseAbi,
   type Hex, type LocalAccount,
 } from 'viem'; // prettier-ignore
-import type { Random } from './clock.ts';
+import { crowdToWaitFor, waitAfterIssue, type Random } from './clock.ts';
+import type { Crowd } from './advice.ts';
 import type { Books, StoredBook } from './books.ts';
 import type { LaneInit } from './lane.ts';
 import { decodeG1, encodeG1, openTicket, sealTicket, TICKETS_PER_BOOK, type Domain, type G2Point, type Ticket } from './tickets.ts';
@@ -21,6 +22,7 @@ export const ABI = parseAbi([
   'function epochKey(uint32 epoch) view returns (bytes)',
   'function booksIssued(uint32 epoch) view returns (uint256)',
   'function newBuyers(uint32 epoch) view returns (uint256)',
+  'function firstIssue(address buyer) view returns (uint32 epoch, uint64 number)',
   'function buy(uint32 epoch, bytes blinded) returns (uint256 id)',
   'function refund(uint256 id)',
   'function approve(address spender, uint256 amount) returns (bool)',
@@ -78,6 +80,23 @@ export class Chain {
     return p;
   }
 
+  /** The size of the crowd, from both nodes. Asks about every one of our test buyers, the same question from everyone. */
+  async crowd(house: readonly Hex[]): Promise<Crowd> {
+    const epoch = await this.read<number>('currentEpoch');
+    const genesis = Number(await this.read<bigint>('genesis'));
+    const newBuyers: Crowd['newBuyers'] = {};
+    for (const e of [epoch - 1, epoch, epoch + 1]) if (e >= 0) newBuyers[e] = Number(await this.read<bigint>('newBuyers', [e]));
+    const houseNumbers: Crowd['houseNumbers'] = {};
+    const calls = house.map((h) => ({ method: 'eth_call', params: [{ to: this.books, data: encodeFunctionData({ abi: ABI, functionName: 'firstIssue', args: [h] }) }, 'finalized'] }));
+    const { init, read } = rpcRequest(calls);
+    for (const a of read((await this.#door.fetch(this.#nodes[0]!, init)).body)) {
+      const [e, n] = decodeFunctionResult({ abi: ABI, functionName: 'firstIssue', data: a.result as Hex });
+      if (n > 0n) (houseNumbers[e] ??= []).push(Number(n));
+    }
+    const keysAgree = await this.epochKey(epoch).then(() => true, () => false);
+    return { epoch, newBuyers, houseNumbers, epochStartedAt: (genesis + epoch * 60 * 86_400) * 1000, keysAgree };
+  }
+
   async receipt(hash: Hex, finalized: boolean, everyMs = 2000, tries = Math.ceil(120_000 / everyMs)): Promise<Receipt> {
     for (let i = 0; i < tries; i++) {
       const r = await this.rpc<Receipt | null>('eth_getTransactionReceipt', [hash]);
@@ -115,7 +134,7 @@ export function sealBook(domain: Domain, buyer: Hex, store: Books, random: Rando
     issueTx: null,
     status: 'sealed',
     newBuyersAtIssue: null,
-    waitFor: 20 + Math.floor(random() * 21),
+    waitFor: crowdToWaitFor(random),
     notBefore: null,
     tickets: sealed.map(({ sealed: s }) => ({ serial: bytesToHex(s.serial), r: `0x${s.r.toString(16)}`, signature: null, state: 'sealed' })),
   };
@@ -186,7 +205,7 @@ export async function finishBook(p: Purchase, book: StoredBook): Promise<StoredB
   const { signatures, id } = event(await p.chain.receipt(book.issueTx, true, p.pollMs), 'BookIssued');
   if (String(id) !== book.id) throw new Error('the operator named the issue of another book');
   book.newBuyersAtIssue = Number(await p.chain.read<bigint>('newBuyers', [book.epoch]));
-  book.notBefore = p.now() + (10 + 50 * p.random()) * 60_000;
+  book.notBefore = p.now() + waitAfterIssue(p.random);
   const key = await p.chain.epochKey(book.epoch);
   const raw = hexToBytes(signatures);
   const domain = { chainId: p.chainId, contract: p.chain.books, epoch: book.epoch };

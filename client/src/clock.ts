@@ -30,3 +30,10 @@ export function ticks(meanMs: number, from: number, to: number, random: Random):
   for (let t = from + gap(meanMs, random); t < to; t += gap(meanMs, random)) out.push(t);
   return out;
 }
+
+// ── when a new wallet may ride on a new book ──
+
+/** Twenty other people served after you, plus a secret number of more. Counted in new buyers: books or minutes hide nobody. */
+export const MIN_CROWD = 20;
+export const crowdToWaitFor = (random: Random, min = MIN_CROWD): number => min + Math.floor(random() * 21);
+export const waitAfterIssue = (random: Random): number => (10 + 50 * random()) * MIN;

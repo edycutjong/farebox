@@ -54,6 +54,7 @@ export default ts.config(
     files: ['report/src/{loopback,baseline,fork-books,fork-buyer,linking/direct}.ts'],
     rules: { 'no-restricted-globals': 'off', 'no-restricted-properties': 'off', 'no-restricted-syntax': 'off', '@typescript-eslint/no-restricted-imports': 'off' },
   },
+  { files: ['report/src/linking/longlog.ts'], rules: wall({ allow: ['child_process'] }) },
   // Loads the attacker of whoever runs it.
   { files: ['report/src/linking/attack.ts'], rules: wall({ dynamicImport: true }) },
   // Loads the Nym package only after the bypass check is on. It has no native fetch either.

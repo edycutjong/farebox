@@ -6,10 +6,11 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { recoverTransactionAddress, encodeFunctionData, type Hex, type TransactionSerialized } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
+import { advise, HOUSE, type Crowd } from './advice.ts';
 import { Books, writeSafely } from './books.ts';
 import { BypassCheck } from './bypass.ts';
 import { ABI, Chain, buyBook, finishBook, type Purchase } from './chain.ts';
-import { systemRandom } from './clock.ts';
+import { gap, systemRandom } from './clock.ts';
 import { callControl, serveControl } from './control.ts';
 import { createEndpoint, DEFAULT_ORIGINS } from './endpoint.ts';
 import { Farebox } from './farebox.ts';
@@ -124,8 +125,27 @@ async function run(): Promise<void> {
     say(`endpoint http://127.0.0.1:${v.port}, chain ${chain}, ${books.left()} tickets`);
     say(rules.mode === 'declared' ? `${rules.declared.size} declared wallets${rules.clockOn ? `, each on its own clock (about every ${v.clock} minutes)` : ', no clock needed'}` : 'learning mode: every address you ask about counts as yours. Declare your wallets with --address');
   });
+  // The crowd is read on lane 0 at random times, never because a wallet did something.
+  let crowd: Crowd | null = null;
+  let crowdError = '';
+  let crowdDue = Date.now() + gap(60_000, systemRandom);
+  const reader = new Chain({ fetch: (url, init) => lanes.fetch('lane-0', url, init) }, PUBLIC_NODES, BOOKS);
+  const readCrowd = async () => {
+    crowdDue = Date.now() + gap(20 * 60_000, systemRandom);
+    await reader.crowd(HOUSE).then((c) => ([crowd, crowdError] = [c, '']), (e: unknown) => (crowdError = e instanceof Error ? e.message : String(e)));
+  };
+  const advice = async () =>
+    advise({
+      book: books.books.filter((b) => b.status === 'good' && b.tickets.some((t) => t.state === 'good')).sort((a, b) => a.epoch - b.epoch)[0] ?? null,
+      crowd,
+      crowdError,
+      sharedLaneReady: lanes.list().some((l) => l.lane === 'lane-0'),
+      ticketsLeft: books.left(),
+      bypass: (await lanes.bypassNow()).flatMap((b) => b.bypass),
+      now: Date.now(),
+    });
   const control = serveControl(file('control.sock'), {
-    status: async () => ({ ...farebox.status(), connectionsOfThisProcess: check.connections.length, bypass: (await lanes.bypassNow()).flatMap((b) => b.bypass) }),
+    status: async () => ({ ...(await advice()), ...farebox.status(), connectionsOfThisProcess: check.connections.length, bypass: (await lanes.bypassNow()).flatMap((b) => b.bypass) }),
     start: () => {
       farebox.startClocks();
       return 'the first new wallet is on the clock; each further one starts at a random moment within 7 days';
@@ -133,7 +153,12 @@ async function run(): Promise<void> {
     live: ({ wallet }) => farebox.live(wallet as Hex),
     'allow-linked': ({ minutes }) => farebox.allowLinked(Number(minutes) * 60_000),
   });
-  const heart = setInterval(() => void farebox.tick(), 1000);
+  const heart = setInterval(() => {
+    void farebox.tick();
+    if (Date.now() >= crowdDue) void readCrowd();
+    // The clocks of a first book start by themselves once the crowd is there.
+    if (rules.clockOn && !farebox.status().started && crowd) void advice().then((a) => a.verdict === 'RIDE' && farebox.startClocks());
+  }, 1000);
   const stop = () => {
     clearInterval(heart);
     server.close();

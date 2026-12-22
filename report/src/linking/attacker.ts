@@ -17,7 +17,7 @@ const ABI = parseAbi([
 
 // ── what the log says about each wallet ──
 
-interface Wallet {
+export interface Wallet {
   address: Hex;
   /** Moments of activity; requests less than 3 s apart are one visit. */
   visits: number[];

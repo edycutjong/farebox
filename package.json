@@ -27,7 +27,9 @@
     "farebox": "node client/src/main.ts",
     "fork-books": "node report/src/fork-books.ts",
     "deploy:testnet": "node contracts/script/deploy.ts --rpc https://bsc-testnet-rpc.publicnode.com",
-    "attack": "node report/src/linking/attack.ts"
+    "attack": "node report/src/linking/attack.ts",
+    "first-ride": "node report/src/linking/first-ride.ts",
+    "longlog": "node report/src/linking/longlog.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",

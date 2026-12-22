@@ -1,0 +1,156 @@
+/**
+ * Weeks of log, simulated: the client's own clock and lane rules on a simulated time line, network delays drawn from the ones
+ * recorded in the final runs, and the same attacker, trained again for each setting. Labelled "simulated" wherever it is shown.
+ * node report/src/linking/longlog.ts [--predict]    writes longlog.json, or the prediction for the quiet runs
+ */
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
+import { fork } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { jitter, laneLife, ticks, TIMETABLE_MEAN_MS } from '@farebox/client/clock';
+import type { Hex } from 'viem';
+import { guess, pairs, train, type Pair, type View } from './attacker.ts';
+import { seeded, shuffle, type Random } from './random.ts';
+import { score, type Score, type Truth } from './score.ts';
+import { makeTrace, sha256, TOKENS, type Trace } from './trace.ts';
+
+const dir = fileURLToPath(new URL('../../../evidence/linking/', import.meta.url));
+const DAY = 86_400_000;
+const MIN = 60_000;
+export interface Setting {
+  days: number;
+  client: 'always on' | '45 minutes a day';
+  rule: 'own clock' | 'no clock';
+}
+export const SETTINGS: Setting[] = [1, 10, 30].flatMap((days) => [
+  { days, client: 'always on', rule: 'own clock' },
+  { days, client: '45 minutes a day', rule: 'own clock' },
+  { days, client: 'always on', rule: 'no clock' },
+]);
+const CLOCK_MEAN = 30 * MIN;
+const POPULATIONS = 20;
+
+type Wallets = View['wallets'];
+
+/** What the node would have after so many days. Built as the attacker's view directly: a log of millions of rows says the same. */
+function simulate(trace: Trace, s: Setting, delays: readonly number[], random: Random): View {
+  const end = s.days * DAY;
+  const late = () => delays[Math.floor(random() * delays.length)]!;
+  const wallets: Wallets = [];
+  const lane0 = new Map<string, number[]>();
+  let exit = 0;
+  trace.customers.forEach((c, customer) => {
+    const several = c.wallets.length > 1;
+    // When the client runs.
+    const on: [number, number][] = s.client === 'always on' ? [[0, end]] : Array.from({ length: s.days }, (_, d): [number, number] => {
+      const from = d * DAY + random() * (DAY - 45 * MIN);
+      return [from, from + 45 * MIN];
+    });
+    // The app is opened about twice an hour while the client runs, as often as the clock ticks.
+    const opens = on.flatMap(([a, b]) => ticks(CLOCK_MEAN, a, b, random));
+    const zero = several ? on.flatMap(([a, b]) => [a, ...ticks(TIMETABLE_MEAN_MS, a, b, random)]) : opens;
+    lane0.set(`client ${customer}`, zero.map((t) => t + late()).sort((x, y) => x - y));
+    const orders = opens.map(() => shuffle(c.wallets, random));
+    const rare = c.tokens.filter((t) => TOKENS.indexOf(t) >= 4);
+    const keeper = new Map(rare.map((t) => [t, c.wallets[Math.floor(random() * c.wallets.length)]!]));
+    for (const w of c.wallets) {
+      const clocked = several && s.rule === 'own clock';
+      const times = clocked
+        ? on.flatMap(([a, b]) => ticks(CLOCK_MEAN, a, b, random))
+        : opens.map((t, i) => t + jitter(orders[i]!.indexOf(w), random));
+      const visits = times.map((t) => t + late()).sort((x, y) => x - y);
+      // Lanes open when due and retire after a random life; each wallet has its own exits.
+      const exits = new Map<string, number[]>();
+      let dies = -1;
+      let name = '';
+      for (const t of visits) {
+        if (t > dies) {
+          name = `exit ${exit++}`;
+          dies = t + laneLife(random);
+          exits.set(name, []);
+        }
+        exits.get(name)!.push(t);
+      }
+      wallets.push({
+        address: w,
+        visits,
+        exits,
+        keys: new Set(),
+        tokens: new Set(clocked ? [...TOKENS.slice(0, 4), ...rare.filter((t) => keeper.get(t) === w)] : c.tokens),
+        habit: clocked ? 'batch' : String(c.habit),
+        print: '',
+        batched: clocked,
+      });
+    }
+  });
+  wallets.sort((x, y) => (x.address < y.address ? -1 : 1));
+  const rarity = (pick: (w: Wallets[number]) => Iterable<string>) => {
+    const n = new Map<string, number>();
+    for (const w of wallets) for (const x of pick(w)) n.set(x, (n.get(x) ?? 0) + 1);
+    return new Map([...n].map(([x, k]) => [x, Math.log(wallets.length / k)]));
+  };
+  return { wallets, lane0, start: 0, span: end, tokenRarity: rarity((w) => w.tokens), exitRarity: rarity((w) => w.exits.keys()) };
+}
+const truthOf = (t: Trace): Truth => new Map(t.customers.flatMap((c, i) => c.wallets.map((w): [Hex, number] => [w, i + 1])));
+
+function runSetting(s: Setting, delays: readonly number[]) {
+  const name = `${s.days} ${s.client} ${s.rule}`;
+  const see = (seed: string): { p: Pair[]; truth: Truth } => {
+    const t = makeTrace(seed);
+    return { p: pairs(simulate(t, s, delays, seeded(`long ${name} ${seed}`))), truth: truthOf(t) };
+  };
+  const tune = Array.from({ length: 4 }, (_, i) => see(`tune-long-${i}`));
+  const model = train(tune.map(({ p, truth }) => ({ pairs: p, same: (a, b) => truth.get(a) === truth.get(b) })));
+  const tests = Array.from({ length: POPULATIONS }, (_, i) => see(`long-${i}`));
+  const g = tests.map((t) => ({ g: guess(t.p, model), truth: t.truth }));
+  const both = {
+    regression: score(g.map((x) => ({ guesses: x.g.regression, truth: x.truth }))),
+    ratios: score(g.map((x) => ({ guesses: x.g.ratios, truth: x.truth }))),
+  };
+  const strongest = both.ratios.f1 > both.regression.f1 ? 'ratios' : 'regression';
+  return { ...s, strongest, ...pick(both[strongest]) };
+}
+const pick = (x: Score) => ({ f1: x.f1, f1Interval: x.f1Interval, auc: x.auc, aucInterval: x.aucInterval, surePairsShare: x.surePairsShare, wholeCustomers: `${x.wholeCustomers} of ${x.customersWithSeveral}`, f1NamingEveryPair: x.f1NamingEveryPair });
+
+/** Delays of the measured runs with own lanes, in order, so the result is the same on every machine. */
+function recordedDelays(): number[] {
+  const files = ['final-1', 'final-2', 'final-3', 'tune'].map((s) => `${dir}${s}/run-tickets-own-clock.json`).filter(existsSync);
+  const list = files.flatMap((f) => (JSON.parse(readFileSync(f, 'utf8')) as { delaysMs: number[] }).delaysMs);
+  if (!list.length) throw new Error('no recorded delays yet');
+  return list;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const only = process.argv.indexOf('--setting');
+  if (only > 0) {
+    console.log(JSON.stringify(runSetting(SETTINGS[Number(process.argv[only + 1])]!, recordedDelays())));
+  } else {
+    const results: unknown[] = [];
+    const queue = SETTINGS.map((_, i) => i).reverse(); // the long ones first
+    const workers = Math.max(1, Math.min(6, availableParallelism() - 3));
+    await Promise.all(
+      Array.from({ length: workers }, async () => {
+        for (let i = queue.shift(); i !== undefined; i = queue.shift()) {
+          const text = await new Promise<string>((resolve, reject) => {
+            const child = fork(fileURLToPath(import.meta.url), ['--setting', String(i)], { silent: true });
+            let [o, e] = ['', ''];
+            child.stdout!.on('data', (d) => (o += String(d)));
+            child.stderr!.on('data', (d) => (e += String(d)));
+            child.on('exit', (code) => (code === 0 ? resolve(o) : reject(new Error(e))));
+          });
+          results[i] = JSON.parse(text);
+        }
+      }),
+    );
+    const out = {
+      what: 'Simulated from recorded delays. No network. The client code for clocks and lanes, the attacker of the measured test, trained again per setting.',
+      populations: POPULATIONS,
+      clockMeanMinutes: CLOCK_MEAN / MIN,
+      delays: { count: recordedDelays().length, sha256: sha256(recordedDelays().join()) },
+      settings: results,
+    };
+    writeFileSync(`${dir}longlog.json`, JSON.stringify(out, null, 1) + '\n');
+    for (const r of results) console.log(JSON.stringify(r));
+  }
+}
+export { simulate, truthOf, recordedDelays };

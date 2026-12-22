@@ -1,0 +1,239 @@
+{
+ "what": "Simulated. How often time alone matches a first ride to the purchase of its book, and new wallets of one person to each other.",
+ "command": "npm run first-ride",
+ "firstRides": [
+  {
+   "booksPerPurchase": 4,
+   "returning": 0.8,
+   "issuer": "at once",
+   "rule": "new buyers",
+   "purchasesPerHour": 0.2,
+   "matched": 0.069,
+   "rides": 538
+  },
+  {
+   "booksPerPurchase": 4,
+   "returning": 0.8,
+   "issuer": "at once",
+   "rule": "new buyers",
+   "purchasesPerHour": 1,
+   "matched": 0.067,
+   "rides": 600
+  },
+  {
+   "booksPerPurchase": 4,
+   "returning": 0.8,
+   "issuer": "at once",
+   "rule": "new buyers",
+   "purchasesPerHour": 5,
+   "matched": 0.052,
+   "rides": 577
+  },
+  {
+   "booksPerPurchase": 4,
+   "returning": 0.8,
+   "issuer": "at once",
+   "rule": "new buyers",
+   "purchasesPerHour": 20,
+   "matched": 0.048,
+   "rides": 563
+  },
+  {
+   "booksPerPurchase": 4,
+   "returning": 0.8,
+   "issuer": "at once",
+   "rule": "books",
+   "purchasesPerHour": 0.2,
+   "matched": 0.744,
+   "rides": 738
+  },
+  {
+   "booksPerPurchase": 4,
+   "returning": 0.8,
+   "issuer": "at once",
+   "rule": "books",
+   "purchasesPerHour": 1,
+   "matched": 0.795,
+   "rides": 654
+  },
+  {
+   "booksPerPurchase": 4,
+   "returning": 0.8,
+   "issuer": "at once",
+   "rule": "books",
+   "purchasesPerHour": 5,
+   "matched": 0.65,
+   "rides": 712
+  },
+  {
+   "booksPerPurchase": 4,
+   "returning": 0.8,
+   "issuer": "at once",
+   "rule": "books",
+   "purchasesPerHour": 20,
+   "matched": 0.409,
+   "rides": 712
+  },
+  {
+   "booksPerPurchase": 4,
+   "returning": 0.8,
+   "issuer": "at once",
+   "rule": "10 to 60 minutes",
+   "purchasesPerHour": 0.2,
+   "matched": 0.997,
+   "rides": 714
+  },
+  {
+   "booksPerPurchase": 4,
+   "returning": 0.8,
+   "issuer": "at once",
+   "rule": "10 to 60 minutes",
+   "purchasesPerHour": 1,
+   "matched": 0.952,
+   "rides": 744
+  },
+  {
+   "booksPerPurchase": 4,
+   "returning": 0.8,
+   "issuer": "at once",
+   "rule": "10 to 60 minutes",
+   "purchasesPerHour": 5,
+   "matched": 0.753,
+   "rides": 720
+  },
+  {
+   "booksPerPurchase": 4,
+   "returning": 0.8,
+   "issuer": "at once",
+   "rule": "10 to 60 minutes",
+   "purchasesPerHour": 20,
+   "matched": 0.407,
+   "rides": 712
+  },
+  {
+   "booksPerPurchase": 4,
+   "returning": 0.8,
+   "issuer": "bursts of 50 minutes",
+   "rule": "new buyers",
+   "purchasesPerHour": 0.2,
+   "matched": 0.045,
+   "rides": 559
+  },
+  {
+   "booksPerPurchase": 4,
+   "returning": 0.8,
+   "issuer": "bursts of 50 minutes",
+   "rule": "new buyers",
+   "purchasesPerHour": 1,
+   "matched": 0.049,
+   "rides": 549
+  },
+  {
+   "booksPerPurchase": 4,
+   "returning": 0.8,
+   "issuer": "bursts of 50 minutes",
+   "rule": "new buyers",
+   "purchasesPerHour": 5,
+   "matched": 0.057,
+   "rides": 584
+  },
+  {
+   "booksPerPurchase": 4,
+   "returning": 0.8,
+   "issuer": "bursts of 50 minutes",
+   "rule": "new buyers",
+   "purchasesPerHour": 20,
+   "matched": 0.062,
+   "rides": 548
+  },
+  {
+   "booksPerPurchase": 4,
+   "returning": 0.8,
+   "issuer": "target first, all others held back",
+   "rule": "new buyers",
+   "purchasesPerHour": 0.2,
+   "matched": 0.096,
+   "rides": 52
+  },
+  {
+   "booksPerPurchase": 4,
+   "returning": 0.8,
+   "issuer": "target first, all others held back",
+   "rule": "new buyers",
+   "purchasesPerHour": 1,
+   "matched": 0.057,
+   "rides": 53
+  },
+  {
+   "booksPerPurchase": 4,
+   "returning": 0.8,
+   "issuer": "target first, all others held back",
+   "rule": "new buyers",
+   "purchasesPerHour": 5,
+   "matched": 0.059,
+   "rides": 51
+  },
+  {
+   "booksPerPurchase": 4,
+   "returning": 0.8,
+   "issuer": "target first, all others held back",
+   "rule": "new buyers",
+   "purchasesPerHour": 20,
+   "matched": 0.067,
+   "rides": 60
+  },
+  {
+   "booksPerPurchase": 1,
+   "returning": 0,
+   "issuer": "at once",
+   "rule": "new buyers",
+   "purchasesPerHour": 0.2,
+   "matched": 0.051,
+   "rides": 608
+  },
+  {
+   "booksPerPurchase": 1,
+   "returning": 0,
+   "issuer": "at once",
+   "rule": "new buyers",
+   "purchasesPerHour": 1,
+   "matched": 0.059,
+   "rides": 608
+  },
+  {
+   "booksPerPurchase": 1,
+   "returning": 0,
+   "issuer": "at once",
+   "rule": "new buyers",
+   "purchasesPerHour": 5,
+   "matched": 0.038,
+   "rides": 608
+  },
+  {
+   "booksPerPurchase": 1,
+   "returning": 0,
+   "issuer": "at once",
+   "rule": "new buyers",
+   "purchasesPerHour": 20,
+   "matched": 0.041,
+   "rides": 608
+  }
+ ],
+ "newWallets": [
+  {
+   "newCustomersPerDay": 1,
+   "f1ShippedRule": 0.11,
+   "f1AllStartWithTheClock": 0.93
+  },
+  {
+   "newCustomersPerDay": 5,
+   "f1ShippedRule": 0.03,
+   "f1AllStartWithTheClock": 0.69
+  },
+  {
+   "newCustomersPerDay": 24,
+   "f1ShippedRule": 0.01,
+   "f1AllStartWithTheClock": 0.46
+  }
+ ]
+}
