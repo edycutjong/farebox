@@ -1,27 +1,40 @@
 import js from '@eslint/js';
 import ts from 'typescript-eslint';
 
-const network = ['net', 'http', 'https', 'http2', 'tls', 'dgram', 'dns'].flatMap((m) => [m, `node:${m}`]);
+const code = '**/*.{ts,js,mjs}';
+const network = ['net', 'http', 'https', 'http2', 'tls', 'dgram', 'dns', 'dns/promises', 'inspector', 'worker_threads'];
+const processes = ['child_process', 'cluster'];
+const senders = ['fetch', 'WebSocket', 'EventSource', 'XMLHttpRequest', 'RTCPeerConnection', 'WebTransport'];
+const modules = (names) => names.flatMap((m) => [m, `node:${m}`]);
+
+/** Fail closed by design: product code has no way to the network except a lane. */
+const wall = ({ allow = [], dynamicImport = false } = {}) => ({
+  'no-restricted-globals': ['error', ...senders, 'require', 'eval'],
+  'no-restricted-properties': [
+    'error',
+    ...['globalThis', 'self', 'window', 'global'].flatMap((object) => senders.map((property) => ({ object, property }))),
+    { property: 'sendBeacon' },
+    { property: 'getBuiltinModule' },
+    { property: 'createRequire' },
+  ],
+  'no-restricted-syntax': dynamicImport ? 'off' : ['error', { selector: 'ImportExpression', message: 'Use a static import.' }],
+  '@typescript-eslint/no-restricted-imports': [
+    'error',
+    {
+      paths: [...modules([...network, ...processes].filter((m) => !allow.includes(m))), 'undici', 'ws', 'axios', 'node-fetch'].map(
+        (name) => ({ name, allowTypeImports: true, message: 'Use a lane.' }),
+      ),
+    },
+  ],
+});
 
 export default ts.config(
   { ignores: ['**/node_modules', '**/dist', 'contracts/{out,cache,broadcast}'] },
   js.configs.recommended,
   ...ts.configs.recommended,
   { languageOptions: { globals: { process: 'readonly', setInterval: 'readonly' } } },
-  {
-    // Fail closed by design: only the lane worker may reach the network, and only through mixFetch.
-    files: ['client/src/**/*.ts', 'report/src/**/*.ts'],
-    ignores: ['client/src/lane-worker.ts', 'report/src/baseline.ts'],
-    rules: {
-      'no-restricted-globals': ['error', 'fetch', 'WebSocket', 'EventSource', 'XMLHttpRequest'],
-      '@typescript-eslint/no-restricted-imports': [
-        'error',
-        { paths: [...network, 'undici'].map((name) => ({ name, allowTypeImports: true, message: 'Use a lane.' })) },
-      ],
-    },
-  },
-  {
-    files: ['client/src/lane-worker.ts'],
-    rules: { 'no-restricted-globals': ['error', 'fetch', 'WebSocket', 'EventSource', 'XMLHttpRequest'] },
-  },
+  { files: ['client', 'report', 'web'].map((d) => `${d}/src/${code}`), rules: wall() },
+  { files: ['client/src/lane.ts'], rules: wall({ allow: ['child_process'] }) },
+  // Loads the Nym package only after the bypass check is on. It has no native fetch either.
+  { files: ['client/src/lane-worker.ts'], rules: wall({ dynamicImport: true }) },
 );
