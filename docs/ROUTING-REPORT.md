@@ -77,6 +77,7 @@ Seen in the workers after their tunnels were up: nothing.
 
 | Where | Planted | Output |
 |---|---|---|
+| CI container, main process | `fetch() to bsc-testnet-dataseed.bnbchain.org` | FAIL, direct connections to bsc-testnet-dataseed.bnbchain.org:443. The firewall stopped (TimeoutError) |
 | main process | `fetch() to bsc-testnet-rpc.publicnode.com` | FAIL, direct connections to bsc-testnet-rpc.publicnode.com:443 |
 | lane worker | `fetch() to bsc-testnet-dataseed.bnbchain.org` | FAIL, direct connections to bsc-testnet-dataseed.bnbchain.org:443 |
 | main process, a contract that asks for an ERC-3668 lookup, viem default | `readContract` | FAIL, direct connections to icanhazip.com:443 |
