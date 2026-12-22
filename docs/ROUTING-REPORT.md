@@ -48,6 +48,8 @@ The Nym package also contains names of fallback hosts (`nymvpn.com`, `nym-frontd
 
 **Not covered:** what your own wallet or script opens besides farebox. A browser wallet asks its default nodes about other networks, and a viem or ethers script follows ERC-3668 lookups on its own unless told not to.
 
+Measured with MetaMask 13.61.1, one account and one connected page, for 10 minutes. farebox carried its BSC questions: 43 requests, 26 tickets, 0 direct connections of the farebox process. **In the same time the wallet itself contacted 12 hosts directly**, among them `stellar-mainnet.infura.io` (40 times), `bitcoin-mainnet.infura.io` (40 times), `tron-mainnet.infura.io` (40 times) and `api.segment.io`. farebox cannot hide those. A book of 50 tickets lasts about 19 minutes at this rate ([`wallet-session.json`](../evidence/wallet-session.json)).
+
 ## 2. Source address
 | Path | What api.ipify.org saw |
 |---|---|
@@ -77,7 +79,7 @@ Seen in the workers after their tunnels were up: nothing. That is the tunnel loo
 | main process, a contract that asks for an ERC-3668 lookup, viem default | `readContract` | FAIL, direct connections to icanhazip.com:443 |
 | the same, with the setting farebox uses (`ccipRead: false`) | `readContract` | PASS |
 
-**Limits.** The check reports attempts in Node processes that load it. It does not see lookups by the system resolver, and it detects, it does not block. Blocking is the job of a firewall: in CI the same flows run in a container that can reach only a DNS resolver, Nym's API and one entry gateway.
+**Limits.** The check reports attempts in Node processes that load it. It does not see lookups by the system resolver, and it detects, it does not block. Blocking is the job of a firewall: in CI the same flows run in a container that can reach only a DNS resolver, Nym's API and one entry gateway ([`firewall-ci.txt`](../evidence/firewall-ci.txt)).
 
 ### When the mixnet is gone
 We killed every tunnel while the client ran and let no new one start. The endpoint answered `-32050 mixnet unavailable, nothing was sent (start timed out)` after 24 s, and the main process opened 0 connections. farebox has no direct path to fall back to.

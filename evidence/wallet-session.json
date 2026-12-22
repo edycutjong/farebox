@@ -1,0 +1,86 @@
+{
+ "what": "MetaMask 13.61.1 in a throwaway Chrome profile with one account, its network pointed at farebox run --address. A page is connected and asks for the balance once a minute. A recorder between the two counts the calls.",
+ "at": "2026-12-22T21:39:21.429Z",
+ "minutes": 10,
+ "pollCacheSeconds": 10,
+ "httpRequests": 43,
+ "calls": {
+  "eth_blockNumber": 17,
+  "eth_getBalance": 10,
+  "eth_call": 16
+ },
+ "errors": {
+  "-32000 eth_getBalance missing trie node": 1
+ },
+ "ticketsUsed": 26,
+ "ticketsUsedByMinute": [
+  {
+   "minute": 1,
+   "ticketsUsed": 0
+  },
+  {
+   "minute": 2,
+   "ticketsUsed": 3
+  },
+  {
+   "minute": 3,
+   "ticketsUsed": 6
+  },
+  {
+   "minute": 4,
+   "ticketsUsed": 9
+  },
+  {
+   "minute": 5,
+   "ticketsUsed": 12
+  },
+  {
+   "minute": 6,
+   "ticketsUsed": 15
+  },
+  {
+   "minute": 7,
+   "ticketsUsed": 18
+  },
+  {
+   "minute": 8,
+   "ticketsUsed": 21
+  },
+  {
+   "minute": 9,
+   "ticketsUsed": 24
+  },
+  {
+   "minute": 10,
+   "ticketsUsed": 26
+  }
+ ],
+ "connectionsOfTheFareboxProcess": 0,
+ "bypass": [],
+ "hostsTheWalletContactedItself": {
+  "stellar-mainnet.infura.io": 40,
+  "bitcoin-mainnet.infura.io": 40,
+  "tron-mainnet.infura.io": 40,
+  "monad-mainnet.infura.io": 10,
+  "api.hyperliquid.xyz": 6,
+  "api.segment.io": 5,
+  "terminal.api.cx.metamask.io": 2,
+  "subscription.api.cx.metamask.io": 2,
+  "money.api.cx.metamask.io": 2,
+  "tokens.api.cx.metamask.io": 2,
+  "geolocation.api.cx.metamask.io": 1,
+  "accounts.api.cx.metamask.io": 1
+ },
+ "fareboxPrinted": [
+  "21:39:21  lane lane-0: start",
+  "21:39:21  endpoint http://127.0.0.1:18555, chain 97, 250 tickets",
+  "21:39:21  1 declared wallets, no clock needed",
+  "21:39:31  tunnel options: {\"debug\":true,\"disableCoverTraffic\":false,\"disablePoissonTraffic\":false,\"dohEndpoints\":[\"https://9.9.9.9/dns-query\",\"https://1.1.1.1/dns-query\"]}",
+  "21:39:31  lane lane-0: ready 85.17.180.115 after 10.3 s",
+  "21:39:47  record of the gateway (ERC-8004, agent 3332) matches: farebox",
+  "21:39:52  lane WALLET: start",
+  "21:40:52  lane WALLET: failed (start timed out)",
+  "21:40:52  lane WALLET: start",
+  "21:41:06  lane WALLET: ready 185.140.211.7 after 14.2 s"
+ ]
+}

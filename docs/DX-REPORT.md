@@ -29,6 +29,7 @@ Written while building, with versions and measured numbers. `@nymproject/mix-fet
 | Public nodes, 200 `eth_getBalance` calls through one Nym exit, one at a time | BNB Chain and PublicNode, mainnet and testnet: 200 of 200. dRPC: mainnet refused the first call (429), testnet the 17th (408, "free plan") |
 | Public testnet nodes drop old state fast, so a fork can break in minutes (`missing trie node`) | `bsc-testnet-dataseed` answered 100 blocks back and failed at 200. PublicNode still had state 5,000 blocks back |
 | BNB Chain's testnet nodes answer `eth_call` at the tag `finalized` or `safe` with `missing trie node`, while the same block asked for by number works | 12 of 12 failed by tag on three nodes, PublicNode and dRPC answered; by number, all nodes answered from 0 to 100 blocks back, in 4 of 4 rounds. Our client and our issuer now ask by number |
+| The same error can hit `latest`, for the newest block | 1 of 10 balance reads in one ten-minute wallet session, 0 of 25 when we asked the node directly a little later. Our gateway asks once more before it answers |
 | MegaFuel on testnet, `pm_isSponsorable` | `register(string)` on the ERC-8004 registry: yes. A call to an address without a policy: no |
 | Gas cap per transaction on BSC testnet, named by the node's own error | 16,777,216; `issue` for 50 tickets uses 1.2 M |
 | Neon database called from a Vercel function, both in US East | 1.15 s for the first statement after six idle minutes (one run), then mostly 3 to 14 ms |

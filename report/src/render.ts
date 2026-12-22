@@ -105,6 +105,11 @@ export function render(dir: string): string {
   add('The Nym package also contains names of fallback hosts (`nymvpn.com`, `nym-frontdoor.vercel.app`, `rpc.nymtech.net` and others). When we blocked the main host in four ways, version 3.1.2 tried none of them and the tunnel did not start. One run each, in Node, at start only. If one ever appears in part 3, the check fails.');
   add('**On the server side**, after the mixnet. These calls carry the question, never the address of the person who asked: gateway → BSC nodes `data-seed-prebsc-1-s1.bnbchain.org:8545`, `bsc-dataseed.bnbchain.org`, `opbnb-testnet-rpc.bnbchain.org`, `opbnb-mainnet-rpc.bnbchain.org`; gateway → its Postgres database at Neon; gateway → `validator.nymtech.net` for the list of Nym exits. Listed by hand from the source.');
   add('**Not covered:** what your own wallet or script opens besides farebox. A browser wallet asks its default nodes about other networks, and a viem or ethers script follows ERC-3668 lookups on its own unless told not to.');
+  const wallet = maybe('wallet-session.json');
+  if (wallet) {
+    const own = Object.entries(wallet.hostsTheWalletContactedItself as Record<string, number>);
+    add(`Measured with MetaMask 13.61.1, one account and one connected page, for ${wallet.minutes} minutes. farebox carried its BSC questions: ${wallet.httpRequests} requests, ${wallet.ticketsUsed} tickets, 0 direct connections of the farebox process. **In the same time the wallet itself contacted ${own.length} hosts directly**, among them ${own.slice(0, 3).map(([h, n]) => `\`${h}\` (${n} times)`).join(', ')} and \`api.segment.io\`. farebox cannot hide those. A book of 50 tickets lasts about ${Math.round((50 / wallet.ticketsUsed) * wallet.minutes)} minutes at this rate ([\`wallet-session.json\`](../evidence/wallet-session.json)).`);
+  }
 
   // ── 2 ──
   const e = r.echo;
@@ -121,7 +126,7 @@ export function render(dir: string): string {
   add(`Seen in the workers after their tunnels were up: ${list([...new Set(w.flatMap((x) => x.afterStart))].sort()) || 'nothing'}. That is the tunnel looking after itself.`);
   add('**Does the check work?** Direct requests planted on purpose. FAIL is the right answer here.');
   add(table(['Where', 'Planted', 'Output'], [...(planted.planted as Json[]).map((p) => [p.where, `\`${p.planted}\``, p.verdict]), ['main process, a contract that asks for an ERC-3668 lookup, viem default', '`readContract`', planted.contractThatAsksForALookup.viemDefault.verdict], ['the same, with the setting farebox uses (`ccipRead: false`)', '`readContract`', planted.contractThatAsksForALookup.withCcipReadOff.verdict]]));
-  add('**Limits.** The check reports attempts in Node processes that load it. It does not see lookups by the system resolver, and it detects, it does not block. Blocking is the job of a firewall: in CI the same flows run in a container that can reach only a DNS resolver, Nym\'s API and one entry gateway.');
+  add('**Limits.** The check reports attempts in Node processes that load it. It does not see lookups by the system resolver, and it detects, it does not block. Blocking is the job of a firewall: in CI the same flows run in a container that can reach only a DNS resolver, Nym\'s API and one entry gateway ([`firewall-ci.txt`](../evidence/firewall-ci.txt)).');
   const codes = [...new Set((closed.answers as { code: number; message: string }[]).map((a) => `${a.code} ${a.message}`))];
   add('### When the mixnet is gone', `We killed every tunnel while the client ran and let no new one start. The endpoint answered \`${codes.join('`, `')}\` after ${closed.secondsUntilAnswer} s, and the main process opened ${closed.connectionsOfTheMainProcess.length} connections. farebox has no direct path to fall back to.`);
   const replaced = pool[0]!.replaced;

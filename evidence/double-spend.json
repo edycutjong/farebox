@@ -1,6 +1,6 @@
 {
  "what": "One ticket in 20 simultaneous requests, five times, live gateway and database. 200: it rode; 409: already used.",
- "at": "2026-12-22T21:37:31.843Z",
+ "at": "2026-12-22T21:50:26.114Z",
  "rounds": [
   {
    "sentAtOnce": 20,
