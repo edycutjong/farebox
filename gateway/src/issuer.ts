@@ -44,9 +44,11 @@ export class Issuer {
     for (const sk of o.keys.values()) if (sk <= 0n || sk >= bls12_381.fields.Fr.ORDER) throw new Error('bad epoch key');
   }
 
-  #read = <T>(functionName: 'getBook' | 'lastBookId', args: [] | [bigint]) =>
-    // Only what a finalized block says counts: a reorganisation must not turn signatures into free tickets.
-    this.#o.chain.readContract({ address: this.#o.contract, abi: BOOKS_ABI, functionName, args, blockTag: 'finalized' } as never) as Promise<T>;
+  /** Only what a finalized block says counts: a reorganisation must not turn signatures into free tickets. By number, because BNB Chain's nodes keep no state under the name `finalized`. */
+  async #read<T>(functionName: 'getBook' | 'lastBookId', args: [] | [bigint]): Promise<T> {
+    const { number } = await this.#o.chain.getBlock({ blockTag: 'finalized' });
+    return (await this.#o.chain.readContract({ address: this.#o.contract, abi: BOOKS_ABI, functionName, args, blockNumber: number } as never)) as T;
+  }
 
   async issue(id: bigint): Promise<{ status: number; tx?: string; error?: string }> {
     const { chain, store, keys, contract } = this.#o;

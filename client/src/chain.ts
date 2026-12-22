@@ -60,11 +60,35 @@ export class Chain {
   }
 
   /** One contract read at both nodes. A single lying node cannot show you a key of your own. */
+  /**
+   * A finalized block that both nodes have, so that two nodes a block apart do not seem to disagree. Asked for by number: the nodes
+   * of BNB Chain answer `finalized` with "missing trie node", and keep the state of about the last 100 blocks (23 Dec 2026).
+   */
+  #block: { at: number; number: Hex } | null = null;
+  async atFinalized<T>(work: (block: Hex) => Promise<T>): Promise<T> {
+    for (let attempt = 0; ; attempt++) {
+      if (!this.#block || Date.now() - this.#block.at > 15_000) {
+        const at = Date.now();
+        const heads: bigint[] = [];
+        for (const node of this.#nodes) heads.push(BigInt((await this.rpc<{ number: Hex }>('eth_getBlockByNumber', ['finalized', false], node)).number));
+        this.#block = { at, number: toHex(heads.reduce((a, b) => (a < b ? a : b))) };
+      }
+      try {
+        return await work(this.#block.number);
+      } catch (e) {
+        if (attempt === 2 || !/missing trie node|header not found|unknown block/i.test(e instanceof Error ? e.message : '')) throw e;
+        this.#block = null; // too old by now, or not there yet
+      }
+    }
+  }
+
   async read<T>(functionName: string, args: unknown[] = [], to: Hex = this.books): Promise<T> {
     const data = encodeFunctionData({ abi: ABI, functionName, args } as never);
-    const answers: Hex[] = [];
-    // Finalized, so that two nodes a block apart do not seem to disagree.
-    for (const node of this.#nodes) answers.push(await this.rpc<Hex>('eth_call', [{ to, data }, 'finalized'], node));
+    const answers = await this.atFinalized(async (block) => {
+      const out: Hex[] = [];
+      for (const node of this.#nodes) out.push(await this.rpc<Hex>('eth_call', [{ to, data }, block], node));
+      return out;
+    });
     if (new Set(answers).size !== 1) throw new Error(`two public nodes disagree about ${functionName}: do not buy or ride`);
     if (answers[0] === '0x') throw new Error(`nothing answers at ${to}: the contract is not on this chain`);
     return decodeFunctionResult({ abi: ABI, functionName, data: answers[0] } as never) as T;
@@ -90,9 +114,15 @@ export class Chain {
     const newBuyers: Crowd['newBuyers'] = {};
     for (const e of [epoch - 1, epoch, epoch + 1]) if (e >= 0) newBuyers[e] = Number(await this.read<bigint>('newBuyers', [e]));
     const houseNumbers: Crowd['houseNumbers'] = {};
-    const calls = house.map((h) => ({ method: 'eth_call', params: [{ to: this.books, data: encodeFunctionData({ abi: ABI, functionName: 'firstIssue', args: [h] }) }, 'finalized'] }));
-    const { init, read } = rpcRequest(calls);
-    for (const a of read((await this.#door.fetch(this.#nodes[0]!, init)).body)) {
+    const answers = await this.atFinalized(async (block) => {
+      const calls = house.map((h) => ({ method: 'eth_call', params: [{ to: this.books, data: encodeFunctionData({ abi: ABI, functionName: 'firstIssue', args: [h] }) }, block] }));
+      const { init, read } = rpcRequest(calls);
+      const out = read((await this.#door.fetch(this.#nodes[0]!, init)).body);
+      const bad = out.find((a) => a.error);
+      if (bad) throw new Error(bad.error!.message);
+      return out;
+    });
+    for (const a of answers) {
       const [e, n] = decodeFunctionResult({ abi: ABI, functionName: 'firstIssue', data: a.result as Hex });
       if (n > 0n) (houseNumbers[e] ??= []).push(Number(n));
     }
@@ -249,7 +279,7 @@ export async function finishBook(p: Purchase, book: StoredBook): Promise<StoredB
       }
       if (book.signed) {
         // Was the nonce used by something else? Then this purchase can never get into a block.
-        const used = Number(await p.chain.rpc<Hex>('eth_getTransactionCount', [book.buyer, 'finalized']));
+        const used = Number(await p.chain.atFinalized((block) => p.chain.rpc<Hex>('eth_getTransactionCount', [book.buyer, block])));
         const missing = (await p.chain.rpc<unknown>('eth_getTransactionReceipt', [book.buyTx])) === null;
         if (missing && used > (parseTransaction(book.signed.at(-1)!).nonce ?? 0)) {
           book.status = 'closed';

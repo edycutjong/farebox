@@ -127,3 +127,20 @@ test('tickets of an epoch that is over or has not begun are left alone', async (
   expect(store.spend()).toBeNull();
   expect(book.tickets.every((t) => t.state === 'good')).toBe(true);
 });
+
+test('contract reads ask both nodes for one block by its number, the lower finalized one, and take a fresh one when its state is gone', async () => {
+  const asked: { node: string; block: unknown }[] = [];
+  const heads: Record<string, number[]> = { 'https://a.example': [100, 300], 'https://b.example': [98, 299] };
+  const chain = new Chain({
+    fetch: async (url: string, init: { body?: string }) => {
+      const q = ([JSON.parse(init.body!)].flat() as { id: number; method: string; params: unknown[] }[])[0]!;
+      const say = (answer: object) => ({ status: 200, ms: 1, body: JSON.stringify(init.body!.startsWith('[') ? [{ jsonrpc: '2.0', id: q.id, ...answer }] : { jsonrpc: '2.0', id: q.id, ...answer }) });
+      if (q.method === 'eth_getBlockByNumber') return say({ result: { number: toHex(heads[url]!.shift()!) } });
+      asked.push({ node: url.slice(8, 9), block: q.params[1] });
+      // What BNB Chain's nodes do: no state under the name, and none for an old block.
+      return say(q.params[1] === toHex(299) ? { result: encodeFunctionResult({ abi: ABI, functionName: 'price', result: 7n }) } : { error: { code: -32000, message: 'missing trie node abc' } });
+    },
+  }, ['https://a.example', 'https://b.example'], BOOKS);
+  expect(await chain.read('price')).toBe(7n);
+  expect(asked).toEqual([{ node: 'a', block: toHex(98) }, { node: 'a', block: toHex(299) }, { node: 'b', block: toHex(299) }]);
+});
