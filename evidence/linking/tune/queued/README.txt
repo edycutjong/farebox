@@ -1,0 +1,1 @@
+First tuning runs, kept. Customers who shared a tunnel waited for each other (lane 0 up to 90 s), which hides timing from the attacker. Replaced by runs without that queue; no score from these is published.

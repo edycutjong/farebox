@@ -32,12 +32,15 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const wait = (t: number) => sleep(Math.max(0, t - Date.now()));
 
 // ── six tunnels, six different exits ──
+// A tunnel carries one request per host at a time. Real users do not share a tunnel, so they never wait for each other; here they
+// would, and the queue would blur the moments the attacker looks for. So the gateway has four names and each customer keeps to one.
+const HOSTS = ['', '-2', '-3', '-4'].map((n) => GATEWAY.replace('farebox-bnb', `farebox-bnb${n}`));
 interface Tunnel {
   lane: Lane;
   exit: string;
-  queue: Promise<unknown>;
 }
 const tunnels: Tunnel[] = [];
+const queues = new Map<string, Promise<unknown>>();
 const starts: { ok: boolean; ms: number; reason?: string }[] = [];
 async function open(i: number): Promise<Tunnel> {
   for (let attempt = 0; attempt < 6; attempt++) {
@@ -46,8 +49,9 @@ async function open(i: number): Promise<Tunnel> {
     try {
       const { exitIp } = await lane.ready;
       if (tunnels.some((x, k) => k !== i && x?.exit === exitIp)) throw new Error('exit already in use');
+      await Promise.all(HOSTS.map((h) => lane.fetch(`${h}/api/health`, { method: 'GET' }, 30_000))); // names looked up, not logged
       starts.push({ ok: true, ms: Date.now() - t });
-      return (tunnels[i] = { lane, exit: exitIp, queue: tunnels[i]?.queue ?? Promise.resolve() });
+      return (tunnels[i] = { lane, exit: exitIp });
     } catch (e) {
       starts.push({ ok: false, ms: Date.now() - t, reason: e instanceof Error ? e.message : String(e) });
       lane.close();
@@ -86,10 +90,22 @@ async function play(seed: string, mode: Mode, seedIndex: number): Promise<void> 
     if (header === null) throw new Error(`buyer of customer ${l.customer + 1} has no tickets left`);
     return { authorization: header };
   };
+  // The slot of a customer in a tunnel: the emptiest one when the customer first shows up there.
+  const slots = new Map<string, number>();
+  const used = new Map<string, number>();
+  for (const l of leaving) {
+    const k = `${l.tunnel} ${l.customer}`;
+    if (slots.has(k)) continue;
+    const n = HOSTS.map((_, h) => used.get(`${l.tunnel} ${h}`) ?? 0);
+    const h = n.indexOf(Math.min(...n));
+    slots.set(k, h);
+    used.set(`${l.tunnel} ${h}`, n[h]! + 1);
+  }
   const once = async (l: Leaving, item: number): Promise<boolean> => {
     const s: Sent = { leave: start + l.t, sentAt: Date.now(), item, ref: null, status: null };
     sent.push(s);
-    const [url, init]: [string, LaneInit] = l.calls.length ? [gatewayRpc(GATEWAY, 97), rpcRequest(l.calls, credential(l)).init] : [gatewayHead(GATEWAY, 97), { method: 'GET' }];
+    const door = l.tunnel < 0 ? GATEWAY : HOSTS[slots.get(`${l.tunnel} ${l.customer}`)!]!;
+    const [url, init]: [string, LaneInit] = l.calls.length ? [gatewayRpc(door, 97), rpcRequest(l.calls, credential(l)).init] : [gatewayHead(door, 97), { method: 'GET' }];
     const tunnel = tunnels[l.tunnel];
     try {
       const r = l.tunnel < 0 ? await direct(url, init) : await tunnel!.lane.fetch(url, init, 20_000);
@@ -110,10 +126,10 @@ async function play(seed: string, mode: Mode, seedIndex: number): Promise<void> 
         unanswered++;
       };
       if (l.tunnel < 0) return work();
-      // One request at a time in a tunnel, in the order in which they were due.
-      const t = tunnels[l.tunnel]!;
-      const turn = t.queue.then(work);
-      tunnels[l.tunnel]!.queue = turn.catch(() => {});
+      // One request at a time per slot, in the order in which they were due.
+      const slot = `${l.tunnel} ${slots.get(`${l.tunnel} ${l.customer}`)!}`;
+      const turn = (queues.get(slot) ?? Promise.resolve()).then(work);
+      queues.set(slot, turn.catch(() => {}));
       return turn;
     }),
   );
@@ -131,7 +147,9 @@ async function play(seed: string, mode: Mode, seedIndex: number): Promise<void> 
     if (s) tags.push({ ref: r.ref, client: label(leaving[s.item]!.customer) });
   }
   // The direct baseline leaves from one machine, so its address, place and network are replaced: one address per customer.
-  const clean = rows.map((r): LogRow => {
+  // The second to fourth name of the gateway are the rig's own doing and would tell customers apart: all rows show the first.
+  const clean = rows.map((raw): LogRow => {
+    const r = { ...raw, headers: { ...raw.headers, host: new URL(GATEWAY).host } };
     if (mode !== 'key-direct') return { ...r, is_exit: isExit(r.src_ip) };
     return { ...r, src_ip: `203.0.113.${keys.indexOf(r.api_key ?? '') + 100}`, is_exit: false, country: null, as_number: null };
   });
@@ -139,6 +157,7 @@ async function play(seed: string, mode: Mode, seedIndex: number): Promise<void> 
   const planned = leaving.filter((l) => l.wallet !== null).length;
   const answeredPlanned = leaving.filter((l, i) => l.wallet !== null && answered.has(i)).length;
   const t = new Map(rows.map((r) => [r.ref, r.t_ms]));
+  const late = (which: (l: Leaving) => boolean) => sent.filter((s) => s.ref && t.has(s.ref) && which(leaving[s.item]!)).map((s) => Math.round(t.get(s.ref!)! - s.leave));
   const meta = {
     seed,
     mode,
@@ -154,9 +173,13 @@ async function play(seed: string, mode: Mode, seedIndex: number): Promise<void> 
     rowsInLog: rows.length,
     questionsRefusedByTheClient: refused,
     exits: mode === 'key-direct' ? [] : tunnels.map((x) => x.exit),
-    note: mode === 'key-direct' ? 'All requests left from one machine. Source addresses are replaced with one documentation address per simulated customer; place and network are removed.' : undefined,
+    note:
+      mode === 'key-direct'
+        ? 'All requests left from one machine. Source addresses are replaced with one documentation address per simulated customer; place and network are removed.'
+        : 'The gateway was reached under four host names so that customers who share a tunnel do not wait for each other; every row shows the first name, because the others would tell customers apart.',
     /** From the moment a request should leave to the moment the gateway saw it, ms. Feeds the long log. */
-    delaysMs: sent.filter((s) => s.ref && t.has(s.ref)).map((s) => t.get(s.ref!)! - s.leave),
+    delaysMs: late((l) => l.wallet !== null),
+    timetableDelaysMs: late((l) => l.wallet === null),
   };
   let dir = `${out}${seed}/`;
   mkdirSync(dir, { recursive: true });
@@ -171,7 +194,7 @@ async function play(seed: string, mode: Mode, seedIndex: number): Promise<void> 
   writeFileSync(`${dir}lane0-tags-${mode}.jsonl`, tags.map((x) => JSON.stringify(x)).join('\n') + '\n');
   writeFileSync(`${dir}run-${mode}.json`, JSON.stringify(meta, null, 1) + '\n');
   const sorted = [...meta.delaysMs].sort((a, b) => a - b);
-  console.log(JSON.stringify({ seed, mode, complete: meta.complete, answered: `${answeredPlanned}/${planned}`, retries: meta.retries, why: meta.retryReasons, rows: rows.length, tags: tags.length, refused, medianDelay: sorted[sorted.length >> 1], p95: sorted[Math.floor(sorted.length * 0.95)], tookS: Math.round((Date.now() - start) / 1000) }));
+  console.log(JSON.stringify({ seed, mode, complete: meta.complete, answered: `${answeredPlanned}/${planned}`, retries: meta.retries, why: meta.retryReasons, rows: rows.length, tags: tags.length, refused, medianDelay: sorted[sorted.length >> 1], p95: sorted[Math.floor(sorted.length * 0.95)], timetable: [...meta.timetableDelaysMs].sort((a, b) => a - b)[meta.timetableDelaysMs.length >> 1], tookS: Math.round((Date.now() - start) / 1000) }));
 }
 
 const seeds = [...new Set(jobs.map(([s]) => s))];

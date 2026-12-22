@@ -1,9 +1,8 @@
 /**
  * Runs every outbound flow of the client once, on the lanes the client would use, then times five of them.
- * Writes evidence/flows.json. The direct half runs after it, in its own process.
+ * Hands the result to report.ts, which adds the direct half.
  */
 import { writeFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { encodeFunctionData } from 'viem';
 import { Books } from '@farebox/client/books';
 import { BypassCheck, type BypassResult } from '@farebox/client/bypass';
@@ -18,7 +17,7 @@ import { gatewayHead, gatewayRpc, rpcRequest } from '@farebox/client/wire';
 import { flows, payer, signedTransfer, time, WALLET } from './calls.ts';
 
 const bookFile = process.argv[2];
-if (!bookFile) throw new Error('usage: flows.ts BOOKFILE');
+if (!bookFile || !process.argv[3]) throw new Error('usage: flows.ts BOOKFILE OUTFILE');
 const main = new BypassCheck('app');
 const infos: Ready[] = [];
 const lanes = new Lanes({
@@ -106,7 +105,8 @@ await step('F9', 'ticketed read', WALLET, RPC, pay(rpcRequest(refreshCalls(CHAIN
 const readTicket = ticket;
 await step('F10', 'ticketed transaction broadcast', WALLET, RPC, pay(rpc('eth_sendRawTransaction', [await signedTransfer(0)])), said);
 await step('F10', 'gas drip', WALLET, RPC, pay(rpc('farebox_drip', [WALLET])), said);
-await step('F11', 'the node log: own row, shown for a spent ticket', WALLET, `${GATEWAY}/api/log/row`, { method: 'GET', headers: { authorization: readTicket } }, (b, s) => (s === 200 ? `answered: ${Object.keys(JSON.parse(b) as object).length} fields` : said(b)));
+const own = await step('F11', 'the node log: own row, shown for a spent ticket', WALLET, `${GATEWAY}/api/log/row`, { method: 'GET', headers: { authorization: readTicket } }, (b, s) => (s === 200 ? `answered: ${Object.keys(JSON.parse(b) as object).length} fields` : said(b)));
+const seen = own ? (JSON.parse(own) as { src_ip?: string; is_exit?: boolean; country?: string; as_number?: number }) : {};
 await step('F11', 'the public log', SHARED, `${GATEWAY}/api/log`, { method: 'GET' }, (b) => `answered: ${(JSON.parse(b) as { rows: unknown[] }).rows.length} rows`);
 await step('F11', 'gateway health', SHARED, `${GATEWAY}/api/health`, { method: 'GET' }, () => 'answered');
 await step('F4', 'echo check and health probe of a lane', WALLET, 'https://api.ipify.org', { method: 'GET' }, () => 'answered with the exit address');
@@ -122,7 +122,7 @@ const out = {
   at: new Date().toISOString(),
   node: process.versions.node,
   rows,
-  echo: { service: 'https://api.ipify.org', viaMixnet },
+  echo: { service: 'https://api.ipify.org', viaMixnet, sameLaneSeenByTheGateway: { address: seen.src_ip, onNymsNodeList: seen.is_exit, country: seen.country, network: seen.as_number } },
   tunnels: infos.map((i) => ({ exit: i.exitIp, setupMs: i.setupMs, readyMs: i.readyMs })),
   hostsInsideTheTunnels: [...new Set(workers.flatMap((w) => w.tunnelled ?? []))].sort(),
   timed,
@@ -131,7 +131,7 @@ const out = {
     workers: workers.map((w) => ({ tunnelHosts: w.tunnelHosts, afterStart: [...new Set(w.connections.filter((c) => c.phase === 'app').map((c) => `${c.host}:${c.port}`))], bypass: w.bypass })),
   },
 };
-writeFileSync(fileURLToPath(new URL('../../evidence/flows.json', import.meta.url)), JSON.stringify(out, null, 1) + '\n');
+writeFileSync(process.argv[3]!, JSON.stringify(out));
 for (const r of rows) console.log(r.id, r.host, r.lane.slice(0, 8), r.exit, r.status, r.ms, r.answer);
 console.log(JSON.stringify(timed.map((t) => [t.flow, t.firstRequestToThisHost, ...t.ms])), JSON.stringify(out.bypass), out.hostsInsideTheTunnels.join(' '));
 lanes.closeAll();

@@ -1,7 +1,7 @@
 /**
  * Weeks of log, simulated: the client's own clock and lane rules on a simulated time line, network delays drawn from the ones
  * recorded in the final runs, and the same attacker, trained again for each setting. Labelled "simulated" wherever it is shown.
- * node report/src/linking/longlog.ts [--predict]    writes longlog.json, or the prediction for the quiet runs
+ * node report/src/linking/longlog.ts    writes longlog.json. Whether the simulation is close enough: predict.ts.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
@@ -31,11 +31,15 @@ const CLOCK_MEAN = 30 * MIN;
 const POPULATIONS = 20;
 
 type Wallets = View['wallets'];
+export interface Delays {
+  wallet: readonly number[];
+  timetable: readonly number[];
+}
 
 /** What the node would have after so many days. Built as the attacker's view directly: a log of millions of rows says the same. */
-function simulate(trace: Trace, s: Setting, delays: readonly number[], random: Random): View {
+function simulate(trace: Trace, s: Setting, delays: Delays, random: Random): View {
   const end = s.days * DAY;
-  const late = () => delays[Math.floor(random() * delays.length)]!;
+  const late = (from: readonly number[] = delays.wallet) => from[Math.floor(random() * from.length)]!;
   const wallets: Wallets = [];
   const lane0 = new Map<string, number[]>();
   let exit = 0;
@@ -49,7 +53,7 @@ function simulate(trace: Trace, s: Setting, delays: readonly number[], random: R
     // The app is opened about twice an hour while the client runs, as often as the clock ticks.
     const opens = on.flatMap(([a, b]) => ticks(CLOCK_MEAN, a, b, random));
     const zero = several ? on.flatMap(([a, b]) => [a, ...ticks(TIMETABLE_MEAN_MS, a, b, random)]) : opens;
-    lane0.set(`client ${customer}`, zero.map((t) => t + late()).sort((x, y) => x - y));
+    lane0.set(`client ${customer}`, zero.map((t) => t + late(delays.timetable)).sort((x, y) => x - y));
     const orders = opens.map(() => shuffle(c.wallets, random));
     const rare = c.tokens.filter((t) => TOKENS.indexOf(t) >= 4);
     const keeper = new Map(rare.map((t) => [t, c.wallets[Math.floor(random() * c.wallets.length)]!]));
@@ -93,7 +97,7 @@ function simulate(trace: Trace, s: Setting, delays: readonly number[], random: R
 }
 const truthOf = (t: Trace): Truth => new Map(t.customers.flatMap((c, i) => c.wallets.map((w): [Hex, number] => [w, i + 1])));
 
-function runSetting(s: Setting, delays: readonly number[]) {
+function runSetting(s: Setting, delays: Delays) {
   const name = `${s.days} ${s.client} ${s.rule}`;
   const see = (seed: string): { p: Pair[]; truth: Truth } => {
     const t = makeTrace(seed);
@@ -112,11 +116,14 @@ function runSetting(s: Setting, delays: readonly number[]) {
 }
 const pick = (x: Score) => ({ f1: x.f1, f1Interval: x.f1Interval, auc: x.auc, aucInterval: x.aucInterval, surePairsShare: x.surePairsShare, wholeCustomers: `${x.wholeCustomers} of ${x.customersWithSeveral}`, f1NamingEveryPair: x.f1NamingEveryPair });
 
-/** Delays of the measured runs with own lanes, in order, so the result is the same on every machine. */
-function recordedDelays(): number[] {
-  const files = ['final-1', 'final-2', 'final-3', 'tune'].map((s) => `${dir}${s}/run-tickets-own-clock.json`).filter(existsSync);
-  const list = files.flatMap((f) => (JSON.parse(readFileSync(f, 'utf8')) as { delaysMs: number[] }).delaysMs);
-  if (!list.length) throw new Error('no recorded delays yet');
+/** Delays of the busy final runs, in order, so the result is the same on every machine. Before they exist: those of `tune`. */
+function recordedDelays(finalsOnly = false): Delays {
+  const of = (seeds: string[]) => seeds.map((s) => `${dir}${s}/run-tickets-own-clock.json`);
+  const finals = of(['final-1', 'final-2', 'final-3']);
+  const files = finals.every(existsSync) ? finals : finalsOnly ? [] : of(['tune']);
+  const runs = files.map((f) => JSON.parse(readFileSync(f, 'utf8')) as { delaysMs: number[]; timetableDelaysMs: number[] });
+  const list = { wallet: runs.flatMap((r) => r.delaysMs), timetable: runs.flatMap((r) => r.timetableDelaysMs) };
+  if (!list.wallet.length || !list.timetable.length) throw new Error('no recorded delays yet');
   return list;
 }
 
@@ -146,7 +153,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       what: 'Simulated from recorded delays. No network. The client code for clocks and lanes, the attacker of the measured test, trained again per setting.',
       populations: POPULATIONS,
       clockMeanMinutes: CLOCK_MEAN / MIN,
-      delays: { count: recordedDelays().length, sha256: sha256(recordedDelays().join()) },
+      delays: { count: recordedDelays().wallet.length, sha256: sha256(JSON.stringify(recordedDelays())) },
       settings: results,
     };
     writeFileSync(`${dir}longlog.json`, JSON.stringify(out, null, 1) + '\n');
