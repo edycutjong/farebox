@@ -16,6 +16,8 @@ export interface BypassResult {
   tunnelHosts: string[];
   bypass: string[];
   connections: Connection[];
+  /** Hosts the lane reached inside its tunnel, from the package's own trace. */
+  tunnelled?: string[];
 }
 
 export function supportsBypassCheck(version = process.versions.node): boolean {

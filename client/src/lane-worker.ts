@@ -10,8 +10,12 @@ const send = (m: FromWorker) => new Promise<void>((done) => process.send!(m, und
 
 // The package prints its own trace to the console. The exit's Nym address appears only there.
 let exitAddress: string | null = null;
+const tunnelled = new Set<string>();
 console.log = console.info = console.debug = console.warn = (...parts: unknown[]) => {
-  exitAddress = /IPR connected: (\S+)/.exec(parts.join(' '))?.[1] ?? exitAddress;
+  const line = parts.join(' ');
+  exitAddress = /IPR connected: (\S+)/.exec(line)?.[1] ?? exitAddress;
+  const host = /origin lock for (\S+?)\.{3}/.exec(line)?.[1];
+  if (host) tunnelled.add(host);
 };
 
 const { setupMixTunnel, mixFetch, getTunnelState } = await import('@nymproject/mix-fetch');
@@ -58,7 +62,7 @@ await send({ type: 'ready', exitIp, exitAddress, setupMs, readyMs: since(), opti
 process.on('message', (message: ToWorker) => void handle(message));
 
 async function handle(m: ToWorker): Promise<void> {
-  if (m.type === 'bypass') return send({ type: 'bypass', id: m.id, result: check.result() });
+  if (m.type === 'bypass') return send({ type: 'bypass', id: m.id, result: { ...check.result(), tunnelled: [...tunnelled] } });
   const t = performance.now();
   const ms = () => Math.round(performance.now() - t);
   try {
