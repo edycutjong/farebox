@@ -1,0 +1,52 @@
+{
+ "what": "One ticket in 20 simultaneous requests, five times, live gateway and database. 200: it rode; 409: already used.",
+ "at": "2026-12-22T21:37:31.843Z",
+ "rounds": [
+  {
+   "sentAtOnce": 20,
+   "statuses": {
+    "200": 1,
+    "409": 19
+   },
+   "onceMoreAfterwards": 409,
+   "says": "{\"error\":\"ticket already used\"}"
+  },
+  {
+   "sentAtOnce": 20,
+   "statuses": {
+    "200": 1,
+    "409": 19
+   },
+   "onceMoreAfterwards": 409,
+   "says": "{\"error\":\"ticket already used\"}"
+  },
+  {
+   "sentAtOnce": 20,
+   "statuses": {
+    "200": 1,
+    "409": 19
+   },
+   "onceMoreAfterwards": 409,
+   "says": "{\"error\":\"ticket already used\"}"
+  },
+  {
+   "sentAtOnce": 20,
+   "statuses": {
+    "200": 1,
+    "409": 19
+   },
+   "onceMoreAfterwards": 409,
+   "says": "{\"error\":\"ticket already used\"}"
+  },
+  {
+   "sentAtOnce": 20,
+   "statuses": {
+    "200": 1,
+    "409": 19
+   },
+   "onceMoreAfterwards": 409,
+   "says": "{\"error\":\"ticket already used\"}"
+  }
+ ],
+ "pass": true
+}

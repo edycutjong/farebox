@@ -1,0 +1,36 @@
+{"what":"life of the tunnels in this run, ms since start","replaced":{"killedExit":"103.75.117.191","newExit":"185.100.86.118","msUntilAnswer":33366,"ticketsUsed":2,"answered":true}}
+{"at":253,"lane":"lane-0","event":"start"}
+{"at":6297,"lane":"wallet 2","event":"start"}
+{"at":11332,"lane":"wallet 4","event":"start"}
+{"at":13302,"lane":"lane-0","event":"ready","exit":"213.183.63.103","ms":12979}
+{"at":16118,"lane":"wallet 3","event":"start"}
+{"at":24287,"lane":"wallet 4","event":"ready","exit":"143.246.194.86","ms":12886}
+{"at":30455,"lane":"wallet 3","event":"ready","exit":"13.140.146.242","ms":14265}
+{"at":51871,"lane":"wallet 1","event":"start"}
+{"at":65276,"lane":"wallet 1","event":"ready","exit":"103.75.117.191","ms":13290}
+{"at":66299,"lane":"wallet 2","event":"failed","reason":"start timed out"}
+{"at":66299,"lane":"wallet 2","event":"start"}
+{"at":81387,"lane":"wallet 2","event":"ready","exit":"141.227.142.124","ms":14992}
+{"at":124643,"lane":"wallet 1","event":"dead","exit":"103.75.117.191","reason":"lane died"}
+{"at":124643,"lane":"wallet 1","event":"start"}
+{"at":137574,"lane":"wallet 1","event":"exit in use","exit":"143.246.194.86"}
+{"at":137574,"lane":"wallet 1","event":"start"}
+{"at":151167,"lane":"wallet 1","event":"ready","exit":"185.100.86.118","ms":13520}
+{"at":157969,"lane":"wallet 1","event":"dead","exit":"185.100.86.118","reason":"lane died"}
+{"at":157969,"lane":"lane-0","event":"dead","exit":"213.183.63.103","reason":"lane died"}
+{"at":157969,"lane":"wallet 1","event":"start"}
+{"at":157970,"lane":"lane-0","event":"start"}
+{"at":163972,"lane":"wallet 1","event":"failed","reason":"start timed out"}
+{"at":163972,"lane":"wallet 1","event":"start"}
+{"at":163973,"lane":"lane-0","event":"failed","reason":"start timed out"}
+{"at":163973,"lane":"lane-0","event":"start"}
+{"at":169976,"lane":"wallet 1","event":"failed","reason":"start timed out"}
+{"at":169976,"lane":"wallet 1","event":"start"}
+{"at":169977,"lane":"lane-0","event":"failed","reason":"start timed out"}
+{"at":169977,"lane":"lane-0","event":"start"}
+{"at":175979,"lane":"wallet 1","event":"failed","reason":"start timed out"}
+{"at":175979,"lane":"wallet 1","event":"start"}
+{"at":175980,"lane":"lane-0","event":"failed","reason":"start timed out"}
+{"at":175980,"lane":"lane-0","event":"start"}
+{"at":181982,"lane":"wallet 1","event":"failed","reason":"start timed out"}
+{"at":181983,"lane":"lane-0","event":"failed","reason":"start timed out"}

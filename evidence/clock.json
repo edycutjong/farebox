@@ -1,0 +1,97 @@
+{
+ "what": "Four declared wallets on their own clocks, live tunnels. An app opened ten times and asked about all four at once.",
+ "clock": "mean 20 s, so that there is something to see in 100 s; the product uses 30 minutes",
+ "at": "2026-12-22T21:32:38.808Z",
+ "openingsMs": [
+  38138,
+  45382,
+  54704,
+  61346,
+  72392,
+  77150,
+  80160,
+  84750,
+  91072,
+  97392
+ ],
+ "leavesMs": [
+  {
+   "t": 10820,
+   "wallet": "wallet 4",
+   "calls": 3,
+   "why": "clock"
+  },
+  {
+   "t": 20894,
+   "wallet": "wallet 3",
+   "calls": 3,
+   "why": "clock"
+  },
+  {
+   "t": 50723,
+   "wallet": "wallet 4",
+   "calls": 3,
+   "why": "clock"
+  },
+  {
+   "t": 53270,
+   "wallet": "wallet 1",
+   "calls": 3,
+   "why": "clock"
+  },
+  {
+   "t": 56310,
+   "wallet": "wallet 4",
+   "calls": 3,
+   "why": "clock"
+  },
+  {
+   "t": 62996,
+   "wallet": "wallet 4",
+   "calls": 3,
+   "why": "clock"
+  },
+  {
+   "t": 68519,
+   "wallet": "wallet 4",
+   "calls": 3,
+   "why": "clock"
+  },
+  {
+   "t": 71457,
+   "wallet": "wallet 2",
+   "calls": 3,
+   "why": "clock"
+  },
+  {
+   "t": 74790,
+   "wallet": "wallet 3",
+   "calls": 3,
+   "why": "clock"
+  },
+  {
+   "t": 77144,
+   "wallet": "wallet 2",
+   "calls": 3,
+   "why": "clock"
+  },
+  {
+   "t": 78418,
+   "wallet": "wallet 4",
+   "calls": 3,
+   "why": "clock"
+  },
+  {
+   "t": 83169,
+   "wallet": "wallet 4",
+   "calls": 3,
+   "why": "clock"
+  }
+ ],
+ "readsThatLeftBecauseAnAppAsked": 0,
+ "answersFromTheLastRefresh": 204,
+ "answersNotYetThere": 36,
+ "requestsWithin3sAfterAnOpening": 4,
+ "expectedIfUnrelated": 3.6,
+ "shareOfRandomShiftsWithAtLeastAsMany": 0.547
+}

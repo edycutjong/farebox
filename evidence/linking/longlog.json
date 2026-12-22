@@ -1,0 +1,191 @@
+{
+ "what": "Simulated from recorded delays. No network. The client code for clocks and lanes, the attacker of the measured test, trained again per setting.",
+ "populations": 20,
+ "clockMeanMinutes": 30,
+ "delays": {
+  "count": 720,
+  "sha256": "a1d52257adf75bd672d74b429c8ba014df0996ee2d2b3782cbb450fce431cc62"
+ },
+ "settings": [
+  {
+   "days": 1,
+   "client": "always on",
+   "rule": "own clock",
+   "strongest": "regression",
+   "walletsNeverSeen": "0 of 960",
+   "f1": 0.1282,
+   "f1Interval": [
+    0.1219,
+    0.1466
+   ],
+   "auc": 0.5149,
+   "aucInterval": [
+    0.4937,
+    0.5345
+   ],
+   "surePairsShare": 0,
+   "wholeCustomers": "106 of 240",
+   "f1NamingEveryPair": 0.0718
+  },
+  {
+   "days": 1,
+   "client": "45 minutes a day",
+   "rule": "own clock",
+   "strongest": "regression",
+   "walletsNeverSeen": "221 of 960",
+   "f1": 0.6614,
+   "f1Interval": [
+    0.6009,
+    0.7426
+   ],
+   "auc": 0.9478,
+   "aucInterval": [
+    0.9301,
+    0.964
+   ],
+   "surePairsShare": 0.0099,
+   "wholeCustomers": "148 of 193",
+   "f1NamingEveryPair": 0.0727
+  },
+  {
+   "days": 1,
+   "client": "always on",
+   "rule": "no clock",
+   "strongest": "regression",
+   "walletsNeverSeen": "0 of 960",
+   "f1": 1,
+   "f1Interval": [
+    1,
+    1
+   ],
+   "auc": 1,
+   "aucInterval": [
+    1,
+    1
+   ],
+   "surePairsShare": 1,
+   "wholeCustomers": "240 of 240",
+   "f1NamingEveryPair": 0.0718
+  },
+  {
+   "days": 10,
+   "client": "always on",
+   "rule": "own clock",
+   "strongest": "ratios",
+   "walletsNeverSeen": "0 of 960",
+   "f1": 0.1188,
+   "f1Interval": [
+    0.11,
+    0.1374
+   ],
+   "auc": 0.5138,
+   "aucInterval": [
+    0.492,
+    0.5345
+   ],
+   "surePairsShare": 0,
+   "wholeCustomers": "56 of 240",
+   "f1NamingEveryPair": 0.0718
+  },
+  {
+   "days": 10,
+   "client": "45 minutes a day",
+   "rule": "own clock",
+   "strongest": "ratios",
+   "walletsNeverSeen": "0 of 960",
+   "f1": 0.9747,
+   "f1Interval": [
+    0.9625,
+    0.9839
+   ],
+   "auc": 0.9998,
+   "aucInterval": [
+    0.9993,
+    1
+   ],
+   "surePairsShare": 0.9952,
+   "wholeCustomers": "214 of 240",
+   "f1NamingEveryPair": 0.0718
+  },
+  {
+   "days": 10,
+   "client": "always on",
+   "rule": "no clock",
+   "strongest": "regression",
+   "walletsNeverSeen": "0 of 960",
+   "f1": 1,
+   "f1Interval": [
+    1,
+    1
+   ],
+   "auc": 1,
+   "aucInterval": [
+    1,
+    1
+   ],
+   "surePairsShare": 1,
+   "wholeCustomers": "240 of 240",
+   "f1NamingEveryPair": 0.0718
+  },
+  {
+   "days": 30,
+   "client": "always on",
+   "rule": "own clock",
+   "strongest": "ratios",
+   "walletsNeverSeen": "0 of 960",
+   "f1": 0.1209,
+   "f1Interval": [
+    0.1118,
+    0.1405
+   ],
+   "auc": 0.5148,
+   "aucInterval": [
+    0.4937,
+    0.5361
+   ],
+   "surePairsShare": 0,
+   "wholeCustomers": "62 of 240",
+   "f1NamingEveryPair": 0.0718
+  },
+  {
+   "days": 30,
+   "client": "45 minutes a day",
+   "rule": "own clock",
+   "strongest": "regression",
+   "walletsNeverSeen": "0 of 960",
+   "f1": 1,
+   "f1Interval": [
+    1,
+    1
+   ],
+   "auc": 1,
+   "aucInterval": [
+    1,
+    1
+   ],
+   "surePairsShare": 1,
+   "wholeCustomers": "240 of 240",
+   "f1NamingEveryPair": 0.0718
+  },
+  {
+   "days": 30,
+   "client": "always on",
+   "rule": "no clock",
+   "strongest": "regression",
+   "walletsNeverSeen": "0 of 960",
+   "f1": 1,
+   "f1Interval": [
+    1,
+    1
+   ],
+   "auc": 1,
+   "aucInterval": [
+    1,
+    1
+   ],
+   "surePairsShare": 1,
+   "wholeCustomers": "240 of 240",
+   "f1NamingEveryPair": 0.0718
+  }
+ ]
+}

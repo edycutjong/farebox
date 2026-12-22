@@ -1,0 +1,12 @@
+{
+ "what": "options given to setupMixTunnel by every lane, as the lane reported them",
+ "options": {
+  "debug": true,
+  "disableCoverTraffic": false,
+  "disablePoissonTraffic": false,
+  "dohEndpoints": [
+   "https://9.9.9.9/dns-query",
+   "https://1.1.1.1/dns-query"
+  ]
+ }
+}

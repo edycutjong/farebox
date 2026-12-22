@@ -1,0 +1,17 @@
+{
+ "what": "Every tunnel was killed while the client ran, and no new one could start. The endpoint answered with an error and this process opened no connection.",
+ "answers": [
+  {
+   "code": -32050,
+   "message": "mixnet unavailable, nothing was sent (start timed out)"
+  },
+  {
+   "code": -32050,
+   "message": "mixnet unavailable, nothing was sent (start timed out)"
+  }
+ ],
+ "secondsUntilAnswer": 24,
+ "ticketsSpentOnRequestsThatFoundTheirTunnelDead": 2,
+ "connectionsOfTheMainProcess": [],
+ "pass": true
+}

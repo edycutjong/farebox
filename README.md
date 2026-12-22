@@ -12,7 +12,16 @@ your wallet ─► farebox on your machine ─► one Nym tunnel per wallet ─�
 
 ## What the node can still work out
 
-RESULT_HERE
+We gave the gateway's whole log to an attacker we wrote ourselves, frozen before the final runs, and asked which wallets belong to the same person. All customers are simulated and ours, in runs of 90 seconds; tunnels, exits and gateway are the live ones.
+
+| How the node is paid | Wallets awake | True pairs found | Named pairs that were right | AUC (guessing: 0.50) |
+|---|---|---|---|---|
+| API key, through the mixnet | 48 | 126 of 126 | 100% | 1.00 |
+| Tickets, one tunnel for all wallets of a person | 48 | 119 of 126 | 86.2% | 1.00 |
+| **Farebox** | 48 | 41 of 126 | 7.9% | 0.58 |
+| **Farebox, quiet hour** | 14 | 59 of 84 | 29.8% | 0.63 |
+
+Tickets reduced linking, they did not stop it. The fewer people are awake, the less they hide you. The clocks only help while the client stays on: in our simulation, a client that runs 45 minutes a day is linked almost completely after ten days (F1 0.97, against 0.12 for one that never stops).
 
 The whole measurement, its raw logs and its limits: [docs/ROUTING-REPORT.md](docs/ROUTING-REPORT.md). Try your own attacker on them: `npm run attack -- --attacker ./yours.mjs`.
 

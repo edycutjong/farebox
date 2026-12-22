@@ -75,6 +75,7 @@ function simulate(trace: Trace, s: Setting, delays: Delays, random: Random): Vie
         }
         exits.get(name)!.push(t);
       }
+      if (!visits.length) continue; // the client was off before this wallet's first turn: the node never saw it
       wallets.push({
         address: w,
         visits,
@@ -111,23 +112,32 @@ function compact(list: Pair[]): Pair[] {
 
 function runSetting(s: Setting, delays: Delays) {
   const name = `${s.days} ${s.client} ${s.rule}`;
+  let unseen = 0;
   const see = (seed: string): { p: Pair[]; truth: Truth } => {
     const t = makeTrace(seed);
-    return { p: compact(pairs(simulate(t, s, delays, seeded(`long ${name} ${seed}`)))), truth: truthOf(t) };
+    const view = simulate(t, s, delays, seeded(`long ${name} ${seed}`));
+    // Only wallets the node saw count, so a client that is mostly off gets no credit for silence.
+    const seen = new Set(view.wallets.map((w) => w.address));
+    const truth: Truth = new Map([...truthOf(t)].filter(([w]) => seen.has(w)));
+    unseen += t.customers.reduce((n, c) => n + c.wallets.length, 0) - seen.size;
+    return { p: compact(pairs(view)), truth };
   };
   const tune = Array.from({ length: 4 }, (_, i) => see(`tune-long-${i}`));
+  unseen = 0;
   const model = train(tune.map(({ p, truth }) => ({ pairs: p, same: (a, b) => truth.get(a) === truth.get(b) })));
   // One population at a time: only the verdicts are kept.
   const g = Array.from({ length: POPULATIONS }, (_, i) => {
     const t = see(`long-${i}`);
-    return { g: guess(t.p, model), truth: t.truth };
+    const verdicts = guess(t.p, model);
+    if ([...verdicts.regression, ...verdicts.ratios].some((v) => !Number.isFinite(v.score))) throw new Error(`${name}: a verdict without a number`);
+    return { g: verdicts, truth: t.truth };
   });
   const both = {
     regression: score(g.map((x) => ({ guesses: x.g.regression, truth: x.truth }))),
     ratios: score(g.map((x) => ({ guesses: x.g.ratios, truth: x.truth }))),
   };
   const strongest = both.ratios.f1 > both.regression.f1 ? 'ratios' : 'regression';
-  return { ...s, strongest, ...pick(both[strongest]) };
+  return { ...s, strongest, walletsNeverSeen: `${unseen} of ${unseen + g.reduce((n, x) => n + x.truth.size, 0)}`, ...pick(both[strongest]) };
 }
 const pick = (x: Score) => ({ f1: x.f1, f1Interval: x.f1Interval, auc: x.auc, aucInterval: x.aucInterval, surePairsShare: x.surePairsShare, wholeCustomers: `${x.wholeCustomers} of ${x.customersWithSeveral}`, f1NamingEveryPair: x.f1NamingEveryPair });
 

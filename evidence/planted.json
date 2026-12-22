@@ -1,0 +1,35 @@
+{
+ "what": "Direct requests planted on purpose. FAIL is the right answer in every row of `planted`.",
+ "at": "2026-12-22T21:30:36.629Z",
+ "planted": [
+  {
+   "where": "main process",
+   "planted": "fetch() to bsc-testnet-rpc.publicnode.com",
+   "caught": [
+    "bsc-testnet-rpc.publicnode.com:443"
+   ],
+   "verdict": "FAIL, direct connections to bsc-testnet-rpc.publicnode.com:443"
+  },
+  {
+   "where": "lane worker",
+   "planted": "fetch() to bsc-testnet-dataseed.bnbchain.org",
+   "caught": [
+    "bsc-testnet-dataseed.bnbchain.org:443"
+   ],
+   "verdict": "FAIL, direct connections to bsc-testnet-dataseed.bnbchain.org:443"
+  }
+ ],
+ "contractThatAsksForALookup": {
+  "withCcipReadOff": {
+   "connections": [],
+   "verdict": "PASS"
+  },
+  "viemDefault": {
+   "connections": [
+    "icanhazip.com:443"
+   ],
+   "verdict": "FAIL, direct connections to icanhazip.com:443"
+  }
+ },
+ "allCaught": true
+}

@@ -1,0 +1,104 @@
+{
+ "what": "farebox run, used by cast and by an ordinary viem script. Live gateway and mixnet. WALLET_1 and WALLET_2 are throwaway test addresses without funds, so the node refuses the transfer.",
+ "at": "2026-12-22T21:39:20.873Z",
+ "steps": [
+  {
+   "app": "cast",
+   "command": "cast chain-id --rpc-url http://127.0.0.1:18545 --rpc-timeout 120",
+   "seconds": 0,
+   "ok": true,
+   "output": "97"
+  },
+  {
+   "app": "cast",
+   "command": "cast block-number --rpc-url http://127.0.0.1:18545 --rpc-timeout 120",
+   "seconds": 21.5,
+   "ok": true,
+   "output": "150033428"
+  },
+  {
+   "app": "cast",
+   "command": "cast balance WALLET_1 --rpc-url http://127.0.0.1:18545 --rpc-timeout 120",
+   "seconds": 18.4,
+   "ok": true,
+   "output": "0"
+  },
+  {
+   "app": "cast",
+   "command": "cast nonce WALLET_1 --rpc-url http://127.0.0.1:18545 --rpc-timeout 120",
+   "seconds": 1,
+   "ok": true,
+   "output": "0"
+  },
+  {
+   "app": "cast",
+   "command": "cast call 0x337610d27c682E347C9cD60BD4b3b107C9d34dDd balanceOf(address)(uint256) WALLET_1 --rpc-url http://127.0.0.1:18545 --rpc-timeout 120",
+   "seconds": 0.6,
+   "ok": true,
+   "output": "0"
+  },
+  {
+   "app": "viem script",
+   "command": "node --disable-warning=ExperimentalWarning report/src/apps/viem-script.ts",
+   "seconds": 4.8,
+   "ok": true,
+   "output": "chain 97\nblock 150033476\nbalance 0\nnonce 0\ntoken balance 0\nsend: the node says insufficient funds for gas * price + value: balance 0, tx cost 2100000000000, overshot 2100000000000"
+  },
+  {
+   "app": "cast",
+   "command": "cast call 0x337610d27c682E347C9cD60BD4b3b107C9d34dDd allowance(address,address)(uint256) WALLET_1 WALLET_2 --rpc-url http://127.0.0.1:18546",
+   "seconds": 0,
+   "ok": false,
+   "output": "Error: server returned an error response: error code -32053: this eth_call names WALLET_1 and WALLET_2 together, and the node would see that they belong together. To send it anyway: farebox allow-linked --for 5m. A transfer between two wallets is public on chain in any case"
+  }
+ ],
+ "status": {
+  "verdict": "WAIT",
+  "reasons": [
+   "the contract could not be read at two public nodes: nothing answers at 0xe9f0b06d09d53cbf105f044106460cd7746a30f2: the contract is not on this chain"
+  ],
+  "mode": "declared",
+  "clock": null,
+  "started": true,
+  "tickets": {
+   "left": 93,
+   "spentLast10Minutes": 7,
+   "daysLeft": 0.1
+  },
+  "warnings": [
+   "less than a day of tickets left. If they run out, all your wallets go silent together, and that links them"
+  ],
+  "lanes": [
+   {
+    "lane": "lane-0",
+    "exit": "178.128.60.159",
+    "ageMs": 31754
+   },
+   {
+    "lane": "WALLET_1",
+    "exit": "152.53.135.191",
+    "ageMs": 11067
+   }
+  ],
+  "wallets": [
+   {
+    "wallet": "WALLET_1",
+    "answersAgeMinutes": null,
+    "waitingQuestions": 0,
+    "seenByNode": true
+   }
+  ],
+  "connectionsOfThisProcess": 0,
+  "bypass": []
+ },
+ "fareboxPrinted": [
+  "21:38:33  endpoint http://127.0.0.1:18545, chain 97, 100 tickets",
+  "21:38:33  1 declared wallets, no clock needed",
+  "21:38:33  lane lane-0: start",
+  "21:38:48  tunnel options: {\"debug\":true,\"disableCoverTraffic\":false,\"disablePoissonTraffic\":false,\"dohEndpoints\":[\"https://9.9.9.9/dns-query\",\"https://1.1.1.1/dns-query\"]}",
+  "21:38:48  lane lane-0: ready 178.128.60.159 after 14.7 s",
+  "21:38:55  lane WALLET_1: start",
+  "21:39:09  lane WALLET_1: ready 152.53.135.191 after 13.9 s"
+ ],
+ "pass": true
+}
