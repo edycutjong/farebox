@@ -1,0 +1,9 @@
+{
+  "name": "@farebox/report",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": { "smoke": "node src/smoke.ts" },
+  "dependencies": { "@farebox/client": "0.1.0" }
+}

@@ -1,0 +1,18 @@
+{
+  "name": "@farebox/client",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./tickets": "./src/tickets.ts",
+    "./bypass": "./src/bypass.ts",
+    "./lane": "./src/lane.ts"
+  },
+  "dependencies": {
+    "@noble/curves": "2.5.2",
+    "@noble/hashes": "2.5.1",
+    "@nymproject/mix-fetch": "3.1.2",
+    "@nymproject/mix-tunnel": "0.3.7"
+  }
+}
