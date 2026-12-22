@@ -11,13 +11,13 @@ contract Clerk is Test {
     FareboxBooks public books;
     TestDollar public token;
     bytes blinded = H.points(1, 50);
-    bytes sig0 = H.sign(blinded, 5);
+    bytes[2] sigs = [H.sign(blinded, 5), H.sign(blinded, 6)];
     uint256 public paidOut;
     uint256 public refunded;
 
     constructor() {
         token = new TestDollar();
-        books = new FareboxBooks(token, 1 ether, address(0xBEEF), uint64(block.timestamp), H.key(5), H.key(5));
+        books = new FareboxBooks(token, 1 ether, address(0xBEEF), uint64(block.timestamp), H.key(5), H.key(6));
     }
 
     function buy(uint8 who) external {
@@ -37,7 +37,7 @@ contract Clerk is Test {
         FareboxBooks.Book memory b = books.getBook(id);
         if (b.status != FareboxBooks.Status.Bought) return;
         if (block.timestamp <= uint256(b.boughtAt) + 1 hours) {
-            books.issue(id, blinded, sig0);
+            books.issue(id, blinded, sigs[b.epoch]);
             paidOut += 1 ether;
         } else {
             books.refund(id);

@@ -118,6 +118,47 @@ contract FareboxBooksTest is Test {
         books.issue(id, blinded, bad);
     }
 
+    /// @dev The operator knows the weights of the honest batch and picks errors that cancel under exactly those weights.
+    ///      It fails only because the weights depend on the signatures themselves.
+    function test_issue_rejectsErrorsThatCancelUnderTheHonestWeights() public {
+        uint256 id = _buy();
+        bytes32 seed = _seed(id, signatures);
+        uint256 w0 = uint128(uint256(keccak256(abi.encode(seed, uint256(0)))));
+        uint256 w1 = uint128(uint256(keccak256(abi.encode(seed, uint256(1)))));
+        bytes memory d = H.point(9);
+        bytes memory e0 = H.mul(d, w1);
+        bytes memory e1 = H.neg(H.mul(d, w0));
+        assertEq(H.add(H.mul(e0, w0), H.mul(e1, w1)), new bytes(128)); // the errors do cancel
+        bytes memory bad = H.put(signatures, 0, H.add(H.at(signatures, 0), e0));
+        bad = H.put(bad, 1, H.add(H.at(signatures, 1), e1));
+        vm.expectRevert(FareboxBooks.BadSignatures.selector);
+        books.issue(id, blinded, bad);
+    }
+
+    function _seed(uint256 id, bytes memory sigs) internal view returns (bytes32) {
+        return keccak256(
+            abi.encode(
+                block.chainid, address(books), id, uint32(0), keccak256(H.key(SK0)), keccak256(blinded), keccak256(sigs)
+            )
+        );
+    }
+
+    /// @dev Checks the exact bytes that `issue` hands to the MSM precompile, so seed and weights cannot change unnoticed.
+    function test_weightsFollowTheWrittenFormula() public {
+        uint256 id = _buy();
+        bytes32 seed = _seed(id, signatures);
+        bytes memory forSignatures;
+        bytes memory forPoints;
+        for (uint256 i; i < 50; ++i) {
+            bytes32 w = bytes32(uint256(uint128(uint256(keccak256(abi.encode(seed, i))))));
+            forSignatures = bytes.concat(forSignatures, H.at(signatures, i), w);
+            forPoints = bytes.concat(forPoints, H.at(blinded, i), w);
+        }
+        vm.expectCall(address(0x0c), forSignatures);
+        vm.expectCall(address(0x0c), forPoints);
+        books.issue(id, blinded, signatures);
+    }
+
     function test_issue_rejectsAnotherKey() public {
         uint256 id = _buy();
         bytes memory bad = H.sign(blinded, SK0 + 1);
@@ -168,6 +209,7 @@ contract FareboxBooksTest is Test {
 
     function testFuzz_issue_acceptsAnyKeyAndPoints(uint256 seed, uint256 sk) public {
         sk = bound(sk, 1, type(uint128).max);
+        vm.assume(sk != SK1);
         FareboxBooks b = new FareboxBooks(token, PRICE, operator, uint64(block.timestamp), H.key(sk), H.key(SK1));
         token.approve(address(b), PRICE);
         bytes memory p = H.points(seed, 50);
@@ -181,7 +223,7 @@ contract FareboxBooksTest is Test {
         string memory f = vm.readFile("test/fixtures/book.json");
         bytes memory pk = vm.parseJsonBytes(f, ".publicKey");
         bytes memory b = vm.parseJsonBytes(f, ".blinded");
-        FareboxBooks c = new FareboxBooks(token, PRICE, operator, uint64(block.timestamp), pk, pk);
+        FareboxBooks c = new FareboxBooks(token, PRICE, operator, uint64(block.timestamp), pk, H.key(SK1));
         token.approve(address(c), PRICE);
         uint256 id = c.buy(0, b);
         c.issue(id, b, vm.parseJsonBytes(f, ".signatures"));
@@ -302,6 +344,13 @@ contract FareboxBooksTest is Test {
         }
     }
 
+    function test_oneKeyCannotServeTwoEpochs() public {
+        bytes memory pk = H.key(SK0);
+        vm.prank(operator);
+        vm.expectRevert(FareboxBooks.BadKey.selector);
+        books.publishKey(2, pk);
+    }
+
     // ── counting people ──
 
     function test_newBuyersCountsAddressesOnce() public {
@@ -342,17 +391,17 @@ contract FareboxBooksTest is Test {
 
     function _order(uint256 pk, uint256 nonce) internal view returns (FareboxBooks.Order memory o, bytes memory sig) {
         o = FareboxBooks.Order(vm.addr(pk), 0, keccak256(blinded), nonce, block.timestamp + 10 minutes);
-        sig = _sign(o, pk);
+        sig = _sign(o, pk, address(books));
     }
 
-    function _sign(FareboxBooks.Order memory o, uint256 pk) internal view returns (bytes memory) {
+    function _sign(FareboxBooks.Order memory o, uint256 pk, address where) internal view returns (bytes memory) {
         bytes32 domain = keccak256(
             abi.encode(
                 keccak256("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)"),
                 keccak256("Farebox"),
                 keccak256("1"),
                 block.chainid,
-                address(books)
+                where
             )
         );
         bytes32 h = keccak256(abi.encode(books.ORDER_TYPEHASH(), o.buyer, o.epoch, o.pointsHash, o.nonce, o.deadline));
@@ -384,10 +433,10 @@ contract FareboxBooksTest is Test {
         changed.nonce = 8;
         vm.expectRevert(FareboxBooks.BadOrder.selector);
         books.buyFor(changed, blinded, sig);
-        bytes memory wrong = _sign(changed, 0xB0B);
+        bytes memory wrong = _sign(changed, 0xB0B, address(books));
         vm.expectRevert(FareboxBooks.BadOrder.selector);
         books.buyFor(changed, blinded, wrong);
-        sig = _sign(changed, 0xA11CE);
+        sig = _sign(changed, 0xA11CE, address(books));
         vm.warp(changed.deadline + 1);
         vm.expectRevert(FareboxBooks.BadOrder.selector);
         books.buyFor(changed, blinded, sig);
@@ -403,15 +452,27 @@ contract FareboxBooksTest is Test {
         b.buy(0, blinded);
     }
 
+    /// @dev Every function that moves money is entered again from inside its own token transfer.
     function test_reentrantTokenIsStopped() public {
         ReentrantToken t = new ReentrantToken();
         FareboxBooks b = _deploy(t);
         t.approve(address(b), type(uint256).max);
         uint256 id = b.buy(0, blinded);
-        t.arm(b, id);
+        uint256 late = b.buy(0, blinded);
+        (FareboxBooks.Order memory o,) = _order(0xA11CE, 7);
+        bytes memory sig = _sign(o, 0xA11CE, address(b));
+        t.arm(b);
+
+        bytes4 stopped = ReentrancyGuard.ReentrancyGuardReentrantCall.selector;
+        vm.expectRevert(stopped);
+        b.buy(0, blinded);
+        vm.expectRevert(stopped);
+        b.buyFor(o, blinded, sig);
+        vm.expectRevert(stopped);
+        b.issue(id, blinded, signatures);
         vm.warp(block.timestamp + 2 hours);
-        vm.expectRevert(ReentrancyGuard.ReentrancyGuardReentrantCall.selector);
-        b.refund(id);
+        vm.expectRevert(stopped);
+        b.refund(late);
     }
 
     function test_buyWithoutMoneyReverts() public {
@@ -444,19 +505,17 @@ contract FeeToken is ERC20("Fee", "FEE") {
 
 contract ReentrantToken is ERC20("Re", "RE") {
     FareboxBooks target;
-    uint256 id;
 
     constructor() {
         _mint(msg.sender, 100 ether);
     }
 
-    function arm(FareboxBooks t, uint256 i) external {
+    function arm(FareboxBooks t) external {
         target = t;
-        id = i;
     }
 
     function _update(address from, address to, uint256 v) internal override {
         super._update(from, to, v);
-        if (address(target) != address(0)) target.refund(id);
+        if (address(target) != address(0)) target.refund(99);
     }
 }

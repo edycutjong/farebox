@@ -69,6 +69,7 @@ contract FareboxBooks is EIP712, ReentrancyGuard {
 
     mapping(uint256 id => Book) private _books;
     mapping(uint32 epoch => bytes) private _keys;
+    mapping(bytes32 keyHash => bool) private _keyUsed;
 
     event KeyPublished(uint32 indexed epoch, bytes key);
     event BookBought(uint256 indexed id, address indexed buyer, uint32 indexed epoch, bytes blinded);
@@ -232,8 +233,10 @@ contract FareboxBooks is EIP712, ReentrancyGuard {
         if (payToken.balanceOf(address(this)) < before + price) revert Underpaid();
     }
 
+    /// @dev A blinded point hides its epoch, so with one key for two epochs a book of one could hold tickets of the other.
     function _setKey(uint32 epoch, bytes memory pk) private {
-        if (!Bls.isValidKey(pk)) revert BadKey();
+        if (!Bls.isValidKey(pk) || _keyUsed[keccak256(pk)]) revert BadKey();
+        _keyUsed[keccak256(pk)] = true;
         _keys[epoch] = pk;
         emit KeyPublished(epoch, pk);
     }
