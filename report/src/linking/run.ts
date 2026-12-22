@@ -134,18 +134,22 @@ async function play(seed: string, mode: Mode, seedIndex: number): Promise<void> 
     }),
   );
   await sleep(1500);
-  const rows = (await store.rows(start - 3000, Date.now() + 3000)).filter((r) => r.method !== 'issue' && r.chain === 97);
+  const inWindow = (await store.rows(start - 3000, Date.now() + 3000)).filter((r) => r.method !== 'issue' && r.chain === 97);
 
   // ── what the attacker gets for free: which client's lane 0 each nameless request came from ──
   const label = (customer: number) => createHash('sha256').update(`${seed} ${mode} ${customer} ${keys[0]}`).digest('hex').slice(0, 8);
   const byRef = new Map(sent.filter((s) => s.ref).map((s) => [s.ref!, s]));
   const tags: { ref: string; client: string }[] = [];
   const lost = sent.filter((s) => s.ref === null && leaving[s.item]!.calls.length === 0);
-  for (const r of rows) {
+  for (const r of inWindow) {
     if (r.method !== 'head') continue;
     const s = byRef.get(r.ref) ?? lost.filter((x) => x.sentAt <= r.t_ms + 500 && r.t_ms - x.sentAt < 25_000)[0];
     if (s) tags.push({ ref: r.ref, client: label(leaving[s.item]!.customer) });
   }
+  // The gateway is public. Rows of anyone else who used it in these minutes are not ours to publish.
+  const trafficOfOurs = new Set(tags.map((x) => x.ref));
+  const wallets = trace.customers.flatMap((c) => c.wallets.map((w) => w.slice(2).toLowerCase()));
+  const rows = inWindow.filter((r) => byRef.has(r.ref) || trafficOfOurs.has(r.ref) || (r.calls.length > 0 && wallets.some((w) => JSON.stringify(r.calls).toLowerCase().includes(w))));
   // The direct baseline leaves from one machine, so its address, place and network are replaced: one address per customer.
   // The second to fourth name of the gateway are the rig's own doing and would tell customers apart: all rows show the first.
   const clean = rows.map((raw): LogRow => {
@@ -171,6 +175,7 @@ async function play(seed: string, mode: Mode, seedIndex: number): Promise<void> 
     retries: sent.length - leaving.length,
     retryReasons: Object.entries(Object.groupBy(sent.filter((s) => s.status !== 200), (s) => s.error ?? `status ${s.status}`)).map(([reason, l]) => ({ reason, times: l!.length })),
     rowsInLog: rows.length,
+    rowsOfOthersLeftOut: inWindow.length - rows.length,
     questionsRefusedByTheClient: refused,
     exits: mode === 'key-direct' ? [] : tunnels.map((x) => x.exit),
     note:
