@@ -123,6 +123,7 @@ export function createGateway(env: Env): (req: Request) => Promise<Response> {
     };
     const answer = async (status: number, body: unknown) => {
       row.status = status;
+      row.is_exit ??= env.isExit(ip); // the list may have arrived meanwhile
       await env.store.log(row);
       return json(status, body, { 'x-request-id': ref });
     };

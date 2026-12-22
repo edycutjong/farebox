@@ -32,12 +32,13 @@ export class Lanes {
   readonly #slots = new Map<string, Slot>();
   readonly #starting = new Map<string, Promise<Slot>>();
   readonly #exits = new Map<string, string>();
-  readonly #o: { spawn: () => LaneLike; max: number; now: () => number; random: Random; onEvent: (e: LaneEvent) => void };
+  readonly #o: { spawn: () => LaneLike; taken: () => readonly string[]; max: number; now: () => number; random: Random; onEvent: (e: LaneEvent) => void };
   readonly bypasses: BypassResult[] = [];
   #closed = false;
 
-  constructor(o: { spawn: () => LaneLike; max?: number; now?: () => number; random: Random; onEvent?: (e: LaneEvent) => void }) {
-    this.#o = { max: 6, now: Date.now, onEvent: () => {}, ...o };
+  /** @param o.taken exits that no lane may use, by address or Nym name */
+  constructor(o: { spawn: () => LaneLike; taken?: () => readonly string[]; max?: number; now?: () => number; random: Random; onEvent?: (e: LaneEvent) => void }) {
+    this.#o = { taken: () => [], max: 6, now: Date.now, onEvent: () => {}, ...o };
   }
 
   #event(lane: string, event: LaneEvent['event'], more: Partial<LaneEvent> = {}): void {
@@ -50,6 +51,9 @@ export class Lanes {
   list(): { lane: string; exit: string; ageMs: number }[] {
     return [...this.#slots].map(([lane, s]) => ({ lane, exit: s.exit, ageMs: this.#o.now() - s.bornAt }));
   }
+
+  /** Every exit used so far, by address and Nym name. */
+  exits = (): string[] => [...this.#exits.keys()];
 
   async #open(key: string): Promise<Slot> {
     const have = this.#slots.get(key);
@@ -75,9 +79,9 @@ export class Lanes {
         // By address and by Nym name: an echo service may answer with IPv6 for one lane and IPv4 for another.
         const ids = [info.exitIp, ...(info.exitAddress ? [info.exitAddress] : [])];
         const owner = ids.map((id) => this.#exits.get(id)).find((o) => o !== undefined && o !== key);
-        if (owner !== undefined) {
+        if (owner !== undefined || ids.some((id) => this.#o.taken().includes(id))) {
           this.#event(key, 'exit in use', { exit: info.exitIp });
-          last = 'the exit already serves another of your wallets';
+          last = 'the exit already serves another of your wallets, or a purchase left through it';
           lane.close();
           continue;
         }

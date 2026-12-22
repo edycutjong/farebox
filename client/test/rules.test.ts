@@ -53,9 +53,12 @@ test('an estimate from A to B is refused once B is known, and a known address is
 
 test('ordinary app calls pass in both modes', async () => {
   for (const declared of [[], [A, B]] as Hex[][]) {
-    expect(await route(declared, call(POOL, enc('getPair', [USDT, RARE])))).toBe('shared');
-    expect(await route(declared, call(POOL, enc('getAmountsOut', [10n, [USDT, RARE]])))).toBe('shared');
-    expect(await route(declared, batch([[POOL, enc('getReserves', [])], [RARE, enc('getReserves', [])]]))).toBe('shared');
+    // On a clock, a question about a rare contract waits for the wallet it belongs to.
+    const nameless = declared.length ? -32052 : 'shared';
+    expect(await route(declared, call(POOL, enc('getPair', [USDT, RARE])))).toBe(nameless);
+    expect(await route(declared, call(POOL, enc('getAmountsOut', [10n, [USDT, RARE]])))).toBe(nameless);
+    expect(await route(declared, batch([[POOL, enc('getReserves', [])], [RARE, enc('getReserves', [])]]))).toBe(nameless);
+    expect(await route(declared, call(USDT, enc('getReserves', [])))).toBe('shared');
     expect(await route(declared, call(USDT, enc('transfer', [POOL, 5n]), A))).toBe(A);
     expect(await route(declared, call(USDT, `0x70a08231${'7'.padStart(64, '0')}`))).toBe('shared'); // a small number, not a holder
     expect(await route(declared, batch([[POOL, enc('getReserves', [])]], B))).toBe(B);
@@ -74,7 +77,9 @@ describe('lanes by name', () => {
     expect(await route([A, B], balance(POOL))).toBe(POOL);
     expect(await route([], { method: 'eth_getProof', params: [A, [], 'latest'] })).toBe(A);
     expect(await route([], { method: 'farebox_drip', params: [A] })).toBe(A);
-    expect(await route([A, B], { method: 'eth_getCode', params: [POOL, 'latest'] })).toBe('shared');
+    expect(await route([A], { method: 'eth_getCode', params: [POOL, 'latest'] })).toBe('shared');
+    expect(await route([A, B], { method: 'eth_getCode', params: [USDT, 'latest'] })).toBe('shared');
+    expect(await route([A, B], { method: 'eth_getCode', params: [POOL, 'latest'] })).toBe(-32052);
     expect(await route([A, B], { method: 'eth_getCode', params: [A, 'latest'] })).toBe(A);
     for (const method of ['eth_blockNumber', 'eth_gasPrice', 'eth_feeHistory']) expect(await route([], { method, params: [] })).toBe('timetable');
     expect(await route([], { method: 'eth_getBlockByNumber', params: ['latest', false] })).toBe('timetable');
@@ -130,7 +135,7 @@ test('a rare token belongs to the first of your wallets that asks, a common one 
   await expect(rules.route(call(USDT, enc('allowance', [B, RARE])))).rejects.toMatchObject({ code: -32053 });
   await rules.route(balanceOf(USDT, A));
   await rules.route(balanceOf(USDT, B));
-  await rules.route(call(RARE, enc('getReserves', []))); // names no wallet
+  expect(await rules.route(call(RARE, enc('getReserves', [])))).toMatchObject({ wallet: A, atOnce: false }); // names no wallet, and still says whose it is
   rules.allowLinkedUntil = Infinity;
   expect(await rules.route(balanceOf(RARE, B))).toMatchObject({ wallet: B });
 });
@@ -140,6 +145,14 @@ test('the wallet that paid does not ride', async () => {
   rules.state.payers.push(A);
   await expect(rules.route(balance(A))).rejects.toThrow('paid for a book');
   expect(await rules.route(balance(B))).toMatchObject({ wallet: B });
+});
+
+test('a rare contract without an owner goes to the wallet a person called live, and stays with it', async () => {
+  const { rules } = rig({ declared: [A, B] });
+  await expect(rules.route(call(RARE, enc('getReserves', [])))).rejects.toMatchObject({ code: -32052 });
+  rules.liveWallet = () => B;
+  expect(await rules.route(call(RARE, enc('getReserves', [])))).toMatchObject({ wallet: B });
+  await expect(rules.route(balanceOf(RARE, A))).rejects.toMatchObject({ code: -32053 });
 });
 
 test('nor does anyone ask the gateway about the wallet that paid', async () => {

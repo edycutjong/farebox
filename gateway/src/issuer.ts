@@ -51,25 +51,36 @@ export class Issuer {
   }
 
   async issue(id: bigint): Promise<{ status: number; tx?: string; error?: string }> {
-    const { chain, store, keys, contract } = this.#o;
+    const { chain, store } = this.#o;
     const book = await this.#read<{ epoch: number; boughtAt: bigint; status: number; pointsHash: Hex }>('getBook', [id]);
     if (book.boughtAt === 0n) return { status: 425, error: 'no such book in a finalized block yet' };
     const claim = await store.claimBook(id, this.#o.now());
     if (claim.bad) return { status: 422, error: 'this book holds a point that must not be signed; refund it after the hour' };
     if (claim.tx) {
-      // Sent, but dropped by the nodes: let it be sent again. The signatures would be the same.
-      const lost = book.status === BOUGHT && this.#o.now() - claim.at > 180_000 && (await chain.getTransaction({ hash: claim.tx as Hex }).then(() => false, (e: Error) => e.name === 'TransactionNotFoundError'));
+      // Undone by the contract, or dropped by the nodes: look again. The signatures would be the same.
+      const hash = claim.tx as Hex;
+      const lost =
+        (await chain.getTransactionReceipt({ hash }).then((r) => r.status === 'reverted', () => false)) ||
+        (this.#o.now() - claim.at > 180_000 && (await chain.getTransaction({ hash }).then(() => false, (e: Error) => e.name === 'TransactionNotFoundError')));
       if (!lost) return { status: 200, tx: claim.tx };
       await store.forgetIssue(id, claim.tx);
       return { status: 425, error: 'being issued again' };
     }
     if (!claim.mine) return { status: 425, error: 'being issued' };
+    try {
+      return await this.#issueClaimed(id, book);
+    } finally {
+      await store.releaseBook(id); // without a transaction the next request may try at once
+    }
+  }
+
+  async #issueClaimed(id: bigint, book: { epoch: number; boughtAt: bigint; status: number; pointsHash: Hex }): Promise<{ status: number; tx?: string; error?: string }> {
+    const { chain, store, keys, contract } = this.#o;
     const head = await chain.getBlock({ blockTag: 'latest' });
     const age = Number(head.timestamp - book.boughtAt);
     if (book.status === ISSUED) {
       // Issued, and the answer got lost on our side: the chain still knows which transaction it was.
       const tx = await this.#issueTx(id, head.number, age);
-      await store.releaseBook(id);
       if (tx) await store.finishBook(id, { tx });
       return tx ? { status: 200, tx } : { status: 503, error: 'issued, but its transaction was not found; ask again' };
     }
@@ -88,13 +99,7 @@ export class Issuer {
       return { status: 422, error: 'this book holds a point that must not be signed; refund it after the hour' };
     }
     const data = encodeFunctionData({ abi: BOOKS_ABI, functionName: 'issue', args: [id, blinded, signatures] });
-    let tx: Hex;
-    try {
-      tx = await this.#send(contract, data);
-    } catch (e) {
-      await store.releaseBook(id); // so the next request may try again at once
-      throw e;
-    }
+    const tx = await this.#send(contract, data);
     await store.finishBook(id, { tx });
     return { status: 200, tx };
   }

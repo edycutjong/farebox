@@ -1,0 +1,138 @@
+{
+ "at": "2026-12-22T22:02:49.834Z",
+ "call": "decimals() of one token",
+ "rounds": 4,
+ "results": [
+  {
+   "node": "bsc-testnet-dataseed.bnbchain.org",
+   "seen": {
+    "latest": {
+     "answered": 4
+    },
+    "safe": {
+     "missing trie node": 4
+    },
+    "finalized": {
+     "missing trie node": 4
+    },
+    "finalized block by number, 0 back": {
+     "answered": 4
+    },
+    "finalized block by number, 50 back": {
+     "answered": 4
+    },
+    "finalized block by number, 100 back": {
+     "answered": 4
+    },
+    "finalized block by number, 200 back": {
+     "missing trie node": 4
+    }
+   }
+  },
+  {
+   "node": "data-seed-prebsc-1-s1.bnbchain.org:8545",
+   "seen": {
+    "latest": {
+     "answered": 4
+    },
+    "safe": {
+     "missing trie node": 4
+    },
+    "finalized": {
+     "missing trie node": 4
+    },
+    "finalized block by number, 0 back": {
+     "answered": 4
+    },
+    "finalized block by number, 50 back": {
+     "answered": 4
+    },
+    "finalized block by number, 100 back": {
+     "answered": 4
+    },
+    "finalized block by number, 200 back": {
+     "missing trie node": 4
+    }
+   }
+  },
+  {
+   "node": "data-seed-prebsc-2-s1.bnbchain.org:8545",
+   "seen": {
+    "latest": {
+     "answered": 4
+    },
+    "safe": {
+     "missing trie node": 4
+    },
+    "finalized": {
+     "missing trie node": 4
+    },
+    "finalized block by number, 0 back": {
+     "answered": 4
+    },
+    "finalized block by number, 50 back": {
+     "answered": 4
+    },
+    "finalized block by number, 100 back": {
+     "answered": 4
+    },
+    "finalized block by number, 200 back": {
+     "missing trie node": 4
+    }
+   }
+  },
+  {
+   "node": "bsc-testnet-rpc.publicnode.com",
+   "seen": {
+    "latest": {
+     "answered": 4
+    },
+    "safe": {
+     "answered": 4
+    },
+    "finalized": {
+     "answered": 4
+    },
+    "finalized block by number, 0 back": {
+     "answered": 4
+    },
+    "finalized block by number, 50 back": {
+     "answered": 4
+    },
+    "finalized block by number, 100 back": {
+     "answered": 4
+    },
+    "finalized block by number, 200 back": {
+     "answered": 4
+    }
+   }
+  },
+  {
+   "node": "bsc-testnet.drpc.org",
+   "seen": {
+    "latest": {
+     "answered": 4
+    },
+    "safe": {
+     "answered": 4
+    },
+    "finalized": {
+     "answered": 4
+    },
+    "finalized block by number, 0 back": {
+     "answered": 4
+    },
+    "finalized block by number, 50 back": {
+     "answered": 4
+    },
+    "finalized block by number, 100 back": {
+     "answered": 4
+    },
+    "finalized block by number, 200 back": {
+     "answered": 2,
+     "Request timeout on the free plan, please upgrade to paid pla": 2
+    }
+   }
+  }
+ ]
+}

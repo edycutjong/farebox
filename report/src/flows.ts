@@ -87,8 +87,8 @@ const purchase = async () => {
   const tx = { chainId: CHAIN_ID, nonce: 0, gasPrice: 100_000_000n, type: 'legacy' } as const;
   const approve = await payer.signTransaction({ ...tx, to: TOKEN, gas: 80_000n, data: encodeFunctionData({ abi: ABI, functionName: 'approve', args: [BOOKS, 1n] }) });
   await step('F7', 'purchase broadcast', PURCHASE, PUBLIC_NODES[0], rpc('eth_sendRawTransaction', [approve]), said);
-  await step('F8', 'request to issue a book, then the signatures by receipt', PURCHASE, `${GATEWAY}/api/issue/1`, { method: 'POST' }, said);
-  await step('F8', 'request to issue a book, then the signatures by receipt', PURCHASE, PUBLIC_NODES[0], rpc('eth_getTransactionReceipt', [`0x${'11'.repeat(32)}`]), said);
+  await step('F8', 'request to issue a book', PURCHASE, `${GATEWAY}/api/issue/1`, { method: 'POST' }, said);
+  await step('F8', 'signatures by receipt (a made-up hash, to show the route)', PURCHASE, PUBLIC_NODES[0], rpc('eth_getTransactionReceipt', [`0x${'11'.repeat(32)}`]), () => 'answered: no such transaction');
   lanes.close(PURCHASE); // before the first ride
 };
 await Promise.all([purchase(), step('F9b', 'free timetable', SHARED, gatewayHead(GATEWAY, CHAIN_ID), { method: 'GET' }, () => 'answered')]);
@@ -103,6 +103,8 @@ const pay = (init: LaneInit) => () => {
 const RPC = gatewayRpc(GATEWAY, CHAIN_ID);
 await step('F9', 'ticketed read', WALLET, RPC, pay(rpcRequest(refreshCalls(CHAIN_ID, WALLET)).init), said);
 const readTicket = ticket;
+for (const [chain, name] of [[5611, 'opBNB testnet'], [56, 'BSC mainnet, read only'], [204, 'opBNB mainnet, read only']] as const)
+  await step('F9', `ticketed read, ${name}`, WALLET, gatewayRpc(GATEWAY, chain), pay(rpc('eth_blockNumber', [])), (b) => `${said(b)}: block ${Number((([JSON.parse(b)].flat() as { result?: string }[])[0]!.result ?? 0))}`);
 await step('F10', 'ticketed transaction broadcast', WALLET, RPC, pay(rpc('eth_sendRawTransaction', [await signedTransfer(0)])), said);
 await step('F10', 'gas drip', WALLET, RPC, pay(rpc('farebox_drip', [WALLET])), said);
 const own = await step('F11', 'the node log: own row, shown for a spent ticket', WALLET, `${GATEWAY}/api/log/row`, { method: 'GET', headers: { authorization: readTicket } }, (b, s) => (s === 200 ? `answered: ${Object.keys(JSON.parse(b) as object).length} fields` : said(b)));

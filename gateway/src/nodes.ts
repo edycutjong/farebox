@@ -1,14 +1,14 @@
 /** The BNB Chain nodes behind the gateway. They see the question and our address, never the ticket or the exit. */
 import type { Call } from '@farebox/client/names';
 
+export { READ_ONLY } from '@farebox/client/methods';
+
 export const NODES: Record<number, string> = {
   97: 'https://data-seed-prebsc-1-s1.bnbchain.org:8545',
   5611: 'https://opbnb-testnet-rpc.bnbchain.org',
   56: 'https://bsc-dataseed.bnbchain.org',
   204: 'https://opbnb-mainnet-rpc.bnbchain.org',
 };
-/** Mainnets are served for reading only. */
-export const READ_ONLY = new Set([56, 204]);
 
 export interface RpcAnswer {
   jsonrpc: '2.0';

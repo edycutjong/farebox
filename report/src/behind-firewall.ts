@@ -1,7 +1,9 @@
 /** Runs inside ci/firewall.sh. Exit code 0: flows passed and the direct call was stopped. 1: they did not. 3: no tunnel through this gateway. */
 import { BypassCheck } from '@farebox/client/bypass';
 import { Lane } from '@farebox/client/lane';
-import { CHAIN_ID, GATEWAY, PUBLIC_NODES } from '@farebox/client/pinned';
+import { Chain } from '@farebox/client/chain';
+import { readRecord } from '@farebox/client/record';
+import { AGENT_ID, BOOKS, CHAIN_ID, GATEWAY, PUBLIC_NODES } from '@farebox/client/pinned';
 import { gatewayHead, rpcRequest } from '@farebox/client/wire';
 
 const main = new BypassCheck('app');
@@ -38,6 +40,12 @@ const flow = async (name: string, url: string, init: Parameters<Lane['fetch']>[1
 await flow('gateway health', `${GATEWAY}/api/health`, { method: 'GET' }, (b) => b.includes('"epoch"'));
 await flow('free timetable', gatewayHead(GATEWAY, CHAIN_ID), { method: 'GET' }, (b) => b.length > 20);
 for (const n of PUBLIC_NODES) await flow('contract chain, block number', n, rpcRequest([{ method: 'eth_blockNumber', params: [] }]).init, (b) => b.includes('"result":"0x'));
+for (const n of PUBLIC_NODES) {
+  const record = await readRecord(new Chain(lane, [n], BOOKS), AGENT_ID).then((r) => r.name, (e: Error) => `error: ${e.message}`);
+  const ok = !record.startsWith('error');
+  pass &&= ok;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ERC-8004 record of the gateway  ${new URL(n).host}  ${record}`);
+}
 await flow('echo', 'https://api.ipify.org', { method: 'GET' }, (b) => b.trim() === exit);
 
 const worker = await lane.bypass();

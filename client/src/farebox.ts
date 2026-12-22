@@ -78,6 +78,7 @@ export class Farebox {
   constructor(o: Options) {
     this.#o = { clockMeanMs: CLOCK_MEAN_MS, pollCacheMs: 10_000, known: {}, save: () => {}, say: () => {}, ...o };
     this.startedAt = o.now();
+    o.rules.liveWallet = () => (this.#live && o.now() < this.#live.until ? this.#live.wallet : undefined);
     this.#headDue = o.now(); // the first fetch belongs to the start of the client, not to an app
     for (const w of o.rules.declared) this.#wallet(w);
   }
@@ -98,8 +99,9 @@ export class Farebox {
   startClocks(): void {
     this.#started = true;
     const now = this.#o.now();
-    const fresh = [...this.#o.rules.declared].filter((w) => this.#o.known[w] === undefined);
-    const nobodyYet = fresh.length === this.#o.rules.declared.size;
+    const riders = [...this.#o.rules.declared].filter((w) => !this.#o.rules.paidInPublic(w));
+    const fresh = riders.filter((w) => this.#o.known[w] === undefined);
+    const nobodyYet = fresh.length === riders.length;
     fresh.forEach((w, i) => {
       const due = now + (nobodyYet && i === 0 ? gap(this.#o.clockMeanMs, this.#o.random) : firstRefresh(this.#o.random));
       this.#o.known[w] = due;
@@ -426,6 +428,7 @@ export class Farebox {
         jobs.push(this.#fetchHead().catch((e) => this.#o.say(`timetable: ${e instanceof Error ? e.message : String(e)}`)));
       }
       for (const w of this.#o.rules.declared) {
+        if (this.#o.rules.paidInPublic(w) && !this.#o.rules.allowLinked) continue;
         const own = this.#wallet(w);
         if (own.due !== null && now >= own.due && !own.running) jobs.push(this.#refresh(w, own));
       }
@@ -469,6 +472,7 @@ export class Farebox {
       warnings: [
         ...(left < 10 ? [`only ${left} tickets left`] : []),
         ...(days !== null && days < 1 ? ['less than a day of tickets left. If they run out, all your wallets go silent together, and that links them'] : []),
+        ...[...rules.declared].filter((w) => rules.paidInPublic(w)).map((w) => `${w} paid for a book, and that is public. farebox asks nothing about it, so that no ride ties the book to it`),
       ],
       lanes: lanes.list(),
       wallets: [...rules.yours].map((w) => {

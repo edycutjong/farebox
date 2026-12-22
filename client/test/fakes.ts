@@ -81,7 +81,8 @@ export function rig(o: { declared?: Hex[]; tickets?: number; known?: Record<Hex,
     const base = { epoch: 0, buyer: W[5]!, id: '1', buyTx: null, issueTx: null, status: 'good' as const, newBuyersAtIssue: 0, waitFor: 20, notBefore: 0 };
     books.books.push({ ...base, tickets: Array.from({ length: o.tickets ?? 5000 }, (_, i) => ({ ...ready[i % ready.length]! })) });
   }
-  const lanes = new Lanes({ spawn, now, random, onEvent: (e) => events.push(e) });
+  const taken: string[] = [];
+  const lanes = new Lanes({ spawn, taken: () => taken, now, random, onEvent: (e) => events.push(e) });
   const recover = (raw: Hex) => recoverTransactionAddress({ serializedTransaction: raw as TransactionSerialized });
   const rules = new Rules({ declared: o.declared ?? [], chain: 97, now, recover, warn: (t) => said.push(t) });
   const farebox = new Farebox({ chain: 97, gateway: 'https://gw', publicNode: 'https://node', rules, lanes, books, now, random, say: (t) => said.push(t), ...(o.known ? { known: o.known } : {}), ...o.options });
@@ -94,6 +95,6 @@ export function rig(o: { declared?: Hex[]; tickets?: number; known?: Record<Hex,
   };
   /** Requests about wallets, the free timetable left out. */
   const rides = () => sent.filter((s) => s.calls.length > 0);
-  return { farebox, rules, lanes, books, sent, rides, events, said, ask, pass, time, alive, silent };
+  return { farebox, rules, lanes, books, sent, rides, events, said, ask, pass, time, alive, silent, taken };
 }
 export const known = (...ws: Hex[]): Record<Hex, number> => Object.fromEntries(ws.map((w) => [w, 1]));

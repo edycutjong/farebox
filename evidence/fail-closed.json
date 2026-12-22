@@ -11,7 +11,7 @@
   }
  ],
  "secondsUntilAnswer": 24,
- "ticketsSpentOnRequestsThatFoundTheirTunnelDead": 2,
+ "ticketsSpentOnRequestsThatFoundTheirTunnelDead": 1,
  "connectionsOfTheMainProcess": [],
  "pass": true
 }

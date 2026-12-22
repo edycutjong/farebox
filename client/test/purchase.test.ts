@@ -11,14 +11,16 @@ const TOKEN = `0x${'70'.repeat(20)}` as const;
 const SK = 123456789n;
 
 /** A chain and an operator in memory: they check nothing the client should check itself. */
-function world(store = new Books(null), fail: (method: string, sent: number) => string | null = () => null, status = '0x1') {
+function world(store = new Books(null), fail: (method: string, sent: number) => string | null = () => null, status = '0x1', issue: { txs?: (Hex | null)[]; bookStatus?: number } = {}) {
   const sent: Hex[] = [];
   const logs = new Map<Hex, unknown[]>();
   let blinded: Hex = '0x';
+  let issueRequests = 0;
   const answer = (method: string, params: unknown[]): unknown => {
     if (method === 'eth_getTransactionCount') return '0x7';
     if (method === 'eth_gasPrice') return '0x5f5e100';
     if (method === 'eth_getBlockByNumber') return { number: '0x64' };
+    if (method === 'eth_getTransactionReceipt' && issue.txs && !logs.has(params[0] as Hex)) return params[0] === '0xdead' ? { status: '0x0', blockNumber: '0x1', logs: [] } : null;
     if (method === 'eth_getTransactionReceipt') return { status, blockNumber: '0x1', logs: logs.get(params[0] as Hex) ?? [] };
     if (method === 'eth_sendRawTransaction') {
       const raw = params[0] as Hex;
@@ -32,7 +34,7 @@ function world(store = new Books(null), fail: (method: string, sent: number) => 
       return keccak256(raw);
     }
     const { functionName } = decodeFunctionData({ abi: ABI, data: (params[0] as { data: Hex }).data });
-    const result = { currentEpoch: 0, price: 1000n, newBuyers: 3n, epochKey: bytesToHex(encodeG2(bls12_381.G2.Point.BASE.multiply(SK))) }[functionName as 'price'];
+    const result = { currentEpoch: 0, price: 1000n, newBuyers: 3n, getBook: { payer: TOKEN, epoch: 0, boughtAt: 1n, buyer: TOKEN, status: issue.bookStatus ?? 1, newBuyersAtIssue: 0n, pointsHash: `0x${'00'.repeat(32)}` }, epochKey: bytesToHex(encodeG2(bls12_381.G2.Point.BASE.multiply(SK))) }[functionName as 'price'];
     return encodeFunctionResult({ abi: ABI, functionName, result } as never);
   };
   const door = {
@@ -41,7 +43,8 @@ function world(store = new Books(null), fail: (method: string, sent: number) => 
         const raw = hexToBytes(blinded);
         const signatures = bytesToHex(Buffer.concat(Array.from({ length: raw.length / 128 }, (_, i) => encodeG1(blindSign(decodeG1(raw.subarray(i * 128, (i + 1) * 128)), SK)))));
         logs.set('0x1551', [{ address: BOOKS, topics: encodeEventTopics({ abi: ABI, eventName: 'BookIssued', args: { id: 5n } }), data: encodeAbiParameters([{ type: 'bytes' }], [signatures]) }]);
-        return { status: 200, body: JSON.stringify({ tx: '0x1551' }), ms: 1 };
+        const tx = issue.txs ? issue.txs[Math.min(issueRequests++, issue.txs.length - 1)]! : '0x1551';
+        return tx === null ? { status: 409, body: JSON.stringify({ error: 'refunded' }), ms: 1 } : { status: 200, body: JSON.stringify({ tx }), ms: 1 };
       }
       const asked = [JSON.parse(init.body!)].flat() as { id: number; method: string; params: unknown[] }[];
       const out = asked.map((q) => {
@@ -102,6 +105,25 @@ test('the tunnel dies right after the purchase left: running it again continues,
 test('a purchase that fails on chain is closed, so the next one is not held up', async () => {
   const { p } = world(undefined, undefined, '0x0');
   await expect(buyBook(p, wallet)).rejects.toThrow('nothing was paid');
+  expect(p.store.books[0]!.status).toBe('closed');
+});
+
+test('the issue is undone or dropped, and the operator sends another: the book opens all the same', async () => {
+  const { p } = world(undefined, undefined, '0x1', { txs: ['0xdead', '0x1551'] });
+  const book = await buyBook(p, wallet);
+  expect(book).toMatchObject({ status: 'good', issueTx: '0x1551' });
+  // A hash that an older version saved too early does not hold it up either.
+  const late = world(undefined, undefined, '0x1', { txs: ['0xdead'] });
+  await expect(buyBook(late.p, wallet)).rejects.toThrow('0xdead');
+  expect(late.p.store.books[0]).toMatchObject({ status: 'bought', issueTx: null });
+});
+
+test('a book refunded elsewhere is closed, but only if the contract says so', async () => {
+  const lie = world(undefined, undefined, '0x1', { txs: [null] });
+  await expect(buyBook(lie.p, wallet)).rejects.toThrow('did not issue');
+  expect(lie.p.store.books[0]!.status).toBe('bought');
+  const { p } = world(undefined, undefined, '0x1', { txs: [null], bookStatus: 3 });
+  await expect(buyBook(p, wallet)).rejects.toThrow('was refunded');
   expect(p.store.books[0]!.status).toBe('closed');
 });
 

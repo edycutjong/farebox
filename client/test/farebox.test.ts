@@ -303,3 +303,30 @@ test('the endpoint serves this machine and refuses other hosts and web pages', a
 });
 
 test('the common list is short and the same for everyone', () => expect(COMMON_TOKENS[97]).toHaveLength(4));
+
+test('a wallet that paid for a book is left off the clock, also when it pays while the client runs', async () => {
+  const r = rig({ declared: [A, B, C], tickets: 50, known: { [A]: 0, [B]: 0, [C]: 0 }, options: { clockMeanMs: MIN } });
+  r.rules.state.payers.push(A);
+  const run = async (minutes: number) => {
+    for (let i = 0; i < minutes * 4; i++) {
+      r.time.now += 15_000;
+      await r.farebox.tick();
+    }
+  };
+  const about = (w: Hex) => r.sent.filter((s) => JSON.stringify(s.calls).toLowerCase().includes(w.slice(2))).length;
+  await run(20);
+  expect(about(A)).toBe(0);
+  expect(about(B)).toBeGreaterThan(3);
+  r.rules.state.payers.push(C);
+  const before = about(C);
+  await run(20);
+  expect(about(C)).toBe(before);
+  expect(r.farebox.status().warnings.filter((w) => w.includes('paid for a book'))).toHaveLength(2);
+});
+
+test('no wallet rides through an exit that a purchase used', async () => {
+  const r = rig({ declared: [A], tickets: 5, exits: ['198.51.100.1', '198.51.100.2'] });
+  r.taken.push('198.51.100.1');
+  await r.ask(balance(A));
+  expect(r.rides().map((s) => s.exit)).toEqual(['198.51.100.2']);
+});

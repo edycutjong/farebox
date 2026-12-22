@@ -3,7 +3,7 @@
  * Order: what does the call name → would it link two of your wallets → which lane.
  */
 import type { Hex } from 'viem';
-import { AT_ONCE, HASHES, LOCAL, OF_AN_ADDRESS, SERVED, TIMETABLE } from './methods.ts';
+import { AT_ONCE, HASHES, LOCAL, OF_AN_ADDRESS, READ_ONLY, SERVED, TIMETABLE } from './methods.ts';
 import { mentions, readNames, Unreadable, type Call, type Names } from './names.ts';
 import { isCommon } from './tokens.ts';
 
@@ -30,6 +30,8 @@ export interface RulesState {
   marks: Record<Hex, Hex>;
   hashes: Record<Hex, string>;
   payers: Hex[];
+  /** Exits a purchase left through. No wallet rides through them. */
+  purchaseExits?: string[];
 }
 
 export class Rules {
@@ -45,6 +47,8 @@ export class Rules {
   readonly #askedOnShared: Names[] = [];
   readonly #calledContracts = new Set<Hex>();
   allowLinkedUntil = 0;
+  /** The wallet whose questions leave at once, if a person has said so. */
+  liveWallet: () => Hex | undefined = () => undefined;
 
   constructor(o: {
     declared: readonly Hex[];
@@ -74,6 +78,10 @@ export class Rules {
   get clockOn(): boolean {
     return this.#declaredMode && this.declared.size >= 2;
   }
+  /** A purchase names its payer in public, so a ride about that wallet would tie the book to it. */
+  paidInPublic(wallet: Hex): boolean {
+    return this.state.payers.includes(wallet);
+  }
   get allowLinked(): boolean {
     return this.#now() < this.allowLinkedUntil;
   }
@@ -81,6 +89,7 @@ export class Rules {
   async route(call: Call): Promise<Route> {
     if (LOCAL.has(call.method)) return { to: 'local' };
     if (!SERVED.has(call.method)) throw new RpcError(CODES.notServed, `farebox does not serve ${call.method}: it cannot tell which wallets such a call names`);
+    if (READ_ONLY.has(this.#chain) && call.method === 'eth_sendRawTransaction') throw new RpcError(CODES.notServed, 'this chain is served for reading only, so the transaction stays here');
     let names: Names;
     try {
       names = await readNames(call, this.#recover);
@@ -123,6 +132,16 @@ export class Rules {
 
     for (const c of names.contracts) if (call.method !== 'eth_getLogs') this.#calledContracts.add(c);
     if (wallet === undefined) {
+      // "How many decimals has this rare token?" names no wallet, but the wallet that asks about the token next is easy to guess.
+      const rare = this.clockOn && !this.allowLinked ? [...names.contracts].filter((c) => !isCommon(this.#chain, c)) : [];
+      if (rare.length) {
+        const keepers = new Set(rare.map((c) => this.state.marks[c]));
+        const keeper = [...keepers][0] ?? this.liveWallet();
+        if (keepers.size > 1) throw new RpcError(CODES.wouldLink, `this ${call.method} names contracts that different wallets of yours asked about. farebox allow-linked overrides this`);
+        if (keeper === undefined) throw new RpcError(CODES.noAnswerYet, `no answer yet: few people ask about ${rare[0]}, so farebox waits until one of your wallets asks about it and lets that wallet ask this too. To have it now: farebox live WALLET`);
+        for (const c of rare) this.state.marks[c] = keeper;
+        return { to: 'wallet', wallet: keeper, atOnce: false, own: true };
+      }
       this.#askedOnShared.push(names);
       if (this.#askedOnShared.length > 1000) this.#askedOnShared.shift();
       return { to: 'shared' };

@@ -1,0 +1,17 @@
+Run: node tunnel-fallback.mjs <mode>, 2026-12-23 WIB, Node 22.22.0, @nymproject/mix-fetch 3.1.2 + mix-tunnel 0.3.7 (one run per mode).
+Question: the tunnel's WebAssembly contains other API hosts (nymvpn.com, nym-frontdoor.vercel.app, nym-frontdoor.global.ssl.fastly.net, cdn1.media-platform.net,
+edge1.streaming-gateway.com, rpc.nymtech.net) and text about domain fronting. Does the tunnel use them when validator.nymtech.net fails?
+
+mode      what the main API did        result                              hosts tried
+normal    answered                     READY in 7.8 s                      validator.nymtech.net (7 requests), one entry gateway wss :9001
+block     request rejected             tunnel fails in 0.07 s              validator.nymtech.net only
+s503      HTTP 503                     tunnel fails in 0.05 s              validator.nymtech.net only
+s403      HTTP 403                     tunnel fails in 0.05 s              validator.nymtech.net only
+hang      never answered               tunnel fails after 30 s             validator.nymtech.net only
+blockall  every host rejected          tunnel fails in 0.07 s              validator.nymtech.net only
+
+Meaning: the fallback hosts are in the file but were not tried in these cases. Also: if validator.nymtech.net is down, no tunnel can start.
+Limits: Node only, not a browser; failure during set-up only, not a topology refresh later. A hand-made Response needs its `url` set or the package crashes ("url parse"): a test artefact.
+Also seen: "auto-discovered 635 IPR candidate(s); preferred v1.46.0". Default request headers in the package: User-Agent Chrome/131 on Linux, same for every user.
+viem 2.58.15: utils/ccip.js:175 calls the global fetch for CCIP-Read, unless ccipRead is false or has its own request function (utils/ccip.js:58-60, actions/public/call.js:166).
+Browser storage: Nym's docs say client storage is "IndexedDB, kept between page loads" (_docs/nym_developers_mix-tunnel_get-started.md:63).

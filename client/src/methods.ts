@@ -3,6 +3,8 @@ export const LOCAL = new Set(['eth_chainId', 'net_version', 'web3_clientVersion'
 /** Answered from the free timetable. `eth_getBlockByNumber` joins them for the latest block without transactions. */
 export const TIMETABLE = new Set(['eth_blockNumber', 'eth_gasPrice', 'eth_maxPriorityFeePerGas', 'eth_feeHistory']);
 export const HASHES = new Set(['eth_getTransactionReceipt', 'eth_getTransactionByHash']);
+/** Mainnets are served for reading only. */
+export const READ_ONLY = new Set([56, 204]);
 export const OF_AN_ADDRESS = new Set(['eth_getBalance', 'eth_getTransactionCount', 'eth_getProof', 'farebox_drip']);
 /** They belong to a transaction that is public seconds later, so they never wait. */
 export const AT_ONCE = new Set(['eth_estimateGas', 'eth_createAccessList', 'eth_sendRawTransaction', 'farebox_drip']);

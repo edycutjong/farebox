@@ -28,9 +28,9 @@ const MODE: Record<string, string> = {
   'key-direct': '1. API key, direct (expected)',
   'key-mixnet': '2. API key, through the mixnet (expected; 6 tunnels, 24 customers)',
   'tickets-one-tunnel': '3. Tickets, one tunnel for all wallets of a customer (6 tunnels, 24 customers)',
-  'tickets-own-lanes': 'Tickets, one tunnel per wallet, no clock',
+  'tickets-own-lanes': 'Tickets, one tunnel per wallet, no clock (further wallets wait 0 to 8 s)',
   'tickets-own-clock': '4. **farebox**: tickets, one tunnel per wallet, own clock',
-  'no-credential': 'As 4, ticket fields removed (what a keyless node would see)',
+  'no-credential': 'As 4, ticket fields removed (what a keyless node would see; the same by construction, because neither attacker reads them)',
 };
 
 /** The wording rule was fixed before the final runs; this only applies it. `longAlwaysOn` is null when the simulation is missing or missed its own check. */
@@ -76,7 +76,7 @@ export function render(dir: string): string {
   const out: string[] = [];
   const add = (...s: string[]) => out.push(...s, '');
 
-  add('# Routing report', `Which connections farebox opens, through the mixnet or not, and what the node still learns. Measured on ${day} with Node ${r.node} against live hosts: the farebox gateway, two public BSC testnet nodes and the live Nym mixnet. Every number comes from a file in [\`evidence/\`](../evidence).`);
+  add('# Routing report', `Which connections farebox opens, through the mixnet or not, and what the node still learns. Measured on ${day} with Node ${r.node} against live hosts: the farebox gateway, two public BSC testnet nodes and the live Nym mixnet. The numbers of this run come from files in [\`evidence/\`](../evidence).`);
   add('```', 'npm run report -- BOOKFILE   # measure again, about six minutes', 'npm run report               # write this file again from the evidence', '```');
   add('**What was not live.** The FareboxBooks contract is not on BSC testnet yet, because the deployer holds no test BNB. The purchase below is broadcast to the live node by a wallet without funds, and the node refuses it: that shows the route, not a sale. Whole purchases ran on a local fork of BSC testnet (`evidence/book.json`). The web page does not exist in this version, so the browser half of parts 1 and 3 is missing.');
 
@@ -93,7 +93,7 @@ export function render(dir: string): string {
     table(
       ['Flow', 'Host', 'Why'],
       [
-        ['Topology and exit discovery, at start and again while the tunnel runs', '`validator.nymtech.net:443`', 'Belongs to the tunnel: the client needs the list of nodes before it can send a mixnet packet'],
+        ['Topology and exit discovery, at start', '`validator.nymtech.net:443`', 'Belongs to the tunnel: the client needs the list of nodes before it can send a mixnet packet'],
         ['Mixnet packets', `entry gateways, in this run ${list(tunnelHosts.filter((h) => !h.startsWith('validator.')))}`, 'Belongs to the tunnel. The entry gateway sees our address and not where a request goes'],
         ['DNS lookups for the two rows above', 'system resolver', 'Names of the tunnel\'s own hosts only. Listed by hand: the socket check cannot see lookups'],
         ['Direct baseline for parts 2 and 4', list([...new Set((r.baseline.connections as string[]).map((c) => c.replace(/^\w+ /, '')))]), 'On purpose, to have something to compare with. Only `npm run report -- BOOKFILE` does this, last, in a process of its own; `farebox run` never does'],
@@ -102,7 +102,7 @@ export function render(dir: string): string {
       ],
     ),
   );
-  add('The Nym package also contains names of fallback hosts (`nymvpn.com`, `nym-frontdoor.vercel.app`, `rpc.nymtech.net` and others). When we blocked the main host in four ways, version 3.1.2 tried none of them and the tunnel did not start. One run each, in Node, at start only. If one ever appears in part 3, the check fails.');
+  add('The Nym package also contains names of fallback hosts (`nymvpn.com`, `nym-frontdoor.vercel.app`, `rpc.nymtech.net` and others). When we blocked the main host in four ways, version 3.1.2 tried none of them and the tunnel did not start. One run each, in Node, at start only ([`tunnel-fallback.txt`](../evidence/tunnel-fallback.txt)). If a tunnel contacts one after it is up, the check in part 3 fails. One contacted during the start would show up in the list of entry gateways above.');
   add('**On the server side**, after the mixnet. These calls carry the question, never the address of the person who asked: gateway → BSC nodes `data-seed-prebsc-1-s1.bnbchain.org:8545`, `bsc-dataseed.bnbchain.org`, `opbnb-testnet-rpc.bnbchain.org`, `opbnb-mainnet-rpc.bnbchain.org`; gateway → its Postgres database at Neon; gateway → `validator.nymtech.net` for the list of Nym exits. Listed by hand from the source.');
   add('**Not covered:** what your own wallet or script opens besides farebox. A browser wallet asks its default nodes about other networks, and a viem or ethers script follows ERC-3668 lookups on its own unless told not to.');
   const wallet = maybe('wallet-session.json');
@@ -116,19 +116,19 @@ export function render(dir: string): string {
   add('## 2. Source address', table(['Path', `What ${String(e.service).replace('https://', '')} saw`], [['Through the mixnet', `\`${e.viaMixnet}\``], ['Direct', `\`${e.direct}\` (replaced)`]]));
   add(`Different addresses: **${e.different ? 'yes' : 'no'}**. ${e.note}`);
   const g = e.sameLaneSeenByTheGateway;
-  add(`The farebox gateway saw \`${g.address}\` on the same lane (${g.country}, AS${g.network}). On Nym's public node list: **${g.onNymsNodeList ? 'yes' : 'no'}**. ${g.address === e.viaMixnet ? 'It is the address the echo service saw.' : 'It is not the address the echo service saw: the lane changed its exit in between.'}`);
+  add(`The farebox gateway saw \`${g.address}\` on the same lane (${g.country}, AS${g.network}). On Nym's public list of exits: **${g.onNymsNodeList === null || g.onNymsNodeList === undefined ? 'not checked, the gateway had not loaded the list yet' : g.onNymsNodeList ? 'yes' : 'no'}**. ${g.address === e.viaMixnet ? 'It is the address the echo service saw.' : 'It is not the address the echo service saw: the lane changed its exit in between.'}`);
 
   // ── 3 ──
   const w = r.bypass.workers as { afterStart: string[]; bypass: string[] }[];
   const direct = w.flatMap((x) => x.bypass);
   add('## 3. The check that catches a request around the mixnet', `Node publishes every new TCP socket on \`net.client.socket\` and every UDP socket on \`udp.socket\`. farebox listens to both, in the main process and in each lane worker, from before the tunnel starts. In a worker, any host that was not already contacted while the tunnel was starting fails the check; the hosts of that start are listed in part 1, Nym's API and entry gateways. The main process, the one that knows your addresses, may open nothing at all.`);
   add(table(['Process', 'Direct connections', 'Verdict'], [['Main process, whole run', r.bypass.main.connections, r.bypass.main.connections === 0 ? 'PASS' : 'FAIL'], [`${w.length} lane workers, whole run`, direct.length, direct.length === 0 ? 'PASS' : `FAIL: ${direct.join(', ')}`]]));
-  add(`Seen in the workers after their tunnels were up: ${list([...new Set(w.flatMap((x) => x.afterStart))].sort()) || 'nothing'}. That is the tunnel looking after itself.`);
+  add(`Seen in the workers after their tunnels were up: ${list([...new Set(w.flatMap((x) => x.afterStart))].sort()) || 'nothing'}.`);
   add('**Does the check work?** Direct requests planted on purpose. FAIL is the right answer here.');
   add(table(['Where', 'Planted', 'Output'], [...(planted.planted as Json[]).map((p) => [p.where, `\`${p.planted}\``, p.verdict]), ['main process, a contract that asks for an ERC-3668 lookup, viem default', '`readContract`', planted.contractThatAsksForALookup.viemDefault.verdict], ['the same, with the setting farebox uses (`ccipRead: false`)', '`readContract`', planted.contractThatAsksForALookup.withCcipReadOff.verdict]]));
-  add('**Limits.** The check reports attempts in Node processes that load it. It does not see lookups by the system resolver, and it detects, it does not block. Blocking is the job of a firewall: in CI the same flows run in a container that can reach only a DNS resolver, Nym\'s API and one entry gateway ([`firewall-ci.txt`](../evidence/firewall-ci.txt)).');
+  add('**Limits.** The check reports attempts in Node processes that load it. It does not see lookups by the system resolver, and it detects, it does not block. Blocking is the job of a firewall: in CI, one lane runs the flows that need no ticket (gateway health, free timetable, a block number and the ERC-8004 record at both public nodes, the echo check) in a container that can reach only a DNS resolver, Nym\'s API and one entry gateway. They pass, and a planted direct call is stopped ([`firewall-ci.txt`](../evidence/firewall-ci.txt)). Ticketed rides and purchases are not part of that run.');
   const codes = [...new Set((closed.answers as { code: number; message: string }[]).map((a) => `${a.code} ${a.message}`))];
-  add('### When the mixnet is gone', `We killed every tunnel while the client ran and let no new one start. The endpoint answered \`${codes.join('`, `')}\` after ${closed.secondsUntilAnswer} s, and the main process opened ${closed.connectionsOfTheMainProcess.length} connections. farebox has no direct path to fall back to.`);
+  add('### When the mixnet is gone', `We killed every tunnel while the client ran and let no new one start. The endpoint answered \`${codes.join('`, `')}\` after ${closed.secondsUntilAnswer} s, and the main process opened ${closed.connectionsOfTheMainProcess.length} connections. The test cut the start of a tunnel to 6 s; the product waits up to 60 s, four times. farebox has no direct path to fall back to.`);
   const replaced = pool[0]!.replaced;
   const after = `after ${(replaced.msUntilAnswer / 1000).toFixed(1)} s, with ${replaced.ticketsUsed} tickets used: a ticket that may have been seen is never sent twice`;
   add(replaced.answered ? `We also killed one tunnel with a request inside. farebox opened another (${replaced.killedExit} → ${replaced.newExit}) and answered ${after}.` : `We also killed one tunnel with a request inside. farebox did **not** get an answer on a new one (${replaced.answer}), ${after}.`);
@@ -149,7 +149,7 @@ export function render(dir: string): string {
   add(`First request to a host: ${firsts.map((t) => `\`${t.host}\` ${t.firstRequestToThisHost} ms through the mixnet, ${base.get(t.flow)!.firstRequestToThisHost} ms direct`).join('; ')}.`);
   const ready = (r.tunnels as { readyMs: number }[]).map((t) => t.readyMs);
   add(`Starting a tunnel, until its exit has proven that it forwards: median ${(median(ready) / 1000).toFixed(1)} s, slowest ${(Math.max(...ready) / 1000).toFixed(1)} s, ${ready.length} tunnels.`);
-  add(`**With several wallets you do not wait for this.** farebox refreshes each wallet on that wallet's own clock and answers your app from the last refresh. In the run below ${clock.answersFromTheLastRefresh} questions were answered at once from there, and ${clock.answersNotYetThere} came before the first refresh and got "no answer yet". The price is age: with the shipped setting a balance is 30 minutes old on average, unless you ask for one wallet with \`farebox live\`.`);
+  add(`**With several wallets you wait for this once.** After a wallet's first turn, farebox refreshes each wallet on that wallet's own clock and answers your app from the last refresh. In the run below ${clock.answersFromTheLastRefresh} questions were answered at once from there, and ${clock.answersNotYetThere} came before the first refresh and got "no answer yet". For a new wallet that first turn can take a while: about half an hour for the first one, up to seven days for each further one, so that they do not appear together. The price is age: with the shipped setting a balance is 30 minutes old on average, unless you ask for one wallet with \`farebox live\`.`);
 
   // ── lanes and clock ──
   add('## 5. One wallet, one exit, one clock', `Four test wallets, live tunnels. Exit addresses all different: **${lanes[0]!.exitsAllDifferent ? 'yes' : 'no'}** (${lanes.slice(1).map((l) => `${l.lane} \`${l.exit}\``).join(', ')}).`);
@@ -163,7 +163,7 @@ export function render(dir: string): string {
     const always = long && check?.closeEnough ? Math.max(...(long.settings as Json[]).filter((s) => s.rule === 'own clock' && s.client === 'always on').map((s) => s.f1)) : null;
     const v = verdict(results, always);
     add(`We gave the node's whole log to an attacker and asked which wallets belong to the same customer. ${v.text}`);
-    add('24 simulated customers with 48 wallets, 90 seconds, real tunnels and the live gateway; three such runs, and six more in a quiet hour with 6 customers and 14 wallets. All traffic is ours. The attacker knows the client\'s rules, was trained on labelled logs of the same mode and is told which client every request without a wallet came from. A real operator has less. Its code and weights were frozen before the final runs ([`freeze.json`](../evidence/linking/freeze.json)); of two attackers the stronger one is shown.');
+    add('24 simulated customers with 48 wallets, 90 seconds, real tunnels and the live gateway; three such runs, and six more quiet runs of 90 seconds with 6 customers and 14 wallets. All traffic is ours. The attacker knows the client\'s rules, was trained on labelled logs of the same mode and is told which client every request without a wallet came from. A real operator has less. Its code and weights were frozen before the final runs ([`freeze.json`](../evidence/linking/freeze.json)); of two attackers the one with the higher F1 is shown.');
     const row = (x: Result) => {
       const s = best(x);
       return [MODE[x.mode]!, s.named, typeof s.precision === 'number' ? pct(s.precision) : s.precision, `${s.right} of ${s.truePairs}`, `${f2(s.f1)} (${range(s.f1Interval)})`, `${f2(s.auc)} (${range(s.aucInterval)})`, s.surePairs, `${s.wholeCustomers} of ${s.customersWithSeveral}`];
@@ -172,11 +172,18 @@ export function render(dir: string): string {
     for (const hour of ['busy', 'quiet'] as const) {
       const rows = results.filter((x) => x.hour === hour);
       if (!rows.length) continue;
-      add(`**${hour === 'busy' ? '48 wallets awake' : 'Quiet hour, 14 wallets awake'}.** Naming every pair is right ${pct(best(rows[0]!).baseRate)} of the time and scores F1 ${f2(best(rows[0]!).f1NamingEveryPair)}. ${rows.find((x) => x.label)?.label ?? ''}`, '', table(head, rows.map(row)));
+      add(`**${hour === 'busy' ? '48 wallets awake' : 'Quiet runs, 14 wallets awake'}.** Naming every pair is right ${pct(best(rows[0]!).baseRate)} of the time and scores F1 ${f2(best(rows[0]!).f1NamingEveryPair)}. ${rows.find((x) => x.label)?.label ?? ''}`, '', table(head, rows.map(row)));
     }
     const plain = results.filter((x) => x.rulesOnly);
     if (plain.length)
-      add(`**How much of that is the test itself?** Two wallets of one customer never share an exit, and only customers with several wallets are on a clock. Someone who knows these two rules and looks at nothing else, no times, no tokens, scores F1 ${plain.map((x) => `${f2(x.rulesOnly!.f1)} ${x.hour === 'busy' ? 'with 48 wallets' : 'in the quiet hour'}`).join(' and ')}. We added this line after seeing the results; it does not change the wording above.`);
+      add(`**A simpler attacker finds all pairs, at about the same precision.** Two wallets of one customer never share an exit, and only customers with several wallets are on a clock. Someone who knows these two rules and looks at nothing else, no times, no tokens, ${plain.map((x) => { const q = x.rulesOnly!; return `names ${q.named} pairs with ${x.hour === 'busy' ? '48' : '14'} wallets awake, among them all ${q.right} of the ${best(x).truePairs} true ones (${pct(q.right / q.named)} right, F1 ${f2(q.f1)})`; }).join(', and ')}. So a pair that our attackers missed is not a hidden pair: it is one among many candidates, and the share of right names is the number to look at. We added this comparison after seeing the results; it does not change the wording above.`);
+    const other = results.filter((x) => x.mode === 'tickets-own-clock').map((x) => { const o = x.strongest === 'regression' ? x.ratios : x.regression; return `${f2(o.auc)} (${range(o.aucInterval)}) with ${x.hour === 'busy' ? '48' : '14'} wallets`; });
+    add(`The other of our two attackers scores a lower F1 on farebox, and ranks its pairs with an AUC of ${other.join(' and ')}.`);
+    const hit = results.filter((x) => x.mode === 'tickets-own-clock').map((x) => `${pct(best(x).siblingHit)} with ${x.hour === 'busy' ? '48' : '14'} wallets, where a blind guess is right ${pct(best(x).siblingChance)} of the time`);
+    add(`Asked for its single best guess about a wallet that has a sibling, the attacker is right for ${hit.join(', and ')}.`);
+    const plays = ['final-1', 'final-2', 'final-3'].map((s) => maybe(`linking/${s}/run-tickets-own-clock.json`)!);
+    const sum = (k: string) => plays.reduce((n, p) => n + Number(p[k]), 0);
+    add(`**What the clock costs the user.** In the three busy runs the client refused ${sum('questionsRefusedByTheClient')} questions of the apps because they would have tied two wallets together, and sent ${sum('answeredAboutWallets')} requests about wallets. Another ${sum('withoutWallet')} requests named no wallet; they leave on the client's shared lane, so the node knows that they belong to one client. **When the tickets of a client run out, all its wallets go silent together, and that links them.** \`farebox status\` warns a day ahead.`);
     add('*Sure pairs*: true pairs the node can name while nine of ten names are right. *Whole customers*: every pair of a person found. AUC counts only wallets that are on a clock.');
     add(`How late requests reached the gateway, median and 95th percentile: ${results.filter((x) => x.delays && x.mode !== 'no-credential').map((x) => `${x.mode}${x.hour === 'quiet' ? ' (quiet)' : ''} ${(x.delays!.medianMs / 1000).toFixed(1)} s and ${(x.delays!.p95Ms / 1000).toFixed(1)} s`).join('; ')}. A run with a 95th percentile over 30 s does not count.`);
     const again = results.flatMap((x) => x.otherRuns.map((o) => o.run));
@@ -193,7 +200,7 @@ export function render(dir: string): string {
     if (check) {
       const best = (x: Json) => Math.max(x.regression.f1, x.ratios.f1);
       const kind = Object.values(check.modes as Json).every((c: Json) => best(c.predicted) < best(c.measured));
-      add(`Before the quiet runs we wrote down what this simulation expects of them. Close enough meant: F1 and AUC inside the measured interval, and the median time between two wallets of one customer within 20%. ${check.closeEnough ? 'It was close enough by the rule we had set.' : `**${String(check.sentence)[0]!.toUpperCase()}${String(check.sentence).slice(1)}**${kind ? ', and it expected less linking than we then measured' : ''}, so do not read these rows as exact${kind ? ': they are too kind to farebox' : ''}. We use them for one warning only, the one above. A likely reason: it draws every delay by itself, while real requests that leave together are late together.`}`);
+      add(`Before the quiet runs we wrote down what a second simulation expects of them. It draws the delays in the same way, but it is not the code behind the table above. Close enough meant: F1 and AUC inside the measured interval, and the median time between two wallets of one customer within 20%. ${check.closeEnough ? 'It was close enough by the rule we had set.' : `**${String(check.sentence)[0]!.toUpperCase()}${String(check.sentence).slice(1)}**${kind ? ', and for the stronger attacker it expected less linking than we then measured' : ''}, so do not read these rows as exact${kind ? ': they are too kind to farebox' : ''}. We use them for one warning only, the one above. A likely reason: it draws every delay by itself, while real requests that leave together are late together.`}`);
       const name = { 'tickets-own-lanes': 'no clock', 'tickets-own-clock': 'own clock' } as Record<string, string>;
       add(table(['Quiet runs', 'F1 expected', 'F1 measured', 'AUC expected', 'AUC measured', 'Median gap expected', 'Median gap measured'], Object.entries(check.modes as Json).flatMap(([m, c]) => (['regression', 'ratios'] as const).map((k) => [`${name[m]}, ${k}`, f2(c.predicted[k].f1), `${f2(c.measured[k].f1)} (${range(c.measured[k].f1Interval)})`, f2(c.predicted[k].auc), `${f2(c.measured[k].auc)} (${range(c.measured[k].aucInterval)})`, `${(c.predicted.medianGapMs / 1000).toFixed(1)} s`, `${(c.measured.medianGapMs / 1000).toFixed(1)} s`]))));
     }
@@ -202,16 +209,16 @@ export function render(dir: string): string {
     const all = rides.firstRides as { rule: string; purchasesPerHour: number; matched: number }[];
     const rules = [...new Set(all.map((x) => x.rule))];
     const rates = [...new Set(all.map((x) => x.purchasesPerHour))].sort((a, b) => a - b);
-    add('### From purchase to first ride', 'A purchase is public on chain. **Simulated:** how often time alone matches a first ride to the purchase of its book, worst case over the ways the issuer can play. farebox ships the rule that counts new buyers.');
+    add('### From purchase to first ride', 'A purchase is public on chain. **Simulated:** how often time alone matches a first ride to the purchase of its book. For the rule that counts new buyers it is the worst of three ways the issuer can play; the other two rules were only run with an issuer that issues at once. `farebox status` shows RIDE or WAIT by the first rule. It is advice, not a lock.');
     add(table(['Waiting rule', ...rates.map((x) => `${x} purchases an hour`)], rules.map((rule) => [rule, ...rates.map((p) => { const m = all.filter((x) => x.rule === rule && x.purchasesPerHour === p).map((x) => x.matched); return m.length ? f2(Math.max(...m)) : 'not run'; })]))); // prettier-ignore
     add(table(['New customers a day', 'New wallets matched to each other, F1, farebox rule', 'The same if all start at once'], (rides.newWallets as Json[]).map((x) => [x.newCustomersPerDay, f2(x.f1ShippedRule), f2(x.f1AllStartWithTheClock)])));
   }
 
   // ── log ──
-  add('## 7. The node\'s whole log', 'The gateway stores one row per request with these fields and no others. The raw files of all runs are in [`evidence/linking/`](../evidence/linking); they hold test traffic only.');
+  add('## 7. The node\'s whole log', 'The gateway stores one row per ride, timetable or issue request, with these fields and no others. Health checks and look-ups in the log are not stored. The raw files of all runs are in [`evidence/linking/`](../evidence/linking); they hold test traffic only.');
   const sample = existsSync(`${dir}linking/tune/node-log-tickets-own-clock.jsonl`) ? lines('linking/tune/node-log-tickets-own-clock.jsonl')[0]! : null;
   if (sample) add(list(Object.keys(sample).sort()));
   add('## 8. Purchases', `On a **${String(book.where).split(':')[0]}**: ${book.booksIssued} books bought blind, checked by the contract and issued, for ${book.newBuyers} test buyers of ours, and ${book.testBuyers.goodTickets} tickets that verify. These transactions open in no explorer.`);
-  add('## Limits', 'One machine, one day, one place. The mixnet hides where a request comes from; it does not hide what is asked, and the node sees every wallet address you ask about. Transactions and purchases are public on chain, sender included. Hiding in a crowd needs a crowd: with one user, the node knows who it is.');
+  add('## Limits', 'One machine, one day, one place. The mixnet hides where a request comes from; it does not hide what is asked, and the node sees every wallet address you ask about. Transactions and purchases are public on chain, sender included. **We run the only gateway.** It decides when a book is issued, and it can buy books itself, so the number of new buyers can look larger than the crowd really is. The first-ride table above assumes that it does not. Hiding in a crowd needs a crowd: with one user, the node knows who it is.');
   return out.join('\n').trimEnd() + '\n';
 }

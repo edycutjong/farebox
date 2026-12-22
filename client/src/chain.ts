@@ -25,6 +25,8 @@ export const ABI = parseAbi([
   'function firstIssue(address buyer) view returns (uint32 epoch, uint64 number)',
   'function buy(uint32 epoch, bytes blinded) returns (uint256 id)',
   'function refund(uint256 id)',
+  'struct Book { address payer; uint32 epoch; uint64 boughtAt; address buyer; uint8 status; uint64 newBuyersAtIssue; bytes32 pointsHash; }',
+  'function getBook(uint256 id) view returns (Book)',
   'function approve(address spender, uint256 amount) returns (bool)',
   'function tokenURI(uint256 agentId) view returns (string)',
   'event BookBought(uint256 indexed id, address indexed buyer, uint32 indexed epoch, bytes blinded)',
@@ -142,6 +144,11 @@ export class Chain {
       await sleep(everyMs);
     }
     throw new Error(`transaction ${hash} is not ${finalized ? 'finalized' : 'in a block'} yet; run the command again to continue`);
+  }
+
+  /** Both nodes have to say so. */
+  async refunded(id: string): Promise<boolean> {
+    return (await this.read<{ status: number }>('getBook', [BigInt(id)])).status === 3;
   }
 
   async next(sender: Hex): Promise<{ nonce: number; gasPrice: bigint }> {
@@ -294,17 +301,40 @@ export async function finishBook(p: Purchase, book: StoredBook): Promise<StoredB
     book.status = 'bought';
     p.store.save();
   }
-  for (let i = 0; book.issueTx === null; i++) {
-    const res = await p.door.fetch(`${p.gateway}/api/issue/${book.id}`, { method: 'POST' });
-    const body = JSON.parse(res.body) as { tx?: Hex; error?: string };
-    if (res.status === 200 && body.tx) book.issueTx = body.tx;
-    else if ((res.status !== 425 && res.status !== 502) || i >= 30) throw new Error(`the operator did not issue book ${book.id}: ${body.error ?? res.status}. After one hour: farebox refund`);
-    else await sleep(p.pollMs ?? 2000);
+  // The operator's transaction can be dropped or replaced, so its hash is only kept once it is final. Until then we ask again.
+  const bookId = book.id;
+  const askForIssue = async (): Promise<Hex> => {
+    for (let i = 0; ; i++) {
+      const res = await p.door.fetch(`${p.gateway}/api/issue/${bookId}`, { method: 'POST' });
+      const body = JSON.parse(res.body) as { tx?: Hex; error?: string };
+      if (res.status === 200 && body.tx) return body.tx;
+      if (res.status === 409 && (await p.chain.refunded(bookId))) {
+        book.status = 'closed';
+        p.store.save();
+        throw new Error(`book ${bookId} was refunded, so it is closed. Buy again`);
+      }
+      if ((res.status !== 425 && res.status !== 502) || i >= 30) throw new Error(`the operator did not issue book ${bookId}: ${body.error ?? res.status}. After one hour: farebox refund`);
+      await sleep(p.pollMs ?? 2000);
+    }
+  };
+  let issued: { id: bigint; signatures: Hex } | null = null;
+  let tx = book.issueTx;
+  for (let attempt = 1; !issued; attempt++) {
+    tx ??= await askForIssue();
+    try {
+      issued = event(await p.chain.receipt(tx, true, p.pollMs), 'BookIssued');
+    } catch (e) {
+      if (attempt === 3) throw e;
+      p.say(`the issue ${tx} is not on chain, asking the operator again`);
+      tx = null;
+      await sleep(p.pollMs ?? 2000);
+    }
   }
-  p.store.save();
-  p.say(`issued, checked by the contract: ${book.issueTx}`);
-  const { signatures, id } = event(await p.chain.receipt(book.issueTx, true, p.pollMs), 'BookIssued');
+  const { signatures, id } = issued;
   if (String(id) !== book.id) throw new Error('the operator named the issue of another book');
+  book.issueTx = tx;
+  p.store.save();
+  p.say(`issued, checked by the contract: ${tx}`);
   book.newBuyersAtIssue = Number(await p.chain.read<bigint>('newBuyers', [book.epoch]));
   book.notBefore = p.now() + waitAfterIssue(p.random);
   const key = await p.chain.epochKey(book.epoch);

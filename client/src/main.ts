@@ -83,12 +83,20 @@ function adoptPayers(state: RulesState): void {
   const disk = loadState().rules;
   for (const p of disk.payers) if (!state.payers.includes(p)) state.payers.push(p);
   for (const [hash, lane] of Object.entries(disk.hashes)) state.hashes[hash as Hex] ??= lane;
+  if (disk.purchaseExits) state.purchaseExits = disk.purchaseExits;
 }
 function rememberPayer(buyer: Hex, hashes: readonly Hex[]): void {
   locked(file('state.json'), () => {
     const saved = loadState();
     if (!saved.rules.payers.includes(buyer)) saved.rules.payers.push(buyer);
     for (const h of hashes) saved.rules.hashes[h] = 'purchase'; // asked about at a public node, never at the gateway
+    writeSafely(file('state.json'), JSON.stringify(saved));
+  });
+}
+function rememberExit(ids: readonly string[]): void {
+  locked(file('state.json'), () => {
+    const saved = loadState();
+    saved.rules.purchaseExits = [...(saved.rules.purchaseExits ?? []).filter((x) => !ids.includes(x)), ...ids].slice(-40);
     writeSafely(file('state.json'), JSON.stringify(saved));
   });
 }
@@ -113,6 +121,7 @@ async function run(): Promise<void> {
   if (v['allow-linked']) rules.allowLinkedUntil = Infinity;
   let shown = false;
   const lanes = new Lanes({
+    taken: () => rules.state.purchaseExits ?? [],
     spawn: () => {
       const lane = new Lane();
       void lane.ready.then((r) => {
@@ -205,6 +214,7 @@ async function run(): Promise<void> {
       farebox.startClocks();
       return 'the first new wallet is on the clock; each further one starts at a random moment within 7 days';
     },
+    exits: () => lanes.exits(),
     live: ({ wallet }) => farebox.live(wallet as Hex),
     'allow-linked': ({ minutes }) => farebox.allowLinked(Number(minutes) * 60_000),
   });
@@ -229,10 +239,22 @@ async function run(): Promise<void> {
 
 /** Purchases use a lane of their own, closed before any ride. */
 async function onPurchaseLane<T>(work: (p: Purchase) => Promise<T>): Promise<T> {
-  const lane = new Lane();
+  say('opening a tunnel for the purchase alone');
+  let lane = new Lane();
   try {
-    say('opening a tunnel for the purchase alone');
-    await lane.ready;
+    for (let attempt = 1; ; attempt++) {
+      const { exitIp, exitAddress } = await lane.ready;
+      const ids = [exitIp, ...(exitAddress ? [exitAddress] : [])];
+      // A purchase names its payer to the gateway. It must not leave where one of your wallets rides.
+      const riding = existsSync(file('control.sock')) ? ((await callControl(file('control.sock'), 'exits').catch(() => [])) as string[]) : [];
+      if (!ids.some((id) => riding.includes(id))) {
+        rememberExit(ids);
+        break;
+      }
+      if (attempt === 4) throw new Error('every tunnel for the purchase ended at an exit one of your wallets uses. Nothing was sent; try again');
+      lane.close();
+      lane = new Lane();
+    }
     const chain = new Chain(lane, PUBLIC_NODES, BOOKS);
     return await work({ chain, door: lane, gateway: gateway(), chainId: CHAIN_ID, token: TOKEN, store: new Books(bookFile()), random: systemRandom, now: Date.now, say, onPay: rememberPayer });
   } finally {
@@ -275,6 +297,14 @@ const commands: Record<string, () => Promise<unknown>> = {
   async refund() {
     const payer = account();
     await onPurchaseLane(async (p) => {
+      const close = () => {
+        for (const b of p.store.books) if (b.id === argument) b.status = 'closed';
+        p.store.save();
+      };
+      if (await p.chain.refunded(argument)) {
+        close();
+        return say(`book ${argument} was refunded before`);
+      }
       const data = encodeFunctionData({ abi: ABI, functionName: 'refund', args: [BigInt(argument)] });
       const raws = await p.chain.sign(payer, CHAIN_ID, [{ to: BOOKS, data, gas: 120_000n }]);
       const tx = keccak256(raws[0]!);
@@ -283,9 +313,7 @@ const commands: Record<string, () => Promise<unknown>> = {
       await p.chain.receipt(tx, false).catch((e: unknown) => {
         throw e instanceof Reverted ? new Error(`the contract refused the refund: ${tx}. It works one hour after the purchase, for a book that was not issued`) : e;
       });
-      const book = p.store.books.find((b) => b.id === argument);
-      if (book) book.status = 'closed';
-      p.store.save();
+      close();
       say(`refunded: ${tx}`);
     });
   },
