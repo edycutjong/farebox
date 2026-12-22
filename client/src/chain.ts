@@ -1,14 +1,14 @@
 /** Reads and purchases on BSC through one lane. Everything read is asked at two public nodes and has to agree. */
 import { bls12_381 } from '@noble/curves/bls12-381.js';
 import {
-  bytesToHex, decodeAbiParameters, decodeEventLog, decodeFunctionResult, encodeFunctionData, hexToBytes, parseAbi,
+  bytesToHex, decodeAbiParameters, decodeEventLog, decodeFunctionData, decodeFunctionResult, encodeFunctionData, hexToBytes, parseAbi, parseTransaction, toHex,
   type Hex, type LocalAccount,
 } from 'viem'; // prettier-ignore
 import { crowdToWaitFor, waitAfterIssue, type Random } from './clock.ts';
 import type { Crowd } from './advice.ts';
 import type { Books, StoredBook } from './books.ts';
 import type { LaneInit } from './lane.ts';
-import { decodeG1, encodeG1, openTicket, sealTicket, TICKETS_PER_BOOK, type Domain, type G2Point, type Ticket } from './tickets.ts';
+import { blindTicket, decodeG1, encodeG1, openTicket, sealTicket, TICKETS_PER_BOOK, type Domain, type G2Point, type Ticket } from './tickets.ts';
 import { rpcRequest } from './wire.ts';
 
 /** Anything that can carry a request: a lane, or in tests and on a local fork a stand-in. */
@@ -111,9 +111,12 @@ export class Chain {
     throw new Error(`transaction ${hash} is not ${finalized ? 'finalized' : 'in a block'} yet; run the command again to continue`);
   }
 
+  async next(sender: Hex): Promise<{ nonce: number; gasPrice: bigint }> {
+    return { nonce: Number(await this.rpc<Hex>('eth_getTransactionCount', [sender, 'pending'])), gasPrice: BigInt(await this.rpc<Hex>('eth_gasPrice', [])) };
+  }
+
   async send(account: LocalAccount, chainId: number, txs: { to: Hex; data: Hex; gas: bigint }[]): Promise<Hex[]> {
-    const nonce = Number(await this.rpc<Hex>('eth_getTransactionCount', [account.address, 'pending']));
-    const gasPrice = BigInt(await this.rpc<Hex>('eth_gasPrice', []));
+    const { nonce, gasPrice } = await this.next(account.address);
     const out: Hex[] = [];
     for (const [i, tx] of txs.entries()) {
       const raw = await account.signTransaction({ ...tx, chainId, nonce: nonce + i, gasPrice, type: 'legacy' });
@@ -156,18 +159,54 @@ export interface Purchase {
   pollMs?: number;
 }
 
-/** Buys one book: approve and buy in escrow, ask for the issue, take the signatures from the chain, open the tickets. */
-export async function buyBook(p: Purchase, account: LocalAccount, epochsAhead: 0 | 1 = 0): Promise<StoredBook> {
+/** What a wallet has to sign for one book: approve and buy, with everything filled in. */
+export interface ToSign {
+  chainId: number;
+  nonce: number;
+  to: Hex;
+  data: Hex;
+  value: '0x0';
+  gas: Hex;
+  gasPrice: Hex;
+}
+async function preparePurchase(p: Purchase, buyer: Hex, epochsAhead: 0 | 1) {
   const epoch = (await p.chain.read<number>('currentEpoch')) + epochsAhead;
   const price = await p.chain.read<bigint>('price');
   await p.chain.epochKey(epoch); // no key, no purchase
   p.say(`epoch ${epoch}, price ${price}; making 50 secret tickets`);
-  const { book, blinded } = sealBook({ chainId: p.chainId, contract: p.chain.books, epoch }, account.address, p.store, p.random);
-  const [, buyTx] = await p.chain.send(account, p.chainId, [
+  const { book, blinded } = sealBook({ chainId: p.chainId, contract: p.chain.books, epoch }, buyer, p.store, p.random);
+  const txs = [
     { to: p.token, data: encodeFunctionData({ abi: ABI, functionName: 'approve', args: [p.chain.books, price] }), gas: 80_000n },
     { to: p.chain.books, data: encodeFunctionData({ abi: ABI, functionName: 'buy', args: [epoch, blinded] }), gas: 450_000n },
-  ]);
-  book.buyTx = buyTx!;
+  ];
+  return { book, txs };
+}
+/** Buys one book: approve and buy in escrow, ask for the issue, take the signatures from the chain, open the tickets. */
+export async function buyBook(p: Purchase, account: LocalAccount, epochsAhead: 0 | 1 = 0): Promise<StoredBook> {
+  const { book, txs } = await preparePurchase(p, account.address.toLowerCase() as Hex, epochsAhead);
+  book.buyTx = (await p.chain.send(account, p.chainId, txs))[1]!;
+  p.store.save();
+  return finishBook(p, book);
+}
+/** The same for a wallet that signs elsewhere: farebox never sees its key. */
+export async function draftBook(p: Purchase, buyer: Hex, epochsAhead: 0 | 1 = 0): Promise<ToSign[]> {
+  const { txs } = await preparePurchase(p, buyer, epochsAhead);
+  const { nonce, gasPrice } = await p.chain.next(buyer);
+  return txs.map((t, i) => ({ chainId: p.chainId, nonce: nonce + i, to: t.to, data: t.data, value: '0x0', gas: toHex(t.gas), gasPrice: toHex(gasPrice) }));
+}
+/** Sends what that wallet signed, after checking that it pays for a book whose secrets are here. */
+export async function sendSigned(p: Purchase, raws: readonly Hex[]): Promise<StoredBook> {
+  const blinded = (b: StoredBook) => {
+    const domain = { chainId: p.chainId, contract: p.chain.books, epoch: b.epoch };
+    return bytesToHex(Buffer.concat(b.tickets.map((t) => encodeG1(blindTicket(domain, { serial: hexToBytes(t.serial), r: BigInt(t.r!) })))));
+  };
+  const signed = raws.map((r) => parseTransaction(r));
+  const last = signed.at(-1);
+  if (!last?.data || last.to?.toLowerCase() !== p.chain.books.toLowerCase() || last.chainId !== p.chainId) throw new Error('the last signed transaction does not buy a book: give approve first, then buy');
+  const call = decodeFunctionData({ abi: ABI, data: last.data });
+  const book = call.functionName === 'buy' ? p.store.books.find((b) => b.status === 'sealed' && b.epoch === call.args[0] && blinded(b) === call.args[1]) : undefined;
+  if (!book) throw new Error('the secrets of this book are not on this computer. Do not send it: the tickets could never be opened');
+  for (const raw of raws) book.buyTx = await p.chain.rpc<Hex>('eth_sendRawTransaction', [raw]);
   p.store.save();
   return finishBook(p, book);
 }

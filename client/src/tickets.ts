@@ -63,10 +63,12 @@ export function randomScalar(): bigint {
   }
 }
 
+/** What the operator signs without learning the serial. */
+export const blindTicket = (d: Domain, { serial, r }: SealedTicket): G1Point => hashTicket(d, serial).multiply(r);
+
 export function sealTicket(d: Domain): { sealed: SealedTicket; blinded: G1Point } {
-  const serial = randomBytes(32);
-  const r = randomScalar();
-  return { sealed: { serial, r }, blinded: hashTicket(d, serial).multiply(r) };
+  const sealed = { serial: randomBytes(32), r: randomScalar() };
+  return { sealed, blinded: blindTicket(d, sealed) };
 }
 
 /** Operator side. Refuses infinity and points outside the subgroup, which would leak bits of the key. */

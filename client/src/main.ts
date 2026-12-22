@@ -7,9 +7,9 @@ import { parseArgs } from 'node:util';
 import { recoverTransactionAddress, encodeFunctionData, type Hex, type TransactionSerialized } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { advise, HOUSE, type Crowd } from './advice.ts';
-import { Books, writeSafely } from './books.ts';
+import { Books, locked, writeSafely, type StoredBook } from './books.ts';
 import { BypassCheck } from './bypass.ts';
-import { ABI, Chain, buyBook, finishBook, type Purchase } from './chain.ts';
+import { ABI, Chain, buyBook, draftBook, finishBook, sendSigned, type Purchase } from './chain.ts';
 import { gap, systemRandom } from './clock.ts';
 import { callControl, serveControl } from './control.ts';
 import { createEndpoint, DEFAULT_ORIGINS } from './endpoint.ts';
@@ -26,6 +26,8 @@ const HELP = `farebox: BNB node access paid with one-use tickets, over the Nym m
       --poll-cache 10   seconds an answer is reused (one wallet)
       --max-tunnels 6   --port 8545   --chain 97   --allow-origin URL   --allow-linked
   farebox buy --keyfile FILE [--books 1] [--ahead]   buy books of 50 tickets
+  farebox buy --from 0x…                             print the two transactions for any wallet to sign
+  farebox buy --raw 0x… --raw 0x…                    send them once signed: approve first, then buy
   farebox refund ID --keyfile FILE                   take the money back if a book was not issued within the hour
   farebox start               put your new wallets on the clock now
   farebox status              tickets, lanes, clocks, warnings
@@ -45,6 +47,8 @@ const { values: v, positionals } = parseArgs({
     'allow-origin': { type: 'string', multiple: true, default: [] },
     'allow-linked': { type: 'boolean', default: false },
     keyfile: { type: 'string' },
+    from: { type: 'string' },
+    raw: { type: 'string', multiple: true, default: [] },
     books: { type: 'string', default: '1' },
     ahead: { type: 'boolean', default: false },
     for: { type: 'string', default: '5' },
@@ -71,6 +75,17 @@ interface Saved {
 }
 const loadState = (): Saved =>
   existsSync(file('state.json')) ? (JSON.parse(readFileSync(file('state.json'), 'utf8')) as Saved) : { rules: { marks: {}, hashes: {}, payers: [] }, known: {} };
+/** `farebox buy` may run beside `farebox run`: a wallet that pays is known to both at once. */
+function adoptPayers(state: RulesState): void {
+  for (const p of loadState().rules.payers) if (!state.payers.includes(p)) state.payers.push(p);
+}
+function rememberPayer(book: StoredBook): void {
+  locked(file('state.json'), () => {
+    const saved = loadState();
+    if (!saved.rules.payers.includes(book.buyer)) saved.rules.payers.push(book.buyer);
+    writeSafely(file('state.json'), JSON.stringify(saved));
+  });
+}
 const bookFile = () => file(`${CHAIN_ID}-${BOOKS}.json`);
 
 async function run(): Promise<void> {
@@ -117,7 +132,11 @@ async function run(): Promise<void> {
     clockMeanMs: number('clock', 0.1) * 60_000,
     pollCacheMs: number('poll-cache') * 1000,
     known: saved.known,
-    save: () => writeSafely(file('state.json'), JSON.stringify({ rules: rules.state, known: saved.known } satisfies Saved)),
+    save: () =>
+      locked(file('state.json'), () => {
+        adoptPayers(rules.state);
+        writeSafely(file('state.json'), JSON.stringify({ rules: rules.state, known: saved.known } satisfies Saved));
+      }),
     say,
   });
   const server = createEndpoint({ answer: (calls) => farebox.answer(calls), origins: new Set([...DEFAULT_ORIGINS, ...v['allow-origin']]) });
@@ -154,6 +173,7 @@ async function run(): Promise<void> {
     'allow-linked': ({ minutes }) => farebox.allowLinked(Number(minutes) * 60_000),
   });
   const heart = setInterval(() => {
+    adoptPayers(rules.state);
     void farebox.tick();
     if (Date.now() >= crowdDue) void readCrowd();
     // The clocks of a first book start by themselves once the crowd is there.
@@ -191,15 +211,19 @@ function account() {
 const commands: Record<string, () => Promise<unknown>> = {
   run,
   async buy() {
-    const payer = account();
-    for (let i = 0; i < number('books', 1); i++) {
+    const ahead = v.ahead ? 1 : 0;
+    if (v.from) {
+      if (!/^0x[0-9a-f]{40}$/i.test(v.from)) throw new Error(`not an address: ${v.from}`);
+      const txs = await onPurchaseLane((p) => draftBook(p, v.from!.toLowerCase() as Hex, ahead));
+      say('sign both, in this order, and give them back with --raw. The ticket secrets stay on this computer');
+      return txs;
+    }
+    const payer = v.raw.length ? null : account();
+    for (let i = 0; i < (payer ? number('books', 1) : 1); i++) {
       await onPurchaseLane(async (p) => {
         const open = p.store.books.find((b) => b.status !== 'good' && b.buyTx !== null);
-        const book = open ? await finishBook(p, open) : await buyBook(p, payer, v.ahead ? 1 : 0);
-        const saved = loadState();
-        const paid = payer.address.toLowerCase() as Hex;
-        if (!saved.rules.payers.includes(paid)) saved.rules.payers.push(paid);
-        writeSafely(file('state.json'), JSON.stringify(saved));
+        const book = !payer ? await sendSigned(p, v.raw as Hex[]) : open ? await finishBook(p, open) : await buyBook(p, payer, ahead);
+        rememberPayer(book);
         say(`wait for ${book.waitFor} new buyers after you before a new wallet rides`);
       });
     }

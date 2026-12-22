@@ -238,6 +238,23 @@ test('a ticket is on disk as spent before the request leaves, in a file only you
   expect(new Books(path).left()).toBe(1);
 });
 
+test('buying while the client runs: no book is lost and no ticket is spent twice', () => {
+  const path = join(mkdtempSync(join(tmpdir(), 'farebox-')), 'books.json');
+  const five = structuredClone(rig({ tickets: 5 }).books.books[0]!);
+  const [first, second] = [{ ...five, tickets: five.tickets.slice(0, 3) }, { ...five, tickets: five.tickets.slice(3) }];
+  const setup = new Books(path);
+  setup.books.push(first);
+  setup.save();
+  const [run, buy] = [new Books(path), new Books(path)]; // two processes, each with its own copy in memory
+  const spent = [run.spend(), run.spend()];
+  buy.books.push(second);
+  buy.save(); // its copy still says that all three are good
+  spent.push(buy.spend(), run.spend(), buy.spend());
+  expect(new Set(spent).size).toBe(5);
+  expect(spent).not.toContain(null);
+  expect([run.spend(), run.left(), buy.left(), new Books(path).books.length]).toEqual([null, 0, 0, 2]);
+});
+
 test('the endpoint serves this machine and refuses other hosts and web pages', async () => {
   const r = rig({ declared: [A] });
   const server = createEndpoint({ answer: (c) => r.farebox.answer(c), origins: new Set(['chrome-extension://ok']) }).listen(0, '127.0.0.1');
