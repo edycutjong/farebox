@@ -15,8 +15,8 @@ export const nodeClearnet = (entries: string, baseline: string): Clear[] => [
 ];
 /** The web page. */
 export const pageClearnet = (entries: string): Clear[] => [
-  { flow: 'The page itself: text, code, fonts', host: '`farebox-bnb.vercel.app`', why: 'A page has to come from somewhere. Our web host sees the address you open it from, once, before any wallet exists. After that the page’s own policy forbids it to call that host; every question to the gateway goes through the tunnel' },
-  { flow: 'The page’s check for a newer version', host: '`farebox-bnb.vercel.app/sw.js`', why: 'The browser does it when you open the page, and about once a day. It carries no question and no wallet' },
+  { flow: 'The page itself: text, code, fonts', host: '`farebox-bnb.vercel.app`', why: 'A page has to come from somewhere. Our web host sees your address each time the browser loads a page or a file from it. After “Try it in this tab” the counter and the ride normally come from a copy in the browser, but the check in the next row still reaches the host each time. Questions and tickets never go there directly: they go through the tunnel, and the page’s own policy blocks `fetch()` to that host' },
+  { flow: 'The page’s check for a newer version', host: '`farebox-bnb.vercel.app/sw.js`', why: 'The browser does it by itself each time you open one of the pages, the counter and the ride too, so our host sees your address and the time of that visit. It carries no question and no wallet' },
   { flow: 'Topology and exit discovery, at start', host: '`validator.nymtech.net:443`', why: 'Belongs to the tunnel' },
   { flow: 'Mixnet packets', host: `entry gateways over WebSocket, in these runs ${entries}`, why: 'Belongs to the tunnel. The gateway is picked from the network’s list at run time, so the policy has to allow `wss:` in general' },
   { flow: 'DNS lookups for the rows above', host: 'the browser’s resolver', why: 'Names of the page’s host and of the tunnel’s own hosts only' },

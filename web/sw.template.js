@@ -1,4 +1,4 @@
-/* Keeps a copy of the pages, so that going from the counter to the bus asks our host for nothing. It passes nothing else on. */
+/* Keeps a copy of the pages for the counter and the bus. The browser still asks our host for this file when one opens. It passes nothing else on. */
 const CACHE = 'farebox-__VERSION__';
 const FILES = __FILES__;
 const PAGES = ['/counter', '/ride', '/report', '/'];

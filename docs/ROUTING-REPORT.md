@@ -48,7 +48,7 @@ Name lookups for these hosts travel inside the tunnel too, as DNS over HTTPS to 
 
 The Nym package also contains names of fallback hosts (`nymvpn.com`, `nym-frontdoor.vercel.app`, `rpc.nymtech.net` and others). When we blocked the main host in four ways, version 3.1.2 tried none of them and the tunnel did not start. One run each, in Node, at start only ([`tunnel-fallback.txt`](../evidence/tunnel-fallback.txt)). If a tunnel contacts one after it is up, the check in part 3 fails. One contacted during the start would show up in the list of entry gateways above.
 
-**On the server side**, after the mixnet. These calls carry the question, never the address of the person who asked: gateway → BSC nodes `data-seed-prebsc-1-s1.bnbchain.org:8545`, `bsc-dataseed.bnbchain.org`, `opbnb-testnet-rpc.bnbchain.org`, `opbnb-mainnet-rpc.bnbchain.org`; gateway → its Postgres database at Neon; gateway → `validator.nymtech.net` for the list of Nym exits. Listed by hand from the source.
+**On the server side**, after the mixnet. None of these calls carries the IP address of the person who asked: gateway → BSC nodes `data-seed-prebsc-1-s1.bnbchain.org:8545`, `bsc-dataseed.bnbchain.org`, `opbnb-testnet-rpc.bnbchain.org`, `opbnb-mainnet-rpc.bnbchain.org`; the issuer and the relay inside the gateway → another BSC testnet node, one that serves event logs (`BOOKS_RPC`); gateway → its Postgres database at Neon; gateway → `validator.nymtech.net` for the list of Nym exits. Listed by hand from the source.
 
 **Not covered:** what your own wallet or script opens besides farebox. A browser wallet asks its default nodes about other networks, and a viem or ethers script follows ERC-3668 lookups on its own unless told not to.
 
@@ -71,8 +71,8 @@ The ticketed read used tickets of ours, bought on a local fork. The page’s oth
 
 | Flow | Host | Why |
 |---|---|---|
-| The page itself: text, code, fonts | `farebox-bnb.vercel.app` | A page has to come from somewhere. Our web host sees the address you open it from, once, before any wallet exists. After that the page’s own policy forbids it to call that host; every question to the gateway goes through the tunnel |
-| The page’s check for a newer version | `farebox-bnb.vercel.app/sw.js` | The browser does it when you open the page, and about once a day. It carries no question and no wallet |
+| The page itself: text, code, fonts | `farebox-bnb.vercel.app` | A page has to come from somewhere. Our web host sees your address each time the browser loads a page or a file from it. After “Try it in this tab” the counter and the ride normally come from a copy in the browser, but the check in the next row still reaches the host each time. Questions and tickets never go there directly: they go through the tunnel, and the page’s own policy blocks `fetch()` to that host |
+| The page’s check for a newer version | `farebox-bnb.vercel.app/sw.js` | The browser does it by itself each time you open one of the pages, the counter and the ride too, so our host sees your address and the time of that visit. It carries no question and no wallet |
 | Topology and exit discovery, at start | `validator.nymtech.net:443` | Belongs to the tunnel |
 | Mixnet packets | entry gateways over WebSocket, in these runs `exits-nl-25.aurorasky.org:9001`, `nym-exit.node8.supermeia.com:9001`, `nym-exit.ro-3.lunardao.net:9001`, `nym-gateway.nodes.guru:9001`, `pulse4.nymgateway.com:9001`, `stake-05.turquoiselab.io:9001` | Belongs to the tunnel. The gateway is picked from the network’s list at run time, so the policy has to allow `wss:` in general |
 | DNS lookups for the rows above | the browser’s resolver | Names of the page’s host and of the tunnel’s own hosts only |

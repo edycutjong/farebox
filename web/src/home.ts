@@ -8,7 +8,7 @@ import { opened, stub } from './slip.ts';
 const NS = 'http://www.w3.org/2000/svg';
 const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
 
-/** Takes a copy of the site, so that the counter and the bus open without asking our host again. */
+/** Takes a copy of the site for the counter and the bus. The browser still asks our host for `sw.js` when one of them opens. */
 $('#take').addEventListener('click', async () => {
   const button = $<HTMLButtonElement>('#take');
   button.disabled = true;
