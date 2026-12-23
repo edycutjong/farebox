@@ -1,0 +1,155 @@
+{
+ "what": "Free public nodes asked from Nym exits: up to 200 eth_getBalance calls to each node, one at a time, at most one a second, each node through a tunnel of its own, stopped at the first refusal. One run, one day.",
+ "at": "2026-12-22 (UTC)",
+ "runs": [
+  {
+   "host": "bsc.drpc.org",
+   "exit": "150.251.113.86",
+   "ok": 0,
+   "lost": 0,
+   "stopped": {
+    "at": 1,
+    "status": 429,
+    "body": "{\"id\":1,\"jsonrpc\":\"2.0\",\"error\":{\"message\":\"You reached Public endpoint rate limit, please upgrade to paid plan\",\"code\":15}}"
+   },
+   "sec": 13
+  },
+  {
+   "host": "bsc-testnet.drpc.org",
+   "exit": "152.53.105.12",
+   "ok": 16,
+   "lost": 0,
+   "stopped": {
+    "at": 17,
+    "status": 408,
+    "body": "{\"id\":1,\"jsonrpc\":\"2.0\",\"error\":{\"message\":\"Request timeout on the free plan, please upgrade to paid plan\",\"code\":30}}"
+   },
+   "medianMs": 1003,
+   "p90": 2645,
+   "sec": 29
+  },
+  {
+   "host": "bsc-testnet-dataseed.bnbchain.org",
+   "exit": "195.133.51.164",
+   "ok": 200,
+   "lost": 0,
+   "stopped": null,
+   "medianMs": 789,
+   "p90": 1809,
+   "sec": 243
+  },
+  {
+   "host": "bsc-rpc.publicnode.com",
+   "exit": "85.17.239.27",
+   "ok": 200,
+   "lost": 0,
+   "stopped": null,
+   "medianMs": 757,
+   "p90": 1732,
+   "sec": 240
+  },
+  {
+   "host": "bsc-testnet-rpc.publicnode.com",
+   "exit": "185.246.188.217",
+   "ok": 200,
+   "lost": 0,
+   "stopped": null,
+   "medianMs": 756,
+   "p90": 1914,
+   "sec": 252
+  },
+  {
+   "host": "bsc-dataseed.bnbchain.org",
+   "exit": "152.53.34.252",
+   "ok": 200,
+   "lost": 0,
+   "stopped": null,
+   "medianMs": 836,
+   "p90": 2083,
+   "sec": 256
+  }
+ ],
+ "discarded": {
+  "why": "A first try with three nodes on one tunnel and three calls a second. The tunnel choked and most calls were lost, so it says little about the nodes.",
+  "runs": [
+   {
+    "host": "bsc.drpc.org",
+    "exit": "185.253.116.148",
+    "ok": 5,
+    "lost": 4,
+    "refused": {
+     "at": 1,
+     "status": 429,
+     "body": "{\"id\":1,\"jsonrpc\":\"2.0\",\"error\":{\"message\":\"You reached Public endpoint rate limit, please upgrade to paid plan\",\"code\":15}}"
+    },
+    "medianMs": 19829,
+    "sec": 41
+   },
+   {
+    "host": "bsc-testnet-rpc.publicnode.com",
+    "exit": "87.106.222.6",
+    "ok": 17,
+    "lost": 24,
+    "refused": {
+     "at": 17,
+     "status": "too many timeouts",
+     "body": "The operation was aborted due to timeout"
+    },
+    "medianMs": 4848,
+    "sec": 51
+   },
+   {
+    "host": "bsc-testnet.drpc.org",
+    "exit": "87.106.222.6",
+    "ok": 4,
+    "lost": 29,
+    "refused": {
+     "at": 32,
+     "status": 408,
+     "body": "{\"id\":1,\"jsonrpc\":\"2.0\",\"error\":{\"message\":\"Request timeout on the free plan, please upgrade to paid plan\",\"code\":30}}"
+    },
+    "medianMs": 3456,
+    "sec": 58
+   },
+   {
+    "host": "bsc-testnet-dataseed.bnbchain.org",
+    "exit": "87.106.222.6",
+    "ok": 16,
+    "lost": 29,
+    "refused": {
+     "at": 21,
+     "status": "too many timeouts",
+     "body": "The operation was aborted due to timeout"
+    },
+    "medianMs": 7025,
+    "sec": 68
+   },
+   {
+    "host": "bsc-dataseed.bnbchain.org",
+    "exit": "185.253.116.148",
+    "ok": 24,
+    "lost": 26,
+    "refused": {
+     "at": 26,
+     "status": "too many timeouts",
+     "body": "The operation was aborted due to timeout"
+    },
+    "medianMs": 7271,
+    "sec": 75
+   },
+   {
+    "host": "bsc-rpc.publicnode.com",
+    "exit": "185.253.116.148",
+    "ok": 38,
+    "lost": 22,
+    "refused": {
+     "at": 36,
+     "status": "too many timeouts",
+     "body": "The operation was aborted due to timeout"
+    },
+    "medianMs": 4995,
+    "sec": 85
+   }
+  ]
+ }
+}

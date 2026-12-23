@@ -1,6 +1,6 @@
 {
  "what": "Direct requests planted on purpose. FAIL is the right answer in every row of `planted`.",
- "at": "2026-12-23T13:03:12.472Z",
+ "at": "2026-12-23T14:27:30.733Z",
  "planted": [
   {
    "where": "main process",
@@ -9,6 +9,14 @@
     "bsc-testnet-rpc.publicnode.com:443"
    ],
    "verdict": "FAIL, direct connections to bsc-testnet-rpc.publicnode.com:443"
+  },
+  {
+   "where": "main process",
+   "planted": "dns.resolve4('bsc-testnet-dataseed.bnbchain.org')",
+   "caught": [
+    "name lookup of bsc-testnet-dataseed.bnbchain.org"
+   ],
+   "verdict": "FAIL, name lookup of bsc-testnet-dataseed.bnbchain.org"
   },
   {
    "where": "lane worker",

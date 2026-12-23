@@ -42,7 +42,7 @@ Asked for its single best guess about a wallet that has a sibling, the attacker 
 
 *Sure pairs*: true pairs the node can name while nine of ten names are right. *Whole customers*: every pair of a person found. AUC counts only pairs of wallets whose owners have several (with farebox: those on a clock).
 
-How late requests reached the gateway, median and 95th percentile: key-direct 0.2 s and 0.4 s; key-mixnet 3.4 s and 12.3 s; tickets-one-tunnel 4.5 s and 14.1 s; tickets-own-lanes 1.4 s and 4.4 s; tickets-own-clock 1.6 s and 5.8 s; tickets-own-lanes (quiet) 1.2 s and 4.1 s; tickets-own-clock (quiet) 1.3 s and 3.8 s. A run with a 95th percentile over 30 s does not count: requests that late are a third of the 90-second window out of place, which hides wallets from the attacker for a reason that has nothing to do with farebox. The limit was set before the final runs.
+How late requests reached the gateway, median and 95th percentile: key-direct 0.2 s and 0.4 s; key-mixnet 3.4 s and 12.3 s; tickets-one-tunnel 4.5 s and 14.1 s; tickets-own-lanes 1.4 s and 4.4 s; tickets-own-clock 1.6 s and 5.8 s; tickets-own-lanes (quiet) 1.2 s and 4.1 s; tickets-own-clock (quiet) 1.3 s and 3.8 s. These times are longer than those in the routing report because here many customers shared each tunnel, and mix-fetch sends one request at a time to a host, so they queued. A run with a 95th percentile over 30 s does not count: requests that late are a third of the 90-second window out of place, which hides wallets from the attacker for a reason that has nothing to do with farebox. The limit was set before the final runs.
 
 No final run had to be repeated.
 

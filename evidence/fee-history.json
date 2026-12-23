@@ -1,0 +1,24 @@
+{
+ "what": "eth_feeHistory at the 20th percentile. When all of its last 10 rewards are zero, cast send offers a tip of 1 wei, and BSC's nodes refuse a transaction that pays less than their minimum.",
+ "at": "2026-12-23T14:18:34.074Z",
+ "rows": [
+  {
+   "chain": "BSC testnet",
+   "newest": 150166465,
+   "blocks": 1000,
+   "blocksWithRewardZero": 676,
+   "windowsOfTen": 991,
+   "windowsWithNothingElse": 22,
+   "gasPrice": 100000000
+  },
+  {
+   "chain": "BSC mainnet",
+   "newest": 141039431,
+   "blocks": 1000,
+   "blocksWithRewardZero": 17,
+   "windowsOfTen": 991,
+   "windowsWithNothingElse": 0,
+   "gasPrice": 50000000
+  }
+ ]
+}

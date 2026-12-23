@@ -1,83 +1,83 @@
 {
- "at": "2026-12-23T13:06:02.606Z",
+ "at": "2026-12-23T14:31:52.997Z",
  "node": "22.22.0",
  "purchase": {
   "buyer": "0xB8Ea67EcC91adDE4e3C44F668e8AA70c0BCB093C",
-  "book": "18",
-  "buyTx": "0x80b5d24e58f4234183810f4f6b7e09a73d839124b3bf4101a716586af9efba6d",
-  "issueTx": "0x236019feb8f0573ddbd1f96b05814ad09dad2aed25b2e0e10ac5dcb3103c8885",
+  "book": "29",
+  "buyTx": "0x653e281b5876d3c4399f13f8a78cf1daadda04838a9805f81eefa2e18c23840c",
+  "issueTx": "0xccee67240b1690e7b1e8c4b4e2698fb66ab5c120e969359eaa0a2469ec809f8f",
   "goodTickets": 50,
-  "seconds": 40
+  "seconds": 51
  },
  "rows": [
+  {
+   "id": "F5",
+   "flow": "ERC-8004 record of the gateway",
+   "host": "bsc-testnet-dataseed.bnbchain.org",
+   "lane": "purchase",
+   "exit": "185.254.197.162",
+   "status": 200,
+   "ms": 983,
+   "answer": "answered: farebox, chains 97, 5611, 56, 204, open: true"
+  },
+  {
+   "id": "F5",
+   "flow": "ERC-8004 record of the gateway",
+   "host": "bsc-testnet-rpc.publicnode.com",
+   "lane": "purchase",
+   "exit": "185.254.197.162",
+   "status": 200,
+   "ms": 983,
+   "answer": "answered: farebox, chains 97, 5611, 56, 204, open: true"
+  },
+  {
+   "id": "F6",
+   "flow": "price, epoch, key, crowd",
+   "host": "bsc-testnet-dataseed.bnbchain.org",
+   "lane": "purchase",
+   "exit": "185.254.197.162",
+   "status": 200,
+   "ms": 740,
+   "answer": "answered: epoch 0"
+  },
+  {
+   "id": "F6",
+   "flow": "price, epoch, key, crowd",
+   "host": "bsc-testnet-rpc.publicnode.com",
+   "lane": "purchase",
+   "exit": "185.254.197.162",
+   "status": 200,
+   "ms": 740,
+   "answer": "answered: epoch 0"
+  },
   {
    "id": "F9b",
    "flow": "free timetable",
    "host": "farebox-bnb.vercel.app",
    "lane": "lane-0",
-   "exit": "38.7.216.180",
+   "exit": "152.53.149.191",
    "status": 200,
-   "ms": 7676,
+   "ms": 11034,
    "answer": "answered"
-  },
-  {
-   "id": "F5",
-   "flow": "ERC-8004 record of the gateway",
-   "host": "bsc-testnet-dataseed.bnbchain.org",
-   "lane": "purchase",
-   "exit": "152.53.82.11",
-   "status": 200,
-   "ms": 1115,
-   "answer": "answered: farebox, chains 97, 5611, 56, 204, open: true"
-  },
-  {
-   "id": "F5",
-   "flow": "ERC-8004 record of the gateway",
-   "host": "bsc-testnet-rpc.publicnode.com",
-   "lane": "purchase",
-   "exit": "152.53.82.11",
-   "status": 200,
-   "ms": 1115,
-   "answer": "answered: farebox, chains 97, 5611, 56, 204, open: true"
-  },
-  {
-   "id": "F6",
-   "flow": "price, epoch, key, crowd",
-   "host": "bsc-testnet-dataseed.bnbchain.org",
-   "lane": "purchase",
-   "exit": "152.53.82.11",
-   "status": 200,
-   "ms": 618,
-   "answer": "answered: epoch 0"
-  },
-  {
-   "id": "F6",
-   "flow": "price, epoch, key, crowd",
-   "host": "bsc-testnet-rpc.publicnode.com",
-   "lane": "purchase",
-   "exit": "152.53.82.11",
-   "status": 200,
-   "ms": 618,
-   "answer": "answered: epoch 0"
   },
   {
    "id": "F7",
    "flow": "purchase broadcast",
    "host": "bsc-testnet-dataseed.bnbchain.org",
    "lane": "purchase",
-   "exit": "152.53.82.11",
+   "exit": "185.254.197.162",
    "status": 200,
-   "ms": 4048,
-   "answer": "answered: transaction 0x80b5d24e58f4234183810f4f6b7e09a73d839124b3bf4101a716586af9efba6d"
+   "ms": 5360,
+   "answer": "answered: transaction 0x653e281b5876d3c4399f13f8a78cf1daadda04838a9805f81eefa2e18c23840c"
   },
   {
    "id": "F8",
    "flow": "signatures by receipt",
    "host": "bsc-testnet-dataseed.bnbchain.org",
    "lane": "purchase",
-   "exit": "152.53.82.11",
+   "exit": "185.254.197.162",
    "status": 200,
-   "ms": 3493,
+   "ms": 4330,
    "answer": "answered"
   },
   {
@@ -85,79 +85,79 @@
    "flow": "request to issue a book",
    "host": "farebox-bnb.vercel.app",
    "lane": "purchase",
-   "exit": "152.53.82.11",
+   "exit": "185.254.197.162",
    "status": 200,
-   "ms": 7578,
+   "ms": 9689,
    "answer": "answered"
   },
   {
    "id": "F9",
    "flow": "ticketed read",
    "host": "farebox-bnb.vercel.app",
-   "lane": "0x810fc3eefe866d4381e3c5be43b1721ee448d5dc",
-   "exit": "152.53.106.179",
+   "lane": "0x861ae1bc63267ee392a49cb80b871fd2ced6c562",
+   "exit": "167.179.17.77",
    "status": 200,
-   "ms": 8692,
+   "ms": 13943,
    "answer": "answered"
   },
   {
    "id": "F9",
    "flow": "ticketed read, opBNB testnet",
    "host": "farebox-bnb.vercel.app",
-   "lane": "0x810fc3eefe866d4381e3c5be43b1721ee448d5dc",
-   "exit": "152.53.106.179",
+   "lane": "0x861ae1bc63267ee392a49cb80b871fd2ced6c562",
+   "exit": "167.179.17.77",
    "status": 200,
-   "ms": 1530,
-   "answer": "answered: block 236887027"
+   "ms": 2179,
+   "answer": "answered: block 236907552"
   },
   {
    "id": "F9",
    "flow": "ticketed read, BSC mainnet, read only",
    "host": "farebox-bnb.vercel.app",
-   "lane": "0x810fc3eefe866d4381e3c5be43b1721ee448d5dc",
-   "exit": "152.53.106.179",
+   "lane": "0x861ae1bc63267ee392a49cb80b871fd2ced6c562",
+   "exit": "167.179.17.77",
    "status": 200,
-   "ms": 1678,
-   "answer": "answered: block 141029602"
+   "ms": 4400,
+   "answer": "answered: block 141041005"
   },
   {
    "id": "F9",
    "flow": "ticketed read, opBNB mainnet, read only",
    "host": "farebox-bnb.vercel.app",
-   "lane": "0x810fc3eefe866d4381e3c5be43b1721ee448d5dc",
-   "exit": "152.53.106.179",
+   "lane": "0x861ae1bc63267ee392a49cb80b871fd2ced6c562",
+   "exit": "167.179.17.77",
    "status": 200,
-   "ms": 1105,
-   "answer": "answered: block 219656620"
+   "ms": 3914,
+   "answer": "answered: block 219677158"
   },
   {
    "id": "F10",
    "flow": "gas drip",
    "host": "farebox-bnb.vercel.app",
-   "lane": "0x810fc3eefe866d4381e3c5be43b1721ee448d5dc",
-   "exit": "152.53.106.179",
+   "lane": "0x861ae1bc63267ee392a49cb80b871fd2ced6c562",
+   "exit": "167.179.17.77",
    "status": 200,
-   "ms": 1033,
-   "answer": "answered: transaction 0x353bfd18a0d3713e5c2612123b1f098a8ca847ff756a09ebbbd4f05829aa63dc"
+   "ms": 3450,
+   "answer": "answered: transaction 0xe8185a020371fadabbee6839da7c674aef347e4461e3bb53b2e290cb637bd784"
   },
   {
    "id": "F10",
    "flow": "ticketed transaction broadcast",
    "host": "farebox-bnb.vercel.app",
-   "lane": "0x810fc3eefe866d4381e3c5be43b1721ee448d5dc",
-   "exit": "152.53.106.179",
+   "lane": "0x861ae1bc63267ee392a49cb80b871fd2ced6c562",
+   "exit": "167.179.17.77",
    "status": 200,
-   "ms": 1230,
-   "answer": "answered: transaction 0x6a97336b1abb2413a2d3a9d8a7da4092381a1b1fe87caa25475ed7890469c1f2"
+   "ms": 1226,
+   "answer": "answered: transaction 0x326f0f0206cc24fd8afc561c13796a24c7436010c3569313374c66831c6f4378"
   },
   {
    "id": "F11",
    "flow": "the node log: own row, shown for a spent ticket",
    "host": "farebox-bnb.vercel.app",
-   "lane": "0x810fc3eefe866d4381e3c5be43b1721ee448d5dc",
-   "exit": "152.53.106.179",
+   "lane": "0x861ae1bc63267ee392a49cb80b871fd2ced6c562",
+   "exit": "167.179.17.77",
    "status": 200,
-   "ms": 1278,
+   "ms": 1064,
    "answer": "answered: 19 fields"
   },
   {
@@ -165,9 +165,9 @@
    "flow": "the public log",
    "host": "farebox-bnb.vercel.app",
    "lane": "lane-0",
-   "exit": "38.7.216.180",
+   "exit": "152.53.149.191",
    "status": 200,
-   "ms": 2751,
+   "ms": 2987,
    "answer": "answered: 500 rows"
   },
   {
@@ -175,30 +175,30 @@
    "flow": "gateway health",
    "host": "farebox-bnb.vercel.app",
    "lane": "lane-0",
-   "exit": "38.7.216.180",
+   "exit": "152.53.149.191",
    "status": 200,
-   "ms": 1030,
+   "ms": 985,
    "answer": "answered"
   },
   {
    "id": "F4",
    "flow": "echo check and health probe of a lane",
    "host": "api.ipify.org",
-   "lane": "0x810fc3eefe866d4381e3c5be43b1721ee448d5dc",
-   "exit": "152.53.106.179",
+   "lane": "0x861ae1bc63267ee392a49cb80b871fd2ced6c562",
+   "exit": "167.179.17.77",
    "status": 200,
-   "ms": 1170,
+   "ms": 1009,
    "answer": "answered with the exit address"
   }
  ],
  "echo": {
   "service": "https://api.ipify.org",
-  "viaMixnet": "152.53.106.179",
+  "viaMixnet": "167.179.17.77",
   "sameLaneSeenByTheGateway": {
-   "address": "152.53.106.179",
+   "address": "167.179.17.77",
    "onNymsNodeList": true,
-   "country": "NL",
-   "network": 197540
+   "country": "KH",
+   "network": 9902
   },
   "direct": "203.0.113.7",
   "different": true,
@@ -206,24 +206,24 @@
  },
  "tunnels": [
   {
-   "exit": "152.53.82.11",
-   "setupMs": 7534,
-   "readyMs": 13687
+   "exit": "185.254.197.162",
+   "setupMs": 8287,
+   "readyMs": 14800
   },
   {
-   "exit": "38.7.216.180",
-   "setupMs": 6853,
-   "readyMs": 13916
+   "exit": "152.53.149.191",
+   "setupMs": 7413,
+   "readyMs": 13984
   },
   {
-   "exit": "152.53.106.179",
-   "setupMs": 9542,
-   "readyMs": 17114
+   "exit": "167.179.17.77",
+   "setupMs": 8193,
+   "readyMs": 16244
   },
   {
-   "exit": "37.221.208.123",
-   "setupMs": 7456,
-   "readyMs": 12620
+   "exit": "185.100.84.201",
+   "setupMs": 9558,
+   "readyMs": 16620
   }
  ],
  "hostsInsideTheTunnels": [
@@ -237,15 +237,15 @@
   {
    "flow": "eth_blockNumber",
    "host": "farebox-bnb.vercel.app",
-   "firstRequestToThisHost": 5830,
+   "firstRequestToThisHost": 6240,
    "ms": [
-    912,
-    589,
-    1359,
-    1727,
-    2357,
-    1505,
-    2057
+    1013,
+    893,
+    1041,
+    1135,
+    977,
+    1122,
+    1009
    ],
    "answer": "answered"
   },
@@ -254,13 +254,13 @@
    "host": "farebox-bnb.vercel.app",
    "firstRequestToThisHost": null,
    "ms": [
-    824,
-    990,
-    729,
-    780,
-    758,
-    1198,
-    881
+    850,
+    1014,
+    957,
+    1439,
+    2565,
+    1110,
+    1134
    ],
    "answer": "answered"
   },
@@ -269,13 +269,13 @@
    "host": "farebox-bnb.vercel.app",
    "firstRequestToThisHost": null,
    "ms": [
-    1109,
-    882,
-    712,
-    957,
-    743,
-    846,
-    699
+    1113,
+    902,
+    1057,
+    980,
+    2528,
+    1011,
+    1065
    ],
    "answer": "answered"
   },
@@ -284,41 +284,48 @@
    "host": "farebox-bnb.vercel.app",
    "firstRequestToThisHost": null,
    "ms": [
-    812,
-    721,
-    810,
-    865,
-    1114,
-    1023,
-    1701
+    2407,
+    839,
+    1142,
+    1041,
+    813,
+    1312,
+    1084
    ],
    "answer": "answered"
   },
   {
    "flow": "ERC-8004 record read",
    "host": "bsc-testnet-dataseed.bnbchain.org",
-   "firstRequestToThisHost": 5304,
+   "firstRequestToThisHost": 6439,
    "ms": [
-    698,
-    846,
-    735,
-    593,
-    1140,
-    638,
-    1193
+    1007,
+    1188,
+    1049,
+    1157,
+    851,
+    859,
+    859
    ],
    "answer": "answered"
   }
  ],
  "bypass": {
   "main": {
-   "connections": 0
+   "connections": 0,
+   "lookups": 0
   },
+  "lookups": [
+   "nym-exit.bosnia.nymtech.net.ar",
+   "nymin.sproutstake.space",
+   "uzo02.turquoiselab.io",
+   "validator.nymtech.net"
+  ],
   "workers": [
    {
     "tunnelHosts": [
      "validator.nymtech.net:443",
-     "exits-nl-06.aurorasky.org:9001"
+     "uzo02.turquoiselab.io:9001"
     ],
     "afterStart": [],
     "bypass": []
@@ -326,7 +333,7 @@
    {
     "tunnelHosts": [
      "validator.nymtech.net:443",
-     "node-12.privacymeow.fyi:9001"
+     "nym-exit.bosnia.nymtech.net.ar:9001"
     ],
     "afterStart": [],
     "bypass": []
@@ -334,7 +341,7 @@
    {
     "tunnelHosts": [
      "validator.nymtech.net:443",
-     "nym-exit-quwi.bwnym.xyz:9001"
+     "nymin.sproutstake.space:9001"
     ],
     "afterStart": [],
     "bypass": []
@@ -342,7 +349,7 @@
    {
     "tunnelHosts": [
      "validator.nymtech.net:443",
-     "adelita.noisk8.xyz:9001"
+     "uzo02.turquoiselab.io:9001"
     ],
     "afterStart": [],
     "bypass": []
@@ -354,15 +361,15 @@
    {
     "flow": "eth_blockNumber",
     "host": "farebox-bnb.vercel.app",
-    "firstRequestToThisHost": 407,
+    "firstRequestToThisHost": 392,
     "ms": [
-     312,
-     333,
-     309,
-     318,
-     314,
-     313,
-     318
+     315,
+     306,
+     326,
+     295,
+     327,
+     293,
+     307
     ],
     "answer": "answered"
    },
@@ -371,13 +378,13 @@
     "host": "farebox-bnb.vercel.app",
     "firstRequestToThisHost": null,
     "ms": [
-     315,
-     294,
-     319,
-     330,
-     288,
-     303,
-     310
+     307,
+     297,
+     331,
+     314,
+     301,
+     309,
+     312
     ],
     "answer": "answered"
    },
@@ -386,13 +393,13 @@
     "host": "farebox-bnb.vercel.app",
     "firstRequestToThisHost": null,
     "ms": [
-     298,
      304,
-     300,
-     302,
-     313,
-     320,
-     296
+     297,
+     303,
+     305,
+     298,
+     283,
+     303
     ],
     "answer": "answered"
    },
@@ -401,28 +408,28 @@
     "host": "farebox-bnb.vercel.app",
     "firstRequestToThisHost": null,
     "ms": [
-     308,
-     301,
-     319,
+     363,
+     314,
+     290,
      306,
-     310,
-     321,
-     296
+     297,
+     307,
+     311
     ],
     "answer": "answered"
    },
    {
     "flow": "ERC-8004 record read",
     "host": "bsc-testnet-dataseed.bnbchain.org",
-    "firstRequestToThisHost": 389,
+    "firstRequestToThisHost": 375,
     "ms": [
-     92,
+     97,
+     103,
+     98,
+     95,
      94,
-     91,
-     93,
-     93,
-     91,
-     93
+     95,
+     95
     ],
     "answer": "answered"
    }
