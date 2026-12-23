@@ -23,6 +23,8 @@ export const breathe = () => new Promise<void>((r) => requestAnimationFrame(() =
 /** A printed list that fills in: each line gets its seconds when it finishes. Announced politely. */
 export class Steps {
   readonly list = el('ol', { class: 'steps', 'aria-live': 'polite' });
+  /** Told about the step that runs, every half second: its label and its seconds. */
+  tick: (label: string, seconds: string) => void = () => {};
   readonly #rows = new Map<string, { li: HTMLLIElement; time: HTMLSpanElement; note: HTMLSpanElement; from: number; timer: number }>();
   constructor(labels: Record<string, string>) {
     this.add(labels);
@@ -50,7 +52,13 @@ export class Steps {
     if (r.li.dataset.state === 'run') return;
     r.li.dataset.state = 'run';
     r.from = performance.now();
-    r.timer = window.setInterval(() => (r.time.textContent = `${((performance.now() - r.from) / 1000).toFixed(0)} s`), 500);
+    const label = r.li.querySelector('.label')!.textContent!;
+    const show = () => {
+      r.time.textContent = `${((performance.now() - r.from) / 1000).toFixed(0)} s`;
+      this.tick(label, r.time.textContent);
+    };
+    r.timer = window.setInterval(show, 500);
+    show();
   }
   done(key: string, note?: Child): void {
     const r = this.#rows.get(key)!;

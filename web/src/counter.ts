@@ -45,10 +45,10 @@ $('#steps').append(steps.list);
 stage.append(slip({ serial: bytesToHex(crypto.getRandomValues(new Uint8Array(32))).slice(2) }));
 const envelope = el('div', { class: 'envelope' });
 envelope.append(envelopeFront(), el('p', {}, 'The operator punches it without seeing the number inside.'));
-stage.append(envelope, press());
+stage.append(envelope, ...press());
 drum($('#block'), null, '150,000,000');
 
-type Seen = Pick<LogRow, 't_ms' | 'src_ip' | 'is_exit' | 'country' | 'api_key'>;
+type Seen = Pick<LogRow, 't_ms' | 'chain' | 'src_ip' | 'is_exit' | 'country' | 'api_key'>;
 
 async function json<T>(tunnel: Tunnel, url: string, init: { method?: string; body?: string } = {}, timeoutMs = 45_000): Promise<{ status: number; body: T }> {
   const res = await tunnel.fetch(url, { ...init, ...(init.body ? { headers: { 'content-type': 'application/json' } } : {}) }, timeoutMs);
@@ -58,13 +58,17 @@ async function json<T>(tunnel: Tunnel, url: string, init: { method?: string; bod
 /** Where books are not sold, the visitor still rides: a real question, a real answer, and what the gateway wrote about the asking. */
 async function lookAround(tunnel: Tunnel, title: string, why: string): Promise<void> {
   turn('closed');
-  after.replaceChildren(notice(title, why, act(`${REPO}#run-it`, 'Run it yourself', 'line'), recorded(), act('/report', 'Read the routing report', 'line')));
+  after.replaceChildren(notice(title, why, act(`${REPO}#-getting-started`, 'Run it yourself', 'line'), recorded(), act('/report', 'Read the routing report', 'line')));
   void replay().then((r) => after.append(r));
   const ask = $<HTMLButtonElement>('#again');
+  const ready = (yes: boolean) => {
+    ask.disabled = !yes;
+    ask.textContent = yes ? 'Ask again' : 'Asking…';
+  };
   ask.addEventListener('click', () => {
-    ask.disabled = true;
+    ready(false);
     free(tunnel).then(
-      () => (ask.disabled = false),
+      () => ready(true),
       (e: unknown) => {
         said(`${e instanceof MixnetDown ? 'The exit stopped answering. A tab holds one tunnel, so another way in means loading the page again' : e instanceof Error ? e.message : String(e)}.`);
         ask.replaceWith(button('Take another way in', () => location.reload()));
@@ -73,13 +77,14 @@ async function lookAround(tunnel: Tunnel, title: string, why: string): Promise<v
   });
   steps.run('head');
   steps.done('head', `block ${await free(tunnel)}`);
-  ask.disabled = false;
+  ready(true);
 }
 
 const said = (text: string) => ($('#said').textContent = text);
+/** While it waits, the drums' own line says what is going on: on a phone the list of steps is below the fold. */
+steps.tick = (label, seconds) => said(`${label}… ${seconds}`);
 /** The free ride. The gateway answers with the block and with its own row about this request (`?seen`), and with nothing about anybody else. */
 async function free(tunnel: Tunnel): Promise<string> {
-  said('Asking through the mixnet…');
   const { status, body, ms } = await tunnel.fetch(`${gatewayHead(gateway, CHAIN_ID)}?seen=1`);
   if (status !== 200) throw new Error(`The gateway answered ${status} instead of a block`);
   const { block, seen } = JSON.parse(body) as { block: { number: Hex }; seen: Seen };
@@ -93,10 +98,11 @@ async function free(tunnel: Tunnel): Promise<string> {
   // This tab asked an echo service for its exit before; the gateway's own list of exits may still be loading.
   const whose = seen.src_ip === tunnel.exitIp ? 'your tunnel’s exit' : seen.is_exit ? 'a Nym exit' : null;
   card.querySelector('.from')!.replaceChildren(...(seen.src_ip ? ['from ', el('strong', {}, seen.src_ip), whose ? `, ${whose}${where ? ` (${where})` : ''}. Not you.` : ''] : []));
-  const line = el('li', {}, el('span', {}, `${new Date(seen.t_ms).toISOString().slice(11, 19)} UTC`), el('strong', {}, 'latest block'), el('span', {}, seconds));
+  const line = el('li', {}, el('span', {}, `${new Date(seen.t_ms).toISOString().slice(11, 19)} UTC`), el('strong', {}, 'latest block'), el('span', { class: 'chain' }, seen.chain === CHAIN_ID ? 'BSC testnet' : `chain ${seen.chain}`));
   $('#asked').prepend(line);
   $('#asked').lastElementChild!.remove();
   card.querySelector('details')!.hidden = false;
+  card.querySelector<HTMLElement>('.blank')!.hidden = seen.is_exit !== null;
   card.querySelector('pre')!.textContent = JSON.stringify(seen, null, 1);
   return n;
 }
@@ -135,7 +141,11 @@ async function run(): Promise<void> {
     return;
   }
   const tunnel = await connect(steps, after, (step, state) => (state === 'run' ? steps.run(step) : steps.done(step)));
-  if (!tunnel) return;
+  if (!tunnel) {
+    $('#line').textContent = 'The line is down.';
+    said('No way into the mixnet answered. The drums stay still.');
+    return;
+  }
   steps.done('gateway');
   steps.done('exit');
   steps.done('call', `The other end sees exit ${tunnel.exitIp}`);
@@ -146,7 +156,7 @@ async function run(): Promise<void> {
     return lookAround(
       tunnel,
       'Test books are not on sale yet.',
-      'The ticket contract is not on BSC testnet yet: its deployer is waiting for free test BNB. Nothing is faked in the meantime.',
+      'The ticket contract is not on BSC testnet yet: its deployer is waiting for free test BNB.',
     );
   }
   if (!waiting && health.body.funded === false) return lookAround(tunnel, 'The test wallet that pays for you is empty.', 'Our test relay has run out of free test BNB, so nobody can be given a book right now.');
@@ -280,7 +290,7 @@ async function run(): Promise<void> {
   const board = act('/ride', 'Board the bus', 'ticket');
   after.replaceChildren(
     notice('You hold 50 tickets.', 'Board the bus. It loads a new page on purpose: a new tunnel and a new exit, so the counter and the bus see different addresses.', board),
-    el('p', { class: 'small' }, 'Riding straight after buying can be matched by time. The local client waits until 20 new buyers came after you; this demo does not wait, and will tell you whether the node found you. An operator that buys books itself could still count itself among those buyers.'),
+    el('p', { class: 'small' }, 'Riding straight after buying can be matched by time. With two or more wallets the local client holds their clocks until 20 new buyers came after you; with one it only tells you. This demo does not wait, and will tell you whether the node found you. An operator that buys books itself could still count itself among those buyers.'),
   );
 }
 

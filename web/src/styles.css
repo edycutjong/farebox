@@ -57,7 +57,7 @@ a:hover { text-decoration-thickness: 3px; background: #14231d1a; }
 .steps .note { grid-column: 2 / -1; font-size: 15px; overflow-wrap: anywhere; }
 .steps .note:empty { display: none; }
 
-.notice { border: 2px solid var(--ink); border-radius: 3px; background: var(--card); padding: 18px 20px 4px; margin: 18px 0; animation: drop 0.24s cubic-bezier(0.2, 0.9, 0.3, 1); }
+.notice { border: 2px solid var(--ink); border-radius: 3px; background: var(--panel); padding: 18px 20px 4px; margin: 18px 0; animation: drop 0.24s cubic-bezier(0.2, 0.9, 0.3, 1); }
 .notice h3 { margin-bottom: 8px; }
 .notice .acts { margin: 6px 0 16px; }
 @keyframes drop { from { translate: 0 -10px; opacity: 0; } }
@@ -83,11 +83,13 @@ a:hover { text-decoration-thickness: 3px; background: #14231d1a; }
 .stage[data-at='sealed'] .envelope, .stage[data-at='punched'] .envelope { translate: 0 0; opacity: 1; }
 .stage[data-at='sealed'] .slip, .stage[data-at='punched'] .slip { top: 52px; }
 /* The hole is 197,316 on the stage. The pliers slide in along their own axis, close, open again and leave. */
-.stage .die { position: absolute; left: calc(50% - 28px); top: -14px; width: 260px; height: 380px; z-index: 3; opacity: 0; filter: drop-shadow(-3px 9px 6px #14231d66); }
+.stage .die { position: absolute; left: calc(50% - 28px); top: -4px; width: 360px; height: 380px; max-width: none; z-index: 3; opacity: 0; filter: drop-shadow(-3px 9px 6px #14231d66); }
+/* The paper goes between the jaws. */
+.stage .die.under { z-index: 0; }
 .die .up { rotate: 4deg; } .die .low { rotate: -4deg; }
 .stage[data-at='punched'] .die { animation: punch 0.86s; }
 .stage[data-at='punched'] .die .up { animation: squeeze 0.86s; } .stage[data-at='punched'] .die .low { animation: squeeze-low 0.86s; }
-@keyframes punch { 0% { opacity: 0; translate: 46px -142px; animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1); } 8% { opacity: 1; } 24%, 56% { opacity: 1; translate: 0 0; animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5); } 92% { opacity: 1; } 100% { opacity: 0; translate: 46px -142px; } }
+@keyframes punch { 0% { opacity: 0; translate: 100px -111px; animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1); } 8% { opacity: 1; } 24%, 56% { opacity: 1; translate: 0 0; animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5); } 92% { opacity: 1; } 100% { opacity: 0; translate: 100px -111px; } }
 @keyframes squeeze { 0%, 24% { rotate: 4deg; } 30%, 40% { rotate: 0deg; } 54%, 100% { rotate: 4deg; } }
 @keyframes squeeze-low { 0%, 24% { rotate: -4deg; } 30%, 40% { rotate: 0deg; } 54%, 100% { rotate: -4deg; } }
 .stage[data-at='open'] .slip { top: 20px; rotate: -3deg; }
@@ -127,7 +129,7 @@ caption { text-align: left; font: 600 16px var(--body); padding: 0 0 8px; }
 th, td { border: 1px solid var(--rule); padding: 8px 12px; text-align: right; vertical-align: top; }
 th:first-child, td:first-child { text-align: left; }
 thead th { background: var(--ink); color: var(--card); font-weight: 600; }
-tbody tr { transition: background-color 0.12s; } tbody tr:hover, tbody tr.now { background: #fbe3b0; }
+tbody tr { transition: background-color 0.12s; } tbody tr:hover, tbody tr.now { background: #e6efe7; }
 
 .foot { padding: 30px var(--pad) 46px; font-size: 16px; display: grid; gap: 6px; }
 
@@ -148,7 +150,7 @@ tbody tr { transition: background-color 0.12s; } tbody tr:hover, tbody tr.now { 
 .part .n { background: var(--ink); color: var(--bg); padding: 4px 14px 0; }
 .part th, .part td, .measure th, .measure td { text-align: left; }
 .pass { color: var(--after); } .fail { color: var(--before); }
-code { font: 500 0.95em var(--data); overflow-wrap: anywhere; }
+code { font: 500 max(15px, 0.95em) var(--data); overflow-wrap: anywhere; }
 details pre { max-height: 360px; overflow: auto; background: var(--card); padding: 12px; font: 500 15px/1.4 var(--data); }
 
 @media (max-width: 860px) {
