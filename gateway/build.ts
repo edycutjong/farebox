@@ -17,8 +17,10 @@ const built = readdirSync(`${out}/static`, { recursive: true, withFileTypes: tru
 const names = built.map((f) => `/${relative(`${out}/static`, join(f.parentPath, f.name))}`);
 if (names.some((n) => n.endsWith('.js') && readFileSync(`${out}/static${n}`, 'utf8').includes('127.0.0.1:86'))) throw new Error('this is the local test build');
 
-// The offline copy: the pages and what they need to run. The recorded logs are fetched only when somebody pulls the lever.
-const cached = names.filter((n) => !n.includes('/node-log-') && !n.includes('/lane0-tags-') && !n.endsWith('.html') && !n.endsWith('.txt') && !n.includes('baseline'));
+// The offline copy: the pages and what they need to run. Of the recorded logs only the one the ride page works with: fetched there, it
+// would show our web host the visitor's own address in the middle of a ride. The others are fetched when somebody pulls the lever at home.
+const atHome = (n: string) => /\/(node-log|lane0-tags)-/.test(n) && !n.includes('-tickets-own-clock-');
+const cached = names.filter((n) => !atHome(n) && !n.endsWith('.html') && !n.endsWith('.txt') && !n.includes('baseline'));
 const version = createHash('sha256').update(names.sort().join()).update(readFileSync(`${out}/static/index.html`)).digest('hex').slice(0, 12);
 const sw = readFileSync(`${root}web/sw.template.js`, 'utf8').replace('__VERSION__', version).replace('__FILES__', JSON.stringify(['/', '/counter', '/ride', '/report', ...cached.sort()]));
 writeFileSync(`${out}/static/sw.js`, sw);
