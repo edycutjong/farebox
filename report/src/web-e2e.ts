@@ -20,6 +20,7 @@ import type { Forward, RpcAnswer } from '@farebox/gateway/nodes';
 import { Relay } from '@farebox/gateway/relay';
 import { toNode } from '@farebox/gateway/server';
 import { Store } from '@farebox/gateway/store';
+import { BASELINE_POLICY, localPolicy } from '../../gateway/policy.ts';
 import { join, type PublicRow, type Seen } from './public-join.ts';
 import { deploy, GENESIS } from '../../contracts/script/deploy.ts';
 
@@ -67,7 +68,8 @@ try {
     const file = path === '/' ? '/index.html' : extname(path) ? path : `${path}.html`;
     try {
       const body = readFileSync(`${root}web/dist-test${file}`);
-      res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' });
+      // The policy the site ships with, so that a page that only works without it fails here.
+      res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream', 'content-security-policy': file === '/baseline.html' ? BASELINE_POLICY : localPolicy([SITE, NODE]) });
       res.end(body);
     } catch {
       res.writeHead(404).end();
@@ -132,6 +134,7 @@ try {
   check(await page.isVisible('text=It found you.'), 'alone on the bus, the node finds you, and the page says so');
   await page.click('#cheat');
   check((await page.textContent('#cheated'))!.includes('leak guard: WebSocket'), 'a planted WebSocket is stopped by the guard');
+  check(await page.waitForSelector('#cheated :text("Nothing left this tab")', { timeout: 10_000 }).then(() => true, () => false), 'a planted request to a BSC node is stopped by the page policy');
   await shot(page, '04-ride');
   await page.evaluate(() => sessionStorage.setItem('test-exit', '198.51.100.25'));
   await page.getByRole('link', { name: 'Ride again as a second wallet' }).click();
@@ -170,8 +173,11 @@ try {
     const riders: Seen[] = [];
     const relayAddress = relayAccount.address.toLowerCase();
     const head = await chain.getBlockNumber();
-    for (let n = firstBlock; n <= head; n++) {
-      const block = await chain.getBlock({ blockNumber: n, includeTransactions: true });
+    const numbers = Array.from({ length: Number(head - firstBlock) + 1 }, (_, i) => firstBlock + BigInt(i));
+    const blocks: { timestamp: bigint; transactions: { from: Hex; to: Hex | null; input: Hex; value: bigint }[] }[] = [];
+    // Many at a time: the local chain is a few thousand blocks long by now, nearly all of them empty.
+    for (let i = 0; i < numbers.length; i += 100) blocks.push(...(await Promise.all(numbers.slice(i, i + 100).map((blockNumber) => chain.getBlock({ blockNumber, includeTransactions: true })))));
+    for (const block of blocks) {
       for (const tx of block.transactions) {
         const at = Number(block.timestamp) * 1000;
         if (tx.from.toLowerCase() === relayAddress && tx.input === '0x' && tx.to) riders.push({ wallet: tx.to.toLowerCase(), at, what: 'drip' });
@@ -265,8 +271,8 @@ try {
     check(wide <= 375, `375 px, /${path}: page is ${wide} px wide`);
     await shot(phone, `06-phone-${path || 'home'}`);
   }
-  // Expected: no sw.js in the test build, and 425 while a purchase is not final yet.
-  const real = errors.filter((e) => !/425|fetching the script|ERR_FAILED/.test(e));
+  // Expected: no sw.js in the test build, 425 while a purchase is not final yet, and the planted request to a BSC node, which the policy refuses.
+  const real = errors.filter((e) => !/425|fetching the script|ERR_FAILED/.test(e) && !/connect-src|bsc-testnet-dataseed\.bnbchain\.org/.test(e));
   check(real.length === 0, `no page errors${real.length ? `: ${real.slice(0, 4).join(' | ')}` : ''}`);
   await browser.close();
   server.close();

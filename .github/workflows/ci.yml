@@ -40,7 +40,12 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - run: docker build -q -f ci/firewall.Dockerfile -t farebox-firewall .
-      - run: docker run --rm --cap-add NET_ADMIN farebox-firewall
+      # The test tickets reach the container as an environment variable; without them (a fork, a used-up book) the paid rides say NOT RUN.
+      - run: docker run --rm --cap-add NET_ADMIN -e FAREBOX_CI_TICKETS -e CI_RUN_NUMBER -e CI_RUN_ATTEMPT farebox-firewall
+        env:
+          FAREBOX_CI_TICKETS: ${{ secrets.FAREBOX_CI_TICKETS }}
+          CI_RUN_NUMBER: ${{ github.run_number }}
+          CI_RUN_ATTEMPT: ${{ github.run_attempt }}
   # The published numbers come out of the published logs again, byte for byte.
   reproduce:
     runs-on: ubuntu-latest

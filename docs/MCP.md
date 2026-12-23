@@ -4,16 +4,18 @@
 
 ## The one line it needs
 
-Version 1.6.0 has no setting for its node address. Until it does, install it and change one line of your own copy (`node_modules/@bnb-chain/mcp/dist/index.js`, in `getRpcUrl`; the same diff is in [`patches/`](../patches/bnbchain-mcp-1.6.0.patch)):
+Version 1.6.0 has no setting for its node address, so one line changes. [`ci/bnbchain-mcp.sh`](../ci/bnbchain-mcp.sh) installs a pinned copy into `.mcp/`, applies [the patch](../patches/bnbchain-mcp-1.6.0.patch) and starts it. Nothing to edit by hand:
 
 ```sh
-npm i @bnb-chain/mcp@1.6.0   # the scoped name: the package called `bnbchain-mcp` on npm is somebody else's
+sh ci/bnbchain-mcp.sh          # start it; `--path` only prepares it and prints where it is
 ```
 
 ```diff
 -  return rpcUrlMap[chainId] || DEFAULT_RPC_URL;
 +  return process.env[`RPC_URL_${chainId}`] || rpcUrlMap[chainId] || DEFAULT_RPC_URL;
 ```
+
+It uses the scoped name `@bnb-chain/mcp`: the package called `bnbchain-mcp` on npm is somebody else's.
 
 ## Run it
 
@@ -22,7 +24,7 @@ One endpoint serves one chain. Each needs its own folder with a bought book.
 ```sh
 node client/src/main.ts run --chain 97   --port 18545 --home ~/.farebox-97
 node client/src/main.ts run --chain 5611 --port 18546 --home ~/.farebox-5611
-RPC_URL_97=http://127.0.0.1:18545 RPC_URL_5611=http://127.0.0.1:18546 node node_modules/@bnb-chain/mcp/dist/index.js
+RPC_URL_97=http://127.0.0.1:18545 RPC_URL_5611=http://127.0.0.1:18546 sh ci/bnbchain-mcp.sh
 ```
 
 Send one request to each endpoint before the agent does. A tunnel takes longer to start (50 to 55 s in the recorded run, two at once) than the ten seconds the server's library waits.
@@ -31,7 +33,7 @@ Send one request to each endpoint before the agent does. A tunnel takes longer t
 
 A patched run, reads only: no transaction was sent through the server.
 
-[`evidence/mcp-session.json`](../evidence/mcp-session.json): the server answered five tool calls on opBNB testnet and BSC testnet through two local endpoints, on the live gateway and mixnet. The tickets came from books our test buyer bought on a local copy of BSC testnet. `node report/src/mcp-session.ts PATCHED_SERVER HOME_97 HOME_5611` runs it again.
+[`evidence/mcp-session.json`](../evidence/mcp-session.json): the server answered five tool calls on opBNB testnet and BSC testnet through two local endpoints, on the live gateway and mixnet. The tickets came from books our test buyer bought on a local copy of BSC testnet. `node report/src/mcp-session.ts "$(sh ci/bnbchain-mcp.sh --path)" HOME_97 HOME_5611` runs it again.
 
 ## What stays out
 

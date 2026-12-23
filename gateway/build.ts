@@ -4,6 +4,7 @@ import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } f
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
+import { BASELINE_POLICY, PAGE_POLICY } from './policy.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const out = `${root}.vercel/output`;
@@ -33,20 +34,6 @@ await build({
 });
 const functionConfig = { runtime: 'nodejs22.x', handler: 'index.mjs', launcherType: 'Nodejs', shouldAddHelpers: false, maxDuration: 120 };
 writeFileSync(`${out}/functions/api.func/.vc-config.json`, JSON.stringify(functionConfig));
-/** `wss:` has to stay open: gateway names come from the network at run time. No `'self'`: the page cannot call our host at all. */
-const PAGE_POLICY = [
-  "default-src 'none'",
-  "script-src 'self' 'wasm-unsafe-eval'",
-  "worker-src 'self' blob:",
-  "style-src 'self'",
-  "font-src 'self'",
-  "img-src 'self' data:",
-  'connect-src wss: https://validator.nymtech.net',
-  "base-uri 'none'",
-  "form-action 'none'",
-  "frame-ancestors 'none'",
-].join('; ');
-const BASELINE_POLICY = PAGE_POLICY.replace('connect-src wss: https://validator.nymtech.net', 'connect-src https://api.ipify.org');
 const headers = (policy: string) => ({ 'content-security-policy': policy, 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff' });
 const page = (name: string) => ({ src: `^/${name}$`, dest: `/${name}.html`, headers: headers(name === 'baseline' ? BASELINE_POLICY : PAGE_POLICY) });
 const config = {

@@ -22,6 +22,7 @@ a:hover { text-decoration-thickness: 3px; background: color-mix(in srgb, var(--s
 .mono { font-family: var(--data); font-size: 0.9em; overflow-wrap: anywhere; }
 .muted { color: var(--muted); }
 .small { font-size: 15px; }
+.lines > span { display: block; margin-bottom: 6px; }
 [hidden] { display: none !important; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .skip { position: absolute; left: -999px; } .skip:focus { left: 8px; top: 8px; z-index: 9; background: var(--card); padding: 10px 14px; }
@@ -145,6 +146,15 @@ tbody tr { transition: background-color 0.12s; } tbody tr:hover, tbody tr.now { 
   .stage[data-at='punched'] .die { animation: none; }
 }
 
+/* the routing report */
+.part { margin: 46px 0 0; padding-top: 22px; border-top: 3px double var(--ink); }
+.part h2 { display: flex; gap: 18px; align-items: baseline; }
+.part .n { background: var(--ink); color: var(--bg); padding: 4px 14px 0; }
+.part th, .part td, .measure th, .measure td { text-align: left; }
+.pass { color: var(--after); } .fail { color: var(--before); }
+code { font: 500 0.95em var(--data); overflow-wrap: anywhere; }
+details pre { max-height: 360px; overflow: auto; background: var(--card); padding: 12px; font: 500 15px/1.4 var(--data); }
+
 /* the front page */
 .hero { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 20px 40px; padding: 40px var(--pad) 36px; border-bottom: 2px solid var(--ink); overflow: hidden; }
 .hero h1 { font-size: clamp(58px, 8.6vw, 138px); line-height: 0.9; margin: 6px 0 30px; letter-spacing: -0.5px; }
@@ -178,6 +188,7 @@ tbody tr { transition: background-color 0.12s; } tbody tr:hover, tbody tr.now { 
 .track li:first-child { text-align: left; } .track li:last-child { text-align: right; }
 .track li.now { color: var(--slip-2); text-decoration: underline 3px; text-underline-offset: 6px; }
 .verdict { font: 400 clamp(30px, 3.4vw, 46px)/1.08 var(--display); max-width: 22em; min-height: 1.2em; }
+.verdict .small { display: block; margin-top: 10px; font: 500 15px/1.45 var(--body); }
 .always { border-left: 4px solid var(--slip-2); padding-left: 12px; }
 .board { position: relative; max-width: 900px; margin: 18px 0; }
 .board svg.pencil { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }

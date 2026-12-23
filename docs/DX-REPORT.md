@@ -17,8 +17,12 @@ Written while building, with versions and measured numbers. `@nymproject/mix-fet
 | A strict policy works: `connect-src wss: https://validator.nymtech.net`, without `'self'`, with `script-src 'self' 'wasm-unsafe-eval'` and `worker-src 'self' blob:` | 0 violations, headless Chromium | Plan: use it as is |
 | A hidden same-origin iframe gets a second tunnel with its own exit, at the same time | 1 run | An alternative to loading a second page |
 | The browser bundle is large | 18.5 MB, 6.5 MB with gzip | Plan: store it once with a service worker |
-| Native messages with single-use reply blocks | 100 of 100 answered, one receiving client and three senders; medians 1.8 to 2.4 s, slowest 9.1 s | Usable in this test |
+| Native messages with single-use reply blocks ([`evidence/nym-native.txt`](../evidence/nym-native.txt)) | 100 of 100 answered, one receiving client and three senders; medians 1.8 to 2.4 s, slowest 9.1 s | Usable in this test |
 | In native messages, one client keeps one sender tag per recipient, so the receiver can group everything that client sends | 3 clients, 3 tags | A fresh client gives a fresh tag |
+
+### Why there is no exit-free mode
+
+A gateway with a Nym address of its own would need no exit at all: the request never leaves the mixnet, and the answer comes back over single-use reply blocks. We tried it with a small Rust server and three clients, and all 100 questions were answered, with medians of 1.8 to 2.4 s. We do not ship it, for three reasons. It needs the Rust SDK on both sides, so a visitor's browser and a plain `npm ci` would be left out. Its server is a program that has to stay up on a machine, while the rest of the gateway is a function that starts on demand. And it does not remove the thing this project is about: the reply tags show the gateway which questions come from one client, so tickets, one client per wallet and the clocks would still be needed. For a wallet team that runs its own server it is worth a look.
 
 ## BSC
 

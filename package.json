@@ -33,7 +33,8 @@
     "longlog": "node report/src/linking/longlog.ts",
     "go-live": "node contracts/script/go-live.ts",
     "web:e2e": "node report/src/web-e2e.ts",
-    "web:live": "node report/src/web-live.ts"
+    "web:live": "node report/src/web-live.ts",
+    "web:report": "node report/src/browser-report.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",

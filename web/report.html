@@ -15,7 +15,11 @@
 <a class="skip" href="#main">Skip to the content</a>
 <header class="bar"><a class="brand" href="/">FAREBOX</a><nav aria-label="Pages"><a href="/#how">How it works</a><a href="/report" aria-current="page">Routing report</a><a href="/baseline">Your address</a><a href="https://github.com/edycutjong/farebox" target="_blank" rel="noreferrer noopener">Source</a></nav></header>
 <main id="main">
-<section class="side"><h1>Routing report.</h1><p id="when"></p>
+<section class="split measure">
+  <div class="side"><h1>Routing report.</h1><p>Which connections farebox opens, which of them skip the mixnet and why, and what the server at the other end sees. Do not take our word for it: measure it from where you sit.</p></div>
+  <div class="side" id="measure" aria-live="polite"></div>
+</section>
+<section class="side"><h2>What we measured</h2><p id="when"></p>
   <div id="report"></div>
   <h3>Run it yourself</h3><p class="mono">git clone https://github.com/edycutjong/farebox &amp;&amp; cd farebox &amp;&amp; npm ci &amp;&amp; npm run report -- BOOKFILE</p>
   <p><a href="https://github.com/edycutjong/farebox/blob/main/docs/ROUTING-REPORT.md" target="_blank" rel="noreferrer noopener">The full report, with every flow and every clearnet exception</a></p>

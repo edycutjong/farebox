@@ -5,7 +5,7 @@
  */
 export const attempts: string[] = [];
 
-/** The untouched functions, for two things only: the planted request of "Try to cheat", and the local test build. */
+/** The untouched functions, for two things only: the planted request in planted.ts, and the local test build. */
 export const untouched = { fetch: globalThis.fetch.bind(globalThis) };
 
 function refuse(name: string) {

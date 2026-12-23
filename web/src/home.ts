@@ -127,7 +127,7 @@ function lever(): void {
     board.append(svg);
     const base = scores.results[0]!.regression.baseRate;
     $('#verdict').textContent = `The node named ${result.pairs.length} pairs. ${result.right} were right, of ${result.truePairs} true pairs. Guessing gets ${pct(base)} right.`;
-    $('#verdict').append(el('span', { class: 'small', style: 'display:block;font-family:var(--body)' }, 'Trace 1 of 3, run here just now. Solid line: a right pair. Broken line: a wrong one. All three traces are in the table below.'));
+    $('#verdict').append(el('span', { class: 'small' }, 'Trace 1 of 3, run here just now. Solid line: a right pair. Broken line: a wrong one. All three traces are in the table below.'));
   };
   range.addEventListener('input', () => {
     select();
@@ -154,10 +154,10 @@ const NAMES: Record<string, string> = {
   'key-direct busy': 'API key, direct',
   'key-mixnet busy': 'API key, through the mixnet',
   'tickets-one-tunnel busy': 'Tickets, one tunnel',
-  'tickets-own-lanes busy': 'Tickets, a tunnel per wallet, no clock',
-  'tickets-own-clock busy': 'Tickets, a tunnel and a clock per wallet (farebox)',
+  'tickets-own-lanes busy': 'Tickets, a person’s wallets never share a tunnel, no clock',
+  'tickets-own-clock busy': 'The same, and each wallet has a clock (farebox)',
   'no-credential busy': 'Farebox’s log without the ticket (a keyless node)',
-  'tickets-own-lanes quiet': 'Quiet hour: tunnel per wallet, no clock',
+  'tickets-own-lanes quiet': 'Quiet hour: a person’s wallets never share a tunnel, no clock',
   'tickets-own-clock quiet': 'Quiet hour: farebox',
 };
 function table(caption: string, head: string[], rows: (string | number)[][], stops: (string | undefined)[] = []): HTMLTableElement {

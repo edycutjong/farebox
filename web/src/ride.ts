@@ -11,8 +11,8 @@ import { BOOKS, CHAIN_ID, gateway, nodes } from './config.ts';
 import { connect } from './connect.ts';
 import { MixnetDown, type Tunnel } from './door.ts';
 import { $, el, short, sleep, Steps, explorer } from './dom.ts';
-import { attempts, untouched } from './guard.ts';
 import { act, button, lostAnswer, notice, recorded } from './notices.ts';
+import { plant } from './planted.ts';
 import { replay } from './replay.ts';
 import { again, loadBook, loadSeat, saveSeat, settled, takeTicket, type Seat } from './session.ts';
 import { stub } from './slip.ts';
@@ -303,24 +303,7 @@ function guarded(work: () => Promise<void>): void {
 $('#cheat').addEventListener('click', () => {
   const out = $('#cheated');
   out.textContent = '';
-  const say = (text: string) => out.append(el('span', { style: 'display:block' }, text));
-  document.addEventListener('securitypolicyviolation', (e) => say(`The browser refused it: its security policy (${e.effectiveDirective}) blocked a direct request to ${e.blockedURI}.`), { once: true });
-  // The planted request. It goes past our own guard on purpose, so that the browser is the one that stops it.
-  let blocked = false;
-  document.addEventListener('securitypolicyviolation', () => (blocked = true), { once: true });
-  untouched.fetch(`${gateway}/api/health`, { cache: 'no-store' }).then(
-    () => say('LEAK: that request left this tab outside the mixnet.'),
-    async () => {
-      await sleep(150); // the browser reports the violation a moment after it refuses
-      say(blocked ? 'Nothing left this tab.' : 'It failed, but not by the security policy: it may have left this tab.');
-    },
-  );
-  try {
-    // eslint-disable-next-line no-restricted-globals -- planted on purpose, to show the guard stopping it
-    new WebSocket('wss://example.invalid');
-  } catch (e) {
-    say(`${(e as Error).message}. Recorded attempts: ${attempts.join(', ')}.`);
-  }
+  void plant((text) => out.append(el('span', {}, text)));
 });
 
 guarded(run);

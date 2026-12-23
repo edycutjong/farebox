@@ -4,7 +4,8 @@ import { Lane } from '@farebox/client/lane';
 import { Chain } from '@farebox/client/chain';
 import { readRecord } from '@farebox/client/record';
 import { AGENT_ID, BOOKS, CHAIN_ID, GATEWAY, PUBLIC_NODES } from '@farebox/client/pinned';
-import { gatewayHead, rpcRequest } from '@farebox/client/wire';
+import { gatewayHead, gatewayRpc, rpcRequest } from '@farebox/client/wire';
+import { payer, signedTransfer, WALLET } from './calls.ts';
 
 const main = new BypassCheck('app');
 /** A direct call, as a careless library would make it. */
@@ -13,7 +14,17 @@ const direct = () =>
     (r) => `REACHED the node, status ${r.status}`,
     (e: Error & { cause?: { code?: string } }) => `stopped (${e.cause?.code ?? e.name})`,
   );
-const lane = new Lane(60_000);
+/**
+ * Tickets for the paid flows, from a secret of the repository: `{ "firstRun": n, "headers": [...] }`, bought on a local fork with our own keys.
+ * A ticket works once and CI keeps nothing between runs, so each run takes the slot of its own number. No slot left, or no secret: NOT RUN, never PASS.
+ */
+const SLOT = 6;
+const secret = process.env.FAREBOX_CI_TICKETS ? (JSON.parse(process.env.FAREBOX_CI_TICKETS) as { firstRun: number; headers: string[] }) : null;
+const slot = secret ? Number(process.env.CI_RUN_NUMBER) - secret.firstRun : -1;
+const tickets = secret && slot >= 0 && process.env.CI_RUN_ATTEMPT === '1' ? secret.headers.slice(slot * SLOT, (slot + 1) * SLOT) : [];
+const why = !secret ? 'this run has no access to the secret with test tickets' : process.env.CI_RUN_ATTEMPT !== '1' ? 'a repeated run would use its tickets twice' : 'the test tickets are used up';
+
+let lane = new Lane(60_000);
 let exit = '';
 try {
   exit = (await lane.ready).exitIp;
@@ -22,11 +33,12 @@ try {
   process.exit(3);
 }
 let pass = true;
-const flow = async (name: string, url: string, init: Parameters<Lane['fetch']>[1], good: (body: string) => boolean) => {
+type Init = Parameters<Lane['fetch']>[1];
+const flow = async (name: string, url: string, init: Init | (() => Init), good: (body: string) => boolean, status = 200) => {
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      const r = await lane.fetch(url, init, 30_000);
-      const ok = r.status === 200 && good(r.body);
+      const r = await lane.fetch(url, typeof init === 'function' ? init() : init, 30_000);
+      const ok = r.status === status && good(r.body);
       console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}  ${new URL(url).host}  ${r.status}  ${r.ms} ms`);
       pass &&= ok;
       return;
@@ -48,11 +60,43 @@ for (const n of PUBLIC_NODES) {
 }
 await flow('echo', 'https://api.ipify.org', { method: 'GET' }, (b) => b.trim() === exit);
 
-const worker = await lane.bypass();
+// The purchase route: a wallet without funds, so the node refuses the transaction. That it answers is the point here.
+const tx = await payer.signTransaction({ to: BOOKS, value: 0n, gas: 80_000n, gasPrice: 100_000_000n, nonce: 0, chainId: CHAIN_ID, type: 'legacy' });
+await flow('purchase broadcast, refused for lack of funds', PUBLIC_NODES[0], rpcRequest([{ method: 'eth_sendRawTransaction', params: [tx] }]).init, (b) => b.includes('insufficient funds'));
+await flow('request to issue a book, refused: no contract yet', `${GATEWAY}/api/issue/1`, { method: 'POST' }, (b) => b.includes('"error"'), 503);
+
+const workers = [await lane.bypass()];
+if (tickets.length < SLOT) console.log(`NOT RUN  ticketed rides: ${why}`);
+else {
+  // A purchase never shares its tunnel with a ride, so the rides get a new one through the same entry gateway.
+  lane.close();
+  for (let attempt = 0; ; attempt++) {
+    lane = new Lane(60_000);
+    const up = await lane.ready.then(() => true, () => false);
+    if (up) break;
+    lane.close();
+    if (attempt === 2) {
+      console.log('FAIL  no second tunnel for the rides');
+      process.exit(1);
+    }
+  }
+  const paid = (method: string, params: unknown[]) => () => {
+    const authorization = tickets.shift();
+    if (!authorization) throw new Error('no tickets left for this run');
+    return rpcRequest([{ method, params }], { authorization }).init;
+  };
+  const rpc = gatewayRpc(GATEWAY, CHAIN_ID);
+  await flow('ticketed read', rpc, paid('eth_getBalance', [WALLET, 'latest']), (b) => b.includes('"result":"0x'));
+  await flow('ticketed transaction broadcast, refused for lack of funds', rpc, paid('eth_sendRawTransaction', [await signedTransfer(0)]), (b) => b.includes('insufficient funds'));
+  workers.push(await lane.bypass());
+}
+
+const connections = workers.flatMap((w) => w.connections);
+const around = workers.flatMap((w) => w.bypass);
 const allowed = ['validator.nymtech.net', process.env.ENTRY_HOST];
-const others = worker.connections.map((c) => c.host).filter((h) => !allowed.includes(h));
-console.log(`${worker.bypass.length || others.length ? 'FAIL' : 'PASS'}  the lane opened connections to ${[...new Set(worker.connections.map((c) => `${c.host}:${c.port}`))].join(', ')} and nothing else`);
-pass &&= worker.bypass.length === 0 && others.length === 0 && main.connections.length === 0;
+const others = connections.map((c) => c.host).filter((h) => !allowed.includes(h));
+console.log(`${around.length || others.length ? 'FAIL' : 'PASS'}  ${workers.length === 1 ? 'the lane' : 'both lanes'} opened connections to ${[...new Set(connections.map((c) => `${c.host}:${c.port}`))].join(', ')} and nothing else`);
+pass &&= around.length === 0 && others.length === 0 && main.connections.length === 0;
 console.log(`${main.connections.length ? 'FAIL' : 'PASS'}  the main process opened ${main.connections.length} connections`);
 
 console.log('--- planted: a direct call to a BSC node, which has to fail');

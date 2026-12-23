@@ -4,3 +4,4 @@
 .env*
 web/dist
 evidence
+.mcp

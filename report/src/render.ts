@@ -1,6 +1,8 @@
 /** Turns evidence/*.json into docs/ROUTING-REPORT.md. No clock, no network, no number typed by hand: the same files give the same text. */
 import { existsSync, readFileSync } from 'node:fs';
 import type { Timed } from './calls.ts';
+import { nodeClearnet, pageClearnet, type Clear } from './clearnet.ts';
+import { firewallRun } from './firewall.ts';
 import type { Score } from './linking/score.ts';
 
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -76,6 +78,9 @@ export function render(dir: string): string {
   const lanes = lines('lanes.jsonl');
   const options = read('tunnel-config.json');
   const book = read('book.json');
+  const tab = read('browser-report.json');
+  const live = read('clean-browser.json');
+  const chips = read('precompiles.json');
   const scores = maybe('linking/scores.json');
   const long = maybe('linking/longlog.json');
   const check = maybe('linking/prediction-check.json');
@@ -84,9 +89,9 @@ export function render(dir: string): string {
   const out: string[] = [];
   const add = (...s: string[]) => out.push(...s, '');
 
-  add('# Routing report', `Which connections farebox opens, through the mixnet or not, and what the node still learns. Measured on ${day} with Node ${r.node} against live hosts: the farebox gateway, two public BSC testnet nodes and the live Nym mixnet. The numbers of this run come from files in [\`evidence/\`](../evidence).`);
-  add('```', 'npm run report -- BOOKFILE   # measure again, about six minutes', 'npm run report               # write this file again from the evidence', '```');
-  add('**What was not live.** The FareboxBooks contract is not on BSC testnet yet, because the deployer holds no test BNB. The purchase below is broadcast to the live node by a wallet without funds, and the node refuses it: that shows the route, not a sale. Whole purchases ran on a local fork of BSC testnet (`evidence/book.json`). The web page does not exist in this version, so the browser half of parts 1 and 3 is missing.');
+  add('# Routing report', `Which connections farebox opens, through the mixnet or not, and what the node still learns. It covers the local client, measured on ${day} with Node ${r.node}, and the web page, measured on ${String(tab.at).slice(0, 10)} in ${tab.browser}, both against live hosts: the farebox gateway, two public BSC testnet nodes and the live Nym mixnet. **Measure it yourself, without installing anything:** open [the report page](${tab.site}/report) and press “Measure it in this tab”. The numbers of this run come from files in [\`evidence/\`](../evidence).`);
+  add('```', 'npm run report -- BOOKFILE   # measure again, about six minutes', 'npm run report               # write this file again from the evidence', 'npm run web:report           # let the live page measure itself again, about a minute', '```');
+  add('**What was not live.** The FareboxBooks contract is not on BSC testnet yet, because the deployer holds no test BNB. The purchase below is broadcast to the live node by a wallet without funds, and the node refuses it: that shows the route, not a sale. Whole purchases ran on a local fork of BSC testnet (`evidence/book.json`). The check that the contract makes on chain was asked of live nodes without it, see part 8.');
 
   // ── 1 ──
   add('## 1. Every connection', '**Through the mixnet.** Each row was run once for this report. "Lane" is a tunnel of its own.');
@@ -96,20 +101,9 @@ export function render(dir: string): string {
   const inside = r.hostsInsideTheTunnels as string[];
   add(`Name lookups for these hosts travel inside the tunnel too, as DNS over HTTPS to the resolvers farebox sets: ${list((options.options?.dohEndpoints ?? []).map((e: unknown) => (typeof e === 'string' ? e : JSON.stringify(e))))}. Hosts the tunnels themselves report having connected to: ${list(inside)}.`);
   const tunnelHosts = [...new Set((r.bypass.workers as { tunnelHosts: string[] }[]).flatMap((w) => w.tunnelHosts))].sort();
-  add('**On the clearnet, with the reason.**');
-  add(
-    table(
-      ['Flow', 'Host', 'Why'],
-      [
-        ['Topology and exit discovery, at start', '`validator.nymtech.net:443`', 'Belongs to the tunnel: the client needs the list of nodes before it can send a mixnet packet'],
-        ['Mixnet packets', `entry gateways, in this run ${list(tunnelHosts.filter((h) => !h.startsWith('validator.')))}`, 'Belongs to the tunnel. The entry gateway sees our address and not where a request goes'],
-        ['DNS lookups for the two rows above', 'system resolver', 'Names of the tunnel\'s own hosts only. Listed by hand: the socket check cannot see lookups'],
-        ['Direct baseline for parts 2 and 4', list([...new Set((r.baseline.connections as string[]).map((c) => c.replace(/^\w+ /, '')))]), 'On purpose, to have something to compare with. Only `npm run report -- BOOKFILE` does this, last, in a process of its own; `farebox run` never does'],
-        ['Install', 'npm registry, GitHub', 'Once, before any wallet address is known'],
-        ['Links to an explorer or the repository', '`testnet.bscscan.com`, `github.com`', 'Only if a person opens them'],
-      ],
-    ),
-  );
+  const clear = (rows: Clear[]) => table(['Flow', 'Host', 'Why'], rows.map((c) => [c.flow, c.host, c.why]));
+  add('**On the clearnet, with the reason: the local client.**');
+  add(clear(nodeClearnet(list(tunnelHosts.filter((h) => !h.startsWith('validator.'))), list([...new Set((r.baseline.connections as string[]).map((c) => c.replace(/^\w+ /, '')))]))));
   add('The Nym package also contains names of fallback hosts (`nymvpn.com`, `nym-frontdoor.vercel.app`, `rpc.nymtech.net` and others). When we blocked the main host in four ways, version 3.1.2 tried none of them and the tunnel did not start. One run each, in Node, at start only ([`tunnel-fallback.txt`](../evidence/tunnel-fallback.txt)). If a tunnel contacts one after it is up, the check in part 3 fails. One contacted during the start would show up in the list of entry gateways above.');
   add('**On the server side**, after the mixnet. These calls carry the question, never the address of the person who asked: gateway → BSC nodes `data-seed-prebsc-1-s1.bnbchain.org:8545`, `bsc-dataseed.bnbchain.org`, `opbnb-testnet-rpc.bnbchain.org`, `opbnb-mainnet-rpc.bnbchain.org`; gateway → its Postgres database at Neon; gateway → `validator.nymtech.net` for the list of Nym exits. Listed by hand from the source.');
   add('**Not covered:** what your own wallet or script opens besides farebox. A browser wallet asks its default nodes about other networks, and a viem or ethers script follows ERC-3668 lookups on its own unless told not to.');
@@ -119,10 +113,24 @@ export function render(dir: string): string {
     add(`Measured with MetaMask 13.61.1, one account and one connected page, for ${wallet.minutes} minutes. farebox carried its BSC questions: ${wallet.httpRequests} requests, ${wallet.ticketsUsed} tickets, 0 direct connections of the farebox process. **In the same time the wallet itself contacted ${own.length} hosts directly**, among them ${own.slice(0, 3).map(([h, n]) => `\`${h}\` (${n} times)`).join(', ')} and \`api.segment.io\`. farebox cannot hide those. A book of 50 tickets lasts about ${Math.round((50 / wallet.ticketsUsed) * wallet.minutes)} minutes at this rate ([\`wallet-session.json\`](../evidence/wallet-session.json)).`);
   }
 
+  // ── the page ──
+  const runs = (tab.runs as { measured: Json; pageErrors: string[] }[]).map((x) => x.measured);
+  const requests = tab.browserNetworkLog.requests as Record<string, number>;
+  const n = runs.length;
+  add(`### The web page`, `The live page measured itself in ${n} clean browser profiles side by side, each with a tunnel of its own.${tab.failed.length ? ` ${tab.failed.length} more did not get through: ${(tab.failed as Json[]).map((x) => x.failed).join('; ')}.` : ''} **Through the mixnet:**`);
+  add(table(['Flow', 'Host', ...runs.map((_, i) => `Exit, profile ${i + 1}`), 'Answer'], [
+    ...(runs[0]!.timed as Timed[]).map((t) => [t.flow, `\`${t.host}\``, ...runs.map((x) => x.echo.viaMixnet), t.answer]),
+    ['echo check', `\`${String(tab.source.service).replace('https://', '')}\``, ...runs.map((x) => x.echo.viaMixnet), 'answered with the exit address'],
+  ])); // prettier-ignore
+  add('The ticketed read used tickets of ours, bought on a local fork. The page’s other questions, from the counter to the transfer, take the same tunnel: they are in the table of the local client above, the client’s code runs in the page too. While no book is on sale a visitor gets as far as the tunnel and a block number.');
+  add('**On the clearnet, with the reason: the web page.**');
+  add(clear(pageClearnet(list(Object.keys(requests).filter((h) => h.startsWith('wss:')).map((h) => h.replace('wss://', ''))))));
+  add(`**The browser’s own record.** Chromium writes a log of everything its network code does. In all ${n} profiles together the whole browser sent requests to ${list(Object.keys(requests))} and to nobody else. It looked up ${(tab.browserNetworkLog.lookups as string[]).length} names, all of them in that list, tried ${tab.browserNetworkLog.tcpConnections} TCP connections and sent ${tab.browserNetworkLog.udpPacketsSent} UDP packets ([\`browser-report.json\`](../evidence/browser-report.json)). The exits, the BSC nodes and the gateway’s API do not appear in it: those requests left inside the tunnel.`);
+
   // ── 2 ──
   const e = r.echo;
-  add('## 2. Source address', table(['Path', `What ${String(e.service).replace('https://', '')} saw`], [['Through the mixnet', `\`${e.viaMixnet}\``], ['Direct', `\`${e.direct}\` (replaced)`]]));
-  add(`Different addresses: **${e.different ? 'yes' : 'no'}**. ${e.note}`);
+  add('## 2. Source address', table(['Path', `What ${String(e.service).replace('https://', '')} saw`], [['Local client, through the mixnet', `\`${e.viaMixnet}\``], ...runs.map((x, i) => [`Web page, profile ${i + 1}, through the mixnet`, `\`${x.echo.viaMixnet}\``]), ['Direct', `\`${e.direct}\` (replaced)`]]));
+  add(`Different addresses: **${e.different && tab.source.different ? 'yes' : 'no'}**, in both. ${e.note} The page cannot ask directly, its policy forbids that; its direct half was asked by a Node process on the same machine, at the same service.`);
   const g = e.sameLaneSeenByTheGateway;
   add(`The farebox gateway saw \`${g.address}\` on the same lane (${g.country}, AS${g.network}). On Nym's public list of exits: **${g.onNymsNodeList === null || g.onNymsNodeList === undefined ? 'not checked, the gateway had not loaded the list yet' : g.onNymsNodeList ? 'yes' : 'no'}**. ${g.address === e.viaMixnet ? 'It is the address the echo service saw.' : 'It is not the address the echo service saw: the lane changed its exit in between.'}`);
 
@@ -133,12 +141,20 @@ export function render(dir: string): string {
   add(table(['Process', 'Direct connections', 'Verdict'], [['Main process, whole run', r.bypass.main.connections, r.bypass.main.connections === 0 ? 'PASS' : 'FAIL'], [`${w.length} lane workers, whole run`, direct.length, direct.length === 0 ? 'PASS' : `FAIL: ${direct.join(', ')}`]]));
   add(`Seen in the workers after their tunnels were up: ${list([...new Set(w.flatMap((x) => x.afterStart))].sort()) || 'nothing'}.`);
   add('**Does the check work?** Direct requests planted on purpose. FAIL is the right answer here.');
-  const wall = existsSync(`${dir}firewall-ci.txt`) ? readFileSync(`${dir}firewall-ci.txt`, 'utf8') : '';
-  const caught = /bypass check printed: (.*)/.exec(wall)?.[1];
-  const stopped = /firewall: (stopped \S+)/.exec(wall)?.[1];
-  add(table(['Where', 'Planted', 'Output'], [...(caught && stopped ? [['CI container, main process', '`fetch() to bsc-testnet-dataseed.bnbchain.org`', `${caught}. The firewall ${stopped}`]] : []), ...(planted.planted as Json[]).map((p) => [p.where, `\`${p.planted}\``, p.verdict]), ['main process, a contract that asks for an ERC-3668 lookup, viem default', '`readContract`', planted.contractThatAsksForALookup.viemDefault.verdict], ['the same, with the setting farebox uses (`ccipRead: false`)', '`readContract`', planted.contractThatAsksForALookup.withCcipReadOff.verdict]]));
+  const wall = existsSync(`${dir}firewall-ci.txt`) ? firewallRun(readFileSync(`${dir}firewall-ci.txt`, 'utf8')) : null;
+  add(table(['Where', 'Planted', 'Output'], [...(wall ? [['CI container, main process', `\`${wall.planted}\``, `${wall.caught}. The firewall ${wall.stopped}`]] : []), ...(planted.planted as Json[]).map((p) => [p.where, `\`${p.planted}\``, p.verdict]), ['main process, a contract that asks for an ERC-3668 lookup, viem default', '`readContract`', planted.contractThatAsksForALookup.viemDefault.verdict], ['the same, with the setting farebox uses (`ccipRead: false`)', '`readContract`', planted.contractThatAsksForALookup.withCcipReadOff.verdict]]));
   add('**Limits.** The check reports attempts in Node processes that load it. It does not see lookups by the system resolver, and it detects, it does not block. In a worker it also excuses a new connection to a host of the tunnel\'s own start, because a reconnect looks like that: a direct call to exactly those hosts would not be caught. Blocking is the job of a firewall: in CI, one lane runs the flows that need no ticket (gateway health, free timetable, a block number and the ERC-8004 record at both public nodes, the echo check) in a container that can reach only a DNS resolver, Nym\'s API and one entry gateway. They pass, and a planted direct call is stopped ([`firewall-ci.txt`](../evidence/firewall-ci.txt)). Ticketed rides and purchases are not part of that run.');
   const codes = [...new Set((closed.answers as { code: number; message: string }[]).map((a) => `${a.code} ${a.message}`))];
+  const fives = live.runs as Json[];
+  const refused = fives.filter((x) => /security policy \(connect-src\) blocked/.test(x.plantedDirectRequest ?? '')).length;
+  const down = live.mixnetDown as { refusedAfterS: number; saysSo: boolean };
+  add('### The web page: a guard that notices and a policy that blocks', 'Two mechanisms. A **leak guard** replaces `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `RTCPeerConnection` and `sendBeacon` before any other code runs; a call is recorded and throws. Behind it a **Content Security Policy** lets the page connect to Nym’s API and to WebSockets, and to nothing else, not even to the host it came from.');
+  add(table(['Planted in the page', 'Result', 'Verdict'], [
+    ['`new WebSocket()`, by the page’s own code', runs[0]!.planted.guard, runs.every((x) => x.planted.guard) ? 'PASS' : 'FAIL'],
+    ['`fetch()` to a BSC node, past the guard', runs[0]!.planted.policy ?? 'not blocked', runs.every((x) => x.planted.policy && !x.planted.leaked) ? 'PASS' : 'FAIL'],
+  ])); // prettier-ignore
+  add(`The same in all ${n} profiles, and in ${refused} of ${fives.length} further visits of the live site on ${String(live.date).slice(0, 10)} ([\`clean-browser.json\`](../evidence/clean-browser.json)). With nothing planted the leak guard recorded ${runs.reduce((q, x) => q + x.leakGuardBeforeThePlantedOnes.length, 0)} attempts. With Nym’s API and every WebSocket blocked, the page ${down.saysSo ? `said “The mixnet did not answer” after ${down.refusedAfterS} s and showed a dated recording` : 'did not say so in time'}; it has no other way out.`);
+  add('**Limits.** The guard is a check of our own code, not a wall against hostile code. The policy has to allow `wss:` in general, because gateway names are only known at run time, so a hostile script inside the page could still open a WebSocket. There is no such script: the policy also allows no code from any other host.');
   add('### When the mixnet is gone', `We killed every tunnel while the client ran and let no new one start. The endpoint answered \`${codes.join('`, `')}\` after ${closed.secondsUntilAnswer} s, and the main process opened ${closed.connectionsOfTheMainProcess.length} connections. The test cut the start of a tunnel to 6 s; the product waits up to 60 s, four times. farebox has no direct path to fall back to.`);
   const replaced = pool[0]!.replaced;
   const after = `after ${(replaced.msUntilAnswer / 1000).toFixed(1)} s, with ${replaced.ticketsUsed} tickets used: a ticket that may have been seen is never sent twice`;
@@ -161,6 +177,13 @@ export function render(dir: string): string {
   const ready = (r.tunnels as { readyMs: number }[]).map((t) => t.readyMs);
   add(`Starting a tunnel, until its exit has proven that it forwards: median ${(median(ready) / 1000).toFixed(1)} s, slowest ${(Math.max(...ready) / 1000).toFixed(1)} s, ${ready.length} tunnels.`);
   add(`**With several wallets, a read answered from the clock does not wait for this.** After a wallet's first turn, farebox refreshes each wallet on that wallet's own clock and answers your app from the last refresh. In the run below ${clock.answersFromTheLastRefresh} questions were answered at once from there, and ${clock.answersNotYetThere} came before the first refresh and got "no answer yet". For a new wallet that first turn can take a while: half an hour on average for the first one, up to seven days for each further one, so that they do not appear together. The price is age: with the shipped setting a balance is 30 minutes old on average, unless you ask for one wallet with \`farebox live\`.`);
+
+  add('**The web page**, milliseconds, all profiles together. The direct half was taken outside the page, in Node on the same machine.');
+  add(table(['Flow', 'Mixnet median', 'Mixnet slowest', 'Direct median', 'Requests timed'], (runs[0]!.timed as Timed[]).map((t, i) => {
+    const ms = runs.flatMap((x) => (x.timed as Timed[])[i]!.ms);
+    return [t.flow, median(ms), Math.max(...ms), median(tab.baseline.timed[i].ms), ms.length];
+  }))); // prettier-ignore
+  add(`First request to a host from the page: ${[...new Set((runs[0]!.timed as Timed[]).filter((t) => t.firstRequestToThisHost !== null).map((t) => t.host))].map((h) => `\`${h}\` ${median(runs.map((x) => (x.timed as Timed[]).find((t) => t.host === h)!.firstRequestToThisHost!))} ms`).join(', ')} (medians). Starting the page’s tunnel, until its exit had forwarded a request: ${runs.map((x) => (x.readyMs / 1000).toFixed(1)).join(', ')} s.`);
 
   // ── lanes and clock ──
   add('## 5. One wallet, one exit, one clock', `Four test wallets, live tunnels. Exit addresses all different: **${lanes[0]!.exitsAllDifferent ? 'yes' : 'no'}** (${lanes.slice(1).map((l) => `${l.lane} \`${l.exit}\``).join(', ')}).`);
@@ -230,6 +253,9 @@ export function render(dir: string): string {
   const sample = existsSync(`${dir}linking/tune/node-log-tickets-own-clock.jsonl`) ? lines('linking/tune/node-log-tickets-own-clock.jsonl')[0]! : null;
   if (sample) add(list(Object.keys(sample).sort()));
   add('## 8. Purchases', `On a **${String(book.where).split(':')[0]}**: ${book.booksIssued} books bought blind, checked by the contract and issued, for ${book.newBuyers} test buyers of ours, and ${book.testBuyers.goodTickets} tickets that verify. These transactions open in no explorer.`);
+  const [testnet, mainnet] = chips.results as Json[];
+  const says = (c: Json) => `G1ADD ${c.G1ADD.asExpected ? 'correct' : 'WRONG'}, G1MSM over ${c.G1MSM.points} points ${c.G1MSM.asExpected ? 'correct' : 'WRONG'}, pairing over ${c.PAIRING.signatures} blind signatures ${c.PAIRING.allGenuine.asExpected ? 'accepted' : 'NOT ACCEPTED'}, the same with one forged ${c.PAIRING.oneForged.asExpected ? 'refused' : 'NOT REFUSED'}`;
+  add(`**On the live chain**, without our contract: the BLS12-381 precompiles that check a book were asked with \`eth_call\` on ${String(chips.at).slice(0, 10)}. ${testnet!.chain}: ${says(testnet!)}. ${mainnet!.chain}: ${says(mainnet!)}. Inputs are new at every run, the answers are in [\`precompiles.json\`](../evidence/precompiles.json); again with \`node report/src/precompiles.ts\`.`);
   add('## Limits', 'One machine, one day, one place. The mixnet hides where a request comes from; it does not hide what is asked, and the node sees every wallet address you ask about. Transactions and purchases are public on chain, sender included. **We run the only gateway.** It decides when a book is issued, and it can buy books itself, so the number of new buyers can look larger than the crowd really is. The first-ride table above assumes that it does not. Hiding in a crowd needs a crowd: with one user, the node knows who it is.');
   return out.join('\n').trimEnd() + '\n';
 }

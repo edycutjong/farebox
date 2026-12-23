@@ -5,6 +5,11 @@ import { untouched } from './guard.ts';
 
 export interface Tunnel {
   exitIp: string;
+  /** The echo service that told us so: the first of two to answer. */
+  echo: string;
+  /** Milliseconds from the start until the tunnel was up, and until its exit had forwarded a first request. */
+  setupMs: number;
+  readyMs: number;
   fetch(url: string, init?: LaneInit, timeoutMs?: number): Promise<{ status: number; body: string; ms: number }>;
 }
 export type StepName = 'gateway' | 'exit' | 'call';
@@ -58,15 +63,16 @@ export async function openTunnel(onStep: OnStep): Promise<Tunnel> {
   } catch (e) {
     throw new MixnetDown(e instanceof Error ? e.message : String(e));
   }
+  const setupMs = Math.round(performance.now() - started);
   onStep('gateway', 'done', seconds());
   onStep('exit', 'done', seconds());
   onStep('call', 'run');
-  const exitIp = await Promise.any(
+  const { ip: exitIp, url: echo } = await Promise.any(
     ECHO.map(async (url) => {
       const res = await within(mixFetch(url), 25_000, 'the exit forwards nothing');
       const ip = (await res.text()).trim();
       if (!res.ok || !/^[0-9a-f.:]{7,45}$/i.test(ip)) throw new Error('no address');
-      return ip;
+      return { ip, url };
     }),
   ).catch(() => {
     throw new MixnetDown('the exit forwards nothing');
@@ -74,6 +80,9 @@ export async function openTunnel(onStep: OnStep): Promise<Tunnel> {
   onStep('call', 'done', seconds());
   return {
     exitIp,
+    echo,
+    setupMs,
+    readyMs: Math.round(performance.now() - started),
     async fetch(url, init = {}, timeoutMs = 30_000) {
       const t = performance.now();
       // A time-out rejects here, but the request may still arrive: its ticket counts as spent.
@@ -99,6 +108,9 @@ async function directDoor(onStep: OnStep, seconds: () => number): Promise<Tunnel
   let left = test.startsWith('die:') ? Number(test.slice(4)) : Infinity;
   return {
     exitIp: sessionStorage.getItem('test-exit') ?? '198.51.100.7',
+    echo: 'none, local test build',
+    setupMs: 0,
+    readyMs: 0,
     async fetch(url, init = {}) {
       if (left-- <= 0) {
         sessionStorage.removeItem('test-mixnet');

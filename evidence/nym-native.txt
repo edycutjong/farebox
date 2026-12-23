@@ -1,0 +1,8 @@
+server up 5584 ms
+A1: client up 4614 ms, answered 50, median Some(1868) ms, p90 Some(3830), max Some(5050)
+A2: client up 3398 ms, answered 25, median Some(2413) ms, p90 Some(4172), max Some(5774)
+B: client up 6286 ms, answered 25, median Some(1801) ms, p90 Some(7281), max Some(9060)
+server received 100; distinct sender tags 3
+  tag EWEbowSE… carries riders {2}
+  tag 2Xd1MbDJ… carries riders {3}
+  tag 6qX5ffaw… carries riders {1}
