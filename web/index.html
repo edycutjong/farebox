@@ -21,42 +21,140 @@
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
-<header class="bar"><a class="brand" href="/">FAREBOX</a><nav aria-label="Pages"><a href="/#how">How it works</a><a href="/report">Routing report</a><a href="/baseline">Your address</a><a href="https://github.com/edycutjong/farebox" target="_blank" rel="noreferrer noopener">Source</a></nav></header>
+<!--bar-->
 <main id="main">
 <section class="hero">
-  <div>
+  <div class="say">
     <h1>Use a BNB node <em>without an account</em> that ties your <span class="nw">wallets together.</span></h1>
-    <p class="lead">An API key is a customer number: it pins every wallet you check to you. Farebox pays a BNB node with <strong>one-use tickets</strong> instead, sent through the Nym mixnet. The node checks the ticket, not the rider.</p>
-    <div class="acts"><button class="btn" id="take">Try it in this tab</button><span class="small aside" id="sale">No wallet, no funds, BSC testnet. It opens a Nym tunnel and reads a block through it. Test books are not on sale yet.</span></div>
-    <p class="small" id="odds"><strong>Tickets reduced linking, they did not stop it.</strong> In our own test, while the client stayed on, our attacker found 41 of 126 pairs of wallets that belong together (7.9% of its names were right), down from all 126 with an API key. With only 14 wallets awake it found 59 of 84, 29.8% right. A pair it missed is not hidden: two public rules of our client name all 126, among 1,428 wrong ones. <a href="#numbers">All the numbers</a>.</p>
+    <p class="lead">An API key is a customer number: every wallet you check goes on one card. Farebox pays a BNB node with <strong>one-use tickets</strong> instead, sent through the Nym mixnet. The node checks the ticket, not the rider.</p>
+    <div class="acts"><button class="btn" id="take">Try it live in this tab</button><span class="small aside" id="sale">No wallet, no funds, BSC testnet. It opens a Nym tunnel and reads a block through it. Test books are not on sale yet.</span></div>
+    <p class="small" id="odds"><strong>Tickets reduced linking, they did not stop it.</strong> In our own test, while the client stayed on, our attacker found {{busy.right}} of {{pairs}} pairs of wallets that belong together with 48 awake, and {{quiet.right}} of {{quiet.pairs}} with only 14 awake. With an API key it found all {{pairs}}. <a href="#numbers">All the numbers</a></p>
   </div>
-  <figure class="punched"><div id="hero-slip"></div><figcaption>Punched while it was sealed.<br>The operator could not see<br>which ticket was inside.</figcaption></figure>
+  <figure class="machine" id="machine">
+    <div class="yours">
+      <div class="opcard" id="card"><!--card--></div>
+      <div class="push"><button class="btn ticket" id="drop">Drop a ticket</button><p class="small" id="left">One wallet leaves the card with each ticket.</p></div>
+      <i class="bevel"></i>
+      <div class="well" id="well" aria-hidden="true"><!--ticket--></div>
+    </div>
+    <div class="lid"><span>Your side <b>↑</b></span><span>The node’s side <b>↓</b></span><span class="plate">Recorded run, 22 Dec 2026</span></div>
+    <div class="glass" id="hopper"><!--heap--></div>
+    <figcaption id="hopper-count"><!--count--></figcaption>
+  </figure>
 </section>
-<section class="split" id="how">
-  <div class="side node"><h2>With an API key</h2><p>One card per customer. The mixnet hid the address. The key wrote the name back in.</p><div class="customer" id="card"></div></div>
-  <div class="side"><h2>With tickets</h2><p>Paid stubs in a box. Each still shows the wallet it asked about. None says whose wallet that is.</p><div class="slot"></div><div class="glass" id="hopper"></div><p class="glass-count" id="hopper-count"></p></div>
+
+<section class="how" id="how" aria-labelledby="how-title">
+  <div class="say">
+    <h2 id="how-title">Punched while it was sealed.</h2>
+    <p class="lead">How can a node check a ticket and not know who bought it? The operator punches the envelope. The hole goes through the ticket inside, and nobody at the counter has seen which ticket that is.</p>
+    <div class="acts"><button class="btn" id="punch">Punch one here</button><span class="small aside">Real arithmetic, in this tab, with a practice key. The real key’s other half is in the contract.</span></div>
+    <dl class="rules">
+      <dt>One hole for everyone</dt><dd>One key signs all tickets for 60 days. The punch says “paid”, never who.</dd>
+      <dt>No day, no hour, no route</dt><dd>The columns down the sides stay unpunched. A date would be a mark.</dd>
+      <dt>No punch, no pay</dt><dd>The contract checks all {{signatures}} tickets of a book before the operator gets the money.</dd>
+    </dl>
+  </div>
+  <div class="bench"><div class="stage" id="stage"></div></div>
+  <ol class="tape" id="tape" aria-live="polite">
+    <li class="you"><b>Your secret number</b><output></output><small>Made in this tab. It stays under the paper.</small></li>
+    <li class="op"><b>What the operator is handed</b><output></output><small>The number, blinded: a point that says nothing about it.</small></li>
+    <li class="op"><b>What the operator hands back</b><output></output><small>The same point, punched.</small></li>
+    <li class="you"><b>Your ticket, opened</b><output></output><small>When you spend it, the operator reads the number for the first time. Any ticket fits any envelope.</small></li>
+  </ol>
 </section>
+
 <section class="lever" id="lever" aria-labelledby="lever-title">
-  <h2 id="lever-title">Play the node. Try to link them.</h2>
-  <p>A recorded run through the real mixnet: 24 test customers of ours, 48 wallets. The attacker was frozen before the run and runs in your tab on the raw log. Move the lever, then pull.</p>
+  <div class="cab">
+    <h2 id="lever-title">Play the node. Try to link them.</h2>
+    <p>A recorded run through the real mixnet: 24 test customers of ours, 48 wallets. The attacker was frozen before the run and runs in your tab on the raw log.</p>
+    <div class="track"><input type="range" id="stop" min="0" max="3" step="1" value="0" aria-label="How the customers asked"><ol id="stops"><li>API key, direct</li><li>API key, mixnet</li><li>Tickets, one tunnel</li><li>Tickets, own clock</li></ol></div>
+    <div class="acts"><button class="btn ticket" id="pull">Try to link them</button></div>
+  </div>
   <div class="play">
-  <div class="track"><input type="range" id="stop" min="0" max="3" step="1" value="0" aria-label="How the customers asked"><ol id="stops"><li>API key, direct</li><li>API key, mixnet</li><li>Tickets, one tunnel</li><li>Tickets, own clock</li></ol></div>
-  <div class="acts"><button class="btn ticket" id="pull">Try to link them</button></div>
-  <p class="verdict" id="verdict" aria-live="polite"></p>
-  <div id="board"></div>
-  <p class="small always" id="always" hidden></p>
+    <p class="verdict" id="verdict" aria-live="polite"></p>
+    <div id="board"></div>
+    <p class="small always" id="always" hidden></p>
   </div>
 </section>
+
+<section class="route" id="line" aria-labelledby="line-title">
+  <h2 id="line-title">One end sees your IP address. The other end reads your question.</h2>
+  <p class="lead">One request, from your wallet to a BNB node, and what each stop can read.</p>
+  <!--stops-->
+  <div class="outside">
+    <p><strong>Outside the tunnel, always:</strong> Nym’s node list and the entry gateway, which are the tunnel itself. <strong>On this page:</strong> its files come from our web host, which sees your address at each visit. No font service, no analytics, nobody else.</p>
+    <p class="acts"><a class="btn" href="/report">Read the routing report</a><a class="btn line" href="/report#measure">Measure your own tab</a></p>
+  </div>
+</section>
+
+<section class="register" aria-label="What we measured">
+  <div><b class="drum" data-n="{{direct.requests}}">{{direct.requests}}</b><p>requests from the page to a BNB node outside the mixnet. Counted in the browser’s own network log, {{profiles}} clean profiles. <a href="https://github.com/edycutjong/farebox/blob/main/evidence/browser-report.json" target="_blank" rel="noreferrer noopener">Log</a></p></div>
+  <div><b class="drum" data-n="1">1</b><p>answer when one ticket was sent 20 times at once. The other 19: already used. <a href="https://github.com/edycutjong/farebox/blob/main/evidence/double-spend.json" target="_blank" rel="noreferrer noopener">Run</a></p></div>
+  <div><b class="drum" data-n="{{signatures}}">{{signatures}}</b><p>punches checked in one pairing by BSC’s own precompiles, live. One forged among them: refused. <a href="https://github.com/edycutjong/farebox/blob/main/evidence/precompiles.json" target="_blank" rel="noreferrer noopener">Calls</a></p></div>
+  <div><b class="drum" data-n="{{mixnet.high}}">{{mixnet.high}}</b><p>milliseconds, the slowest median of {{flows}} kinds of request through the mixnet. Direct: {{direct.low}} to {{direct.high}}. <a href="https://github.com/edycutjong/farebox/blob/main/evidence/routing-report.json" target="_blank" rel="noreferrer noopener">Timings</a></p></div>
+</section>
+
+<section class="chain" id="chain" aria-labelledby="chain-title">
+  <div class="big">
+    <h2 id="chain-title">BSC checks the punch.</h2>
+    <p>The operator is paid by a contract, and only after BSC’s BLS12-381 precompiles have checked every signature of the book. No tickets within the hour: the buyer takes the money back.</p>
+    <!--holes-->
+    <p class="small">The check runs on live testnet and mainnet nodes. The contract, <code>FareboxBooks</code>, runs on a local fork of BSC testnet today: its deployer has no test BNB yet. There, buying a book used {{gas.buy}} gas and issuing it {{gas.issue}}.</p>
+  </div>
+  <div class="canary"><h3>One book, two chains</h3><p>opBNB has no such precompiles, so books are bought on BSC. The tickets pay on both.</p><!--two-chains--></div>
+  <div><h3>Found on chain, not on our word</h3><p>The gateway’s <a href="https://testnet.bscscan.com/tx/0x197235706e3f2e5265952abdff359952b8dc2ab81e12002dc6ddcfa2e3029c1b" target="_blank" rel="noreferrer noopener">ERC-8004 record</a>, agent 3332, is live on BSC testnet. The local client checks it before it sends anything.</p><!--node-card--></div>
+  <div><h3>A real transaction through Nym</h3><p>A throwaway wallet <a href="https://testnet.bscscan.com/tx/0x958857ecb839d2c2049617bdd1d44ab17d7f00a33b2da7bb4d4ec1c3beff06be" target="_blank" rel="noreferrer noopener">registered itself on BSC testnet</a> through one tunnel, gas paid by MegaFuel. Not a ticket purchase.</p></div>
+  <div><h3>Agents ride too</h3><p>BNB Chain’s own MCP server, one line patched, asked opBNB and BSC five things through farebox. No API key, five answers.</p></div>
+</section>
+
+<section class="run" id="run" aria-labelledby="run-title">
+  <div class="say">
+    <h2 id="run-title">Your wallet keeps its habits.</h2>
+    <p>Point a wallet, a script or an agent at one address on your own machine. Farebox gives each of your wallets its own tunnel and its own clock, and refuses the question that would tie two of them together.</p>
+    <p class="small">Recorded on 22 Dec 2026 with the live gateway and mixnet. The tickets were bought on the local fork.</p>
+    <p class="acts"><a class="btn line" href="https://github.com/edycutjong/farebox#-getting-started" target="_blank" rel="noreferrer noopener">Run it yourself</a></p>
+  </div>
+  <!--terminal-->
+</section>
+
+<section class="notice-board" aria-labelledby="notice-title">
+  <h2 id="notice-title">Notice to riders</h2>
+  <ol>
+    <li><q>Requests about the same address still look related. The mixnet hides where a request comes from, not what it asks.</q></li>
+    <li><q>We run the only gateway, and the web host.</q></li>
+    <li><q>A missed pair is not a hidden pair.</q></li>
+  </ol>
+  <p class="small">Three of the ten limits in the README, word for word. <a href="https://github.com/edycutjong/farebox#-honest-limits-10" target="_blank" rel="noreferrer noopener">Read all ten</a></p>
+</section>
+
 <section class="side" id="numbers">
   <h2>All the runs, not only the good one</h2>
-  <div class="scroll" id="table"></div>
-  <div class="scroll" id="longlog"></div>
-  <h3>Bring your own attacker</h3>
-  <p>Every raw log is in the repository. <span class="mono">npm run attack -- --attacker ./yours.mjs</span> scores your idea on the same runs. <a href="https://github.com/edycutjong/farebox/tree/main/evidence/linking" target="_blank" rel="noreferrer noopener">The logs</a>.</p>
+  <div class="scroll" id="table"><!--numbers--></div>
+  <p class="small wide"><!--always--> Quiet hour: all 14 wallets on 5 exits. Also true: two public rules of our own client, with no times and no tokens, name all {{rules.right}} pairs at about the same precision, among {{rules.wrong}} wrong ones. A pair the attacker missed is not hidden.</p>
+  <p class="small wide"><strong>Leave it on.</strong> Simulated, not measured: a client that runs 45 minutes a day is linked almost completely after ten days. <a href="/report#longlog">The simulation</a></p>
+  <p><strong>Bring your own attacker.</strong> <code>npm run attack -- --attacker ./yours.mjs</code> scores your idea on the same <a href="https://github.com/edycutjong/farebox/tree/main/evidence/linking" target="_blank" rel="noreferrer noopener">raw logs</a>.</p>
 </section>
-<footer class="foot"><span>What the node still learns: requests about the same address look related, the purchase is public, and we run the only gateway. The wallets in the recorded runs are our own test wallets.</span><span>Testnet only. No real money anywhere.</span></footer>
+
+<section class="ask" id="ask" aria-labelledby="ask-title">
+  <h2 id="ask-title">You may talk to the driver.</h2>
+  <div>
+    <details open><summary>Doesn’t the mixnet already solve this?</summary><p>It hides your IP address. In the key run above the requests came through the mixnet too, and one key still put four wallets on one card.</p></details>
+    <details><summary>So my wallets can’t be linked any more?</summary><p>They can. Tickets reduced linking, they did not stop it. Most of the drop comes from each wallet’s own random timer, and only while the client stays on.</p></details>
+    <details><summary>What is live, and what is not yet?</summary><p>Live: the gateway, the mixnet, the tunnel in this page, reads on BSC and opBNB, the ERC-8004 record. On a local fork: the ticket contract and every purchase, until the deployer has test BNB. So nobody outside can buy a ticket today.</p></details>
+    <details><summary>Could the operator punch my ticket with a special hole?</summary><p>The key is in the contract, one for each epoch, and the contract refuses the same key twice. The client reads it from two public nodes and checks every ticket against it before you ride.</p></details>
+    <details><summary>What happens when the mixnet is down?</summary><p>Nothing is sent. The local endpoint answers {{dead.code}}, and its main process opened {{dead.connections}} connections in our test.</p></details>
+    <details><summary>What does privacy cost me?</summary><p>About a second a request, {{tunnel.start}} to start a tunnel, and tickets: MetaMask with one wallet used {{wallet.tickets}} in {{wallet.minutes}} minutes.</p></details>
+  </div>
+</section>
 </main>
+<footer class="foot">
+  <div class="sink" aria-hidden="true"><!--last-ticket--></div>
+  <p class="last">The node checks the ticket,<br>not the rider.</p>
+  <p class="acts"><a class="btn" href="/counter">Try it live in this tab</a><a class="btn line" href="/pitch">Pitch deck</a><a class="btn line" href="https://github.com/edycutjong/farebox" target="_blank" rel="noreferrer noopener">Source on GitHub</a></p>
+  <p class="small">Testnet only, no real money anywhere, not audited. The wallets in the recorded runs are our own test wallets. MIT licence.</p>
+</footer>
 <noscript><div class="side"><p><strong>This page needs JavaScript and WebAssembly to reach the mixnet.</strong> Nothing was sent. The routing report and the code are in the <a href="https://github.com/edycutjong/farebox">repository</a>.</p><!--recorded-run--></div></noscript>
 <script type="module" src="/src/home.ts"></script>
+<script type="module" src="/src/punch.ts"></script>
 </body>
 </html>

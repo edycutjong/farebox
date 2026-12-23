@@ -15,6 +15,11 @@ describe('same-site anchors', () => {
     expect(wanted).toContain('lever');
     for (const id of wanted) expect(home, `/#${id}`).toContain(`id="${id}"`);
   });
+  it('every /page#name link has its id on that page', () => {
+    const wanted = pages.flatMap((f) => [...read(f).matchAll(/href="\/([a-z]+)#([a-z-]+)"/g)].map((m) => [m[1]!, m[2]!] as const));
+    expect(wanted.length).toBeGreaterThan(0);
+    for (const [page, id] of wanted) expect(read(`${page}.html`), `/${page}#${id}`).toContain(`id="${id}"`);
+  });
   it('every #name link in a page has its id on that page', () => {
     for (const page of pages) {
       const html = read(page);

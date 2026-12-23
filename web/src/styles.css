@@ -1,13 +1,5 @@
-@font-face { font-family: SGC; src: url(/fonts/sgco.woff2) format('woff2'); font-display: swap; }
-@font-face { font-family: Franklin; src: url(/fonts/franklin.woff2) format('woff2'); font-weight: 400 800; font-display: swap; }
-@font-face { font-family: Sometype; src: url(/fonts/sometype.woff2) format('woff2'); font-weight: 400 700; font-display: swap; }
-:root {
-  --bg: #bfd3c6; --panel: #d5e2d7; --card: #f3efe2; --ink: #14231d; --muted: #3f564b;
-  --slip: #f39c86; --slip-2: #f4cf63; --before: #b3231b; --after: #0e5a48; --rule: #8faa9b;
-  --display: SGC, 'Arial Narrow', sans-serif; --body: Franklin, 'Helvetica Neue', Arial, sans-serif; --data: Sometype, ui-monospace, monospace;
-  --pad: clamp(18px, 4vw, 56px);
-}
-* { box-sizing: border-box; }
+@import './base.css';
+
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 500 18px/1.48 var(--body); overflow-x: hidden; }
 body[data-local-test]::before { content: 'LOCAL TEST BUILD — ' attr(data-local-test); display: block; background: var(--before); color: #fff; font: 500 15px var(--data); padding: 6px var(--pad); }
@@ -16,8 +8,11 @@ h1 { font-size: clamp(48px, 7vw, 92px); }
 h2 { font-size: clamp(38px, 4.4vw, 58px); }
 h3 { font-size: 32px; }
 p { margin: 0 0 18px; max-width: 36em; }
+.lead { font-size: 21px; max-width: 32em; text-wrap: pretty; }
+.nw { white-space: nowrap; }
+.aside { max-width: 27em; text-wrap: pretty; }
 a { color: inherit; text-decoration-thickness: 1.5px; text-underline-offset: 3px; transition: text-decoration-thickness 0.12s, background-color 0.12s; }
-a:hover { text-decoration-thickness: 3px; background: color-mix(in srgb, var(--slip-2) 55%, transparent); }
+a:hover { text-decoration-thickness: 3px; background: #14231d1a; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .mono { font-family: var(--data); font-size: 0.9em; overflow-wrap: anywhere; }
 .muted { color: var(--muted); }
@@ -68,18 +63,6 @@ a:hover { text-decoration-thickness: 3px; background: color-mix(in srgb, var(--s
 @keyframes drop { from { translate: 0 -10px; opacity: 0; } }
 
 /* the slip */
-.slip, .stub { display: block; max-width: 100%; height: auto; filter: drop-shadow(0 8px 10px #14231d38); }
-.stock { fill: var(--slip); }
-.slip g, .slip text, .stub text { fill: var(--ink); }
-.slip path.line, .slip .numbers path, .stub path.line { stroke: var(--ink); stroke-width: 1; fill: none; }
-.slip .numbers path { stroke-width: 0.5; }
-.slip .numbers text, .slip g.mono text, .slip text.mono, .stub g.mono text { font-family: var(--data); font-weight: 600; }
-.slip .gothic text, .stub text.gothic { font-family: var(--display); }
-.slip .gothic text.mono { font-family: var(--data); font-weight: 700; }
-.slip .block { fill: var(--ink); }
-.slip .reversed text { fill: var(--slip); }
-.slip .small, .slip .small text { font: 600 11.5px var(--body); }
-.slip .target { fill: none; stroke: var(--ink); stroke-width: 1.2; stroke-dasharray: 3 3; }
 .stage .hole { transition: opacity 0.04s linear 0.25s; }
 .stage[data-at='punched'] .hole, .stage[data-at='open'] .hole { opacity: 1; }
 
@@ -117,7 +100,7 @@ a:hover { text-decoration-thickness: 3px; background: color-mix(in srgb, var(--s
 .rows li .rest { grid-column: 1 / -1; color: var(--muted); overflow-wrap: anywhere; }
 .rows details { grid-column: 1 / -1; }
 .rows summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
-.rows summary:hover { background: color-mix(in srgb, var(--slip-2) 55%, transparent); }
+.rows summary:hover { background: #14231d14; }
 .rows pre { margin: 6px 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 500 15px/1.4 var(--data); background: #fffdf6; padding: 10px; max-height: 340px; overflow: auto; }
 
 dl.facts { display: grid; grid-template-columns: auto 1fr; margin: 0 0 22px; border-top: 2px solid var(--ink); }
@@ -155,95 +138,22 @@ tbody tr { transition: background-color 0.12s; } tbody tr:hover, tbody tr.now { 
 code { font: 500 0.95em var(--data); overflow-wrap: anywhere; }
 details pre { max-height: 360px; overflow: auto; background: var(--card); padding: 12px; font: 500 15px/1.4 var(--data); }
 
-/* the front page */
-.hero { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 20px 40px; padding: 40px var(--pad) 36px; border-bottom: 2px solid var(--ink); overflow: hidden; }
-.hero h1 { font-size: clamp(50px, 6.7vw, 116px); line-height: 0.9; margin: 0 0 24px; letter-spacing: -0.5px; max-width: 7.1em; }
-.hero h1 em { font-style: normal; display: inline-block; background: var(--slip); padding: 0.06em 0.36em 0.15em 0.18em; margin: 0.07em 0 0 -0.12em; rotate: -1.2deg; clip-path: polygon(0 0, 97.6% 0, 99% 14%, 98% 26%, 99.6% 40%, 98.2% 55%, 99.4% 70%, 98% 84%, 99% 100%, 0 100%); }
-.lead { font-size: 21px; max-width: 34em; text-wrap: pretty; margin-bottom: 18px; }
-.nw { white-space: nowrap; }
-.aside { max-width: 27em; }
-#odds { max-width: 46em; margin: 16px 0 0; }
-.punched { position: relative; margin: 0 -10px -36px; align-self: end; }
-.punched #hero-slip { width: min(100%, 430px); aspect-ratio: 456 / 790; margin: 0 auto; rotate: 4deg; overflow: visible; }
-.punched .lift { filter: drop-shadow(1px 2px 1px #14231d66) drop-shadow(3px 9px 10px #14231d44); }
-.punched figcaption { position: absolute; top: 76%; left: 0; right: 30px; max-width: 17em; margin: 0 auto; rotate: 4deg; text-wrap: balance; font-size: 18px; line-height: 1.35; font-weight: 600; text-align: center; }
-.customer { background: #fffdf6; box-shadow: 0 14px 24px -14px #14231d88; font: 500 15px/1.35 var(--data); position: relative; padding-bottom: 8px; }
-.customer header { display: flex; justify-content: space-between; align-items: end; gap: 12px; border-bottom: 3px double var(--ink); padding: 16px 18px 8px; }
-.customer header > b { font: 400 44px/1 var(--display); color: var(--before); }
-.customer header span { text-align: right; } .customer header span b { display: block; }
-.customer ul { list-style: none; margin: 0; padding: 0 16px 0 40px; }
-.customer li { display: grid; grid-template-columns: 5em 1fr auto; gap: 0 12px; padding: 9px 0; border-bottom: 1px solid #b9c7d6; }
-.customer li { animation: drop 0.22s ease-out calc(var(--i) * 90ms) backwards; }
-/* The rows are written first, then the pencil ties them. */
-.customer > svg { animation: tie 0.7s cubic-bezier(0.4, 0, 0.3, 1) 0.85s backwards; }
-@keyframes tie { from { clip-path: inset(-8px -8px 100% -8px); } to { clip-path: inset(-8px); } }
-#how .side:not(.seen) :is(li, svg) { animation-play-state: paused; }
-.customer > svg { position: absolute; left: 8px; top: 78px; width: 30px; height: calc(100% - 92px); }
-.glass.tall { height: 100%; }
-#hopper { height: 420px; }
-#hopper .stub { width: min(188px, 44%); }
-.lever { background: var(--ink); color: var(--card); padding: 44px var(--pad); }
-.lever p { max-width: 46em; }
-.lever :focus-visible { outline-color: var(--slip-2); }
-.track { max-width: 860px; margin: 26px 0 8px; }
-.track input { appearance: none; width: 100%; height: 46px; background: linear-gradient(#5c7267, #5c7267) center / calc(100% - 40px) 7px no-repeat; margin: 0; cursor: pointer; }
-.track input::-webkit-slider-thumb { appearance: none; width: 36px; height: 44px; background: var(--slip-2); border-radius: 4px; border: 2px solid var(--ink); box-shadow: 0 3px 0 #0008; transition: scale 0.12s; }
-.track input:hover::-webkit-slider-thumb { scale: 1.1; }
-.track input::-moz-range-thumb { width: 32px; height: 40px; background: var(--slip-2); border-radius: 4px; }
-.track ol { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 2fr 2fr 1fr; font-weight: 600; font-size: 15px; line-height: 1.3; }
-.track li { text-align: center; cursor: pointer; padding: 10px 4px; min-height: 44px; transition: background-color 0.12s; }
-.track li:hover { background: #ffffff1c; }
-.track li:first-child { text-align: left; } .track li:last-child { text-align: right; }
-.track li.now { color: var(--slip-2); text-decoration: underline 3px; text-underline-offset: 6px; }
-.verdict { font: 400 clamp(30px, 3.4vw, 46px)/1.08 var(--display); max-width: 22em; min-height: 1.2em; }
-.verdict .small { display: block; margin-top: 10px; font: 500 15px/1.45 var(--body); }
-.always { border-left: 4px solid var(--slip-2); padding-left: 12px; }
-/* Keeps its place when the stop has no note, so the board does not jump under the lever. */
-.always[hidden] { display: block !important; visibility: hidden; }
-.board { position: relative; max-width: 900px; margin: 18px 0; }
-.board svg.pencil { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.wallets { display: grid; grid-template-columns: repeat(8, 1fr); gap: 34px 14px; }
-.wallets span { position: relative; z-index: 1; font: 500 12px var(--data); text-align: center; background: var(--card); color: var(--ink); padding: 5px 0; border-radius: 2px; }
-.pencil path { fill: none; stroke: #ff6a5e; stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
-/* The node draws every pair in red, because it cannot tell which are right. Then the truth: right ones stay, wrong ones break. */
-.lever { --truth: 1.6s; }
-.pencil path.right { animation: draw 0.5s ease-out var(--d) forwards, right 0.3s ease-out var(--truth) forwards; }
-.pencil path.wrong { animation: draw 0.5s ease-out var(--d) forwards, wrong 0.45s ease-in var(--truth) forwards; }
-.verdict .truth b { font-weight: inherit; color: #ff6a5e; }
-.verdict .truth { animation: tell 0.3s ease-out var(--truth) backwards; }
-@keyframes right { to { stroke-width: 3.6; } }
-@keyframes wrong { to { stroke: #c9b8ae; stroke-width: 1.2; stroke-dasharray: 0.02 0.015; opacity: 0.42; } }
-@keyframes tell { from { opacity: 0; } }
-@keyframes draw { to { stroke-dashoffset: 0; } }
 @media (max-width: 860px) {
+  .bar { gap: 6px 14px; }
   .bar nav { margin-left: -9px; }
-  .hero { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 30px 18px; }
-  /* on a phone the picture comes right after the button */
-  .hero > div { display: contents; }
-  .hero > .punched { order: 1; margin: 26px 0 0; }
-  .hero > div > #odds { order: 2; margin: 0; }
-  .punched { margin: 0 0 -30px; }
-  .punched #hero-slip { width: min(100%, 380px); }
-  .punched figcaption { font-size: 16px; }
-  .wallets { gap: 30px 6px; }
-  .wallets span { font-size: 11px; }
-  .lever { padding: 30px 18px; }
-  /* four labels of the same width, two lines at most, one rule under the chosen one */
-  .track ol { grid-template-columns: repeat(4, 1fr); gap: 6px; }
-  .track li { text-wrap: balance; } .track li.now { text-decoration: none; box-shadow: inset 0 -3px var(--slip-2); }
-  .lever .track { position: sticky; bottom: 0; background: var(--ink); z-index: 3; }
   .counter > .side:last-child { order: 0; }
+}
+@media (max-width: 620px) {
+  /* one row: the other two are in the page itself and in its last lines */
+  .bar { flex-wrap: nowrap; padding-top: 26px; }
+  .bar nav { flex-wrap: nowrap; margin: 0 -9px 0 0; font-size: 15px; gap: 0; }
+  .bar nav a { padding: 11px 8px; white-space: nowrap; }
+  .bar nav a:is([href='/#how'], [href='/baseline']):not([aria-current]) { display: none; }
+  .bar nav a[href^='https'] { display: none; }
+  .bar .brand { font-size: 30px; }
 }
 @media (max-width: 480px) {
   body { font-size: 17px; }
-  .customer header > b { font-size: 36px; white-space: nowrap; }
-  .customer li { grid-template-columns: 5em 1fr; }
-  .customer li span:last-child { grid-column: 2; }
   .rows li { grid-template-columns: 1fr auto; }
-  /* one card per run: its name on top, the three values under it */
-  #table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  #table tr { display: grid; grid-template-columns: 1fr 1.15fr 1fr; border: 1px solid var(--rule); border-top-width: 2px; }
-  #table td { border: 0; padding: 4px 10px 9px; text-align: left; }
-  #table td:first-child { grid-column: 1 / -1; padding-top: 9px; font-weight: 700; }
-  #table td:not(:first-child)::before { content: attr(data-head); display: block; font: 500 12.5px/1.3 var(--body); color: var(--muted); }
 }
+@media (max-width: 350px) { .bar nav a[href='/pitch']:not([aria-current]) { display: none; } }

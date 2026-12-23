@@ -1,0 +1,57 @@
+/**
+ * Every measured number on the static pages, read from the evidence when the page is built. In the pages they stand as
+ * `{{name}}`; a name that is not here stops the build, so a figure cannot outlive the file it came from.
+ */
+import { readFileSync } from 'node:fs';
+
+const read = (name: string) => readFileSync(new URL(`../evidence/${name}`, import.meta.url), 'utf8');
+const json = <T>(name: string) => JSON.parse(read(name)) as T;
+
+interface Count { named: number; right: number; truePairs: number; precision: number; baseRate: number; auc: number; surePairs: number }
+export interface Score { mode: string; hour: 'busy' | 'quiet'; label: string | null; strongest: 'regression' | 'ratios'; regression: Count; ratios: Count; rulesOnly?: { named: number; right: number } }
+interface Timed { flow: string; ms: number[] }
+
+const median = (list: number[]): number => {
+  const s = [...list].sort((a, b) => a - b);
+  return s.length % 2 ? s[(s.length - 1) / 2]! : (s[s.length / 2 - 1]! + s[s.length / 2]!) / 2;
+};
+const count = (n: number) => n.toLocaleString('en-US');
+const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
+
+export const { results } = json<{ results: Score[] }>('linking/scores.json');
+export const score = (mode: string, hour: 'busy' | 'quiet' = 'busy'): Count & { label: string | null; rulesOnly: Score['rulesOnly'] } => {
+  const r = results.find((x) => x.mode === mode && x.hour === hour)!;
+  return { ...r[r.strongest], label: r.label, rulesOnly: r.rulesOnly };
+};
+
+export function facts(): Record<string, string> {
+  const [key, busy, quiet] = [score('key-mixnet'), score('tickets-own-clock'), score('tickets-own-clock', 'quiet')];
+  const report = json<{ timed: Timed[]; tunnels: { readyMs: number }[]; baseline: { timed: Timed[] } }>('routing-report.json');
+  const medians = (t: Timed[]) => t.map((x) => median(x.ms)).sort((a, b) => a - b);
+  const [mixnet, direct] = [medians(report.timed), medians(report.baseline.timed)];
+  const spent = json<{ rounds: { sentAtOnce: number; statuses: Record<string, number> }[] }>('double-spend.json').rounds;
+  if (spent.some((r) => r.sentAtOnce !== 20 || r.statuses['200'] !== 1)) throw new Error('double-spend.json changed: the page says 1 of 20');
+  const { profiles, browserNetworkLog: net } = json<{ profiles: number; browserNetworkLog: { requests: Record<string, number> } }>('browser-report.json');
+  const direct_ = Object.keys(net.requests).filter((u) => !/^https:\/\/(farebox-bnb\.vercel\.app|validator\.nymtech\.net)$|^wss:/.test(u));
+  const curve = json<{ results: { PAIRING: { signatures: number; allGenuine: { asExpected: boolean }; oneForged: { asExpected: boolean } } }[] }>('precompiles.json').results;
+  if (!curve.every((c) => c.PAIRING.allGenuine.asExpected && c.PAIRING.oneForged.asExpected)) throw new Error('precompiles.json has a check that did not go as expected');
+  const gas = json<{ runs: { tickets: number; firstBook: { buy: number; issue: number } }[] }>('gas.json').runs.find((r) => r.tickets === 50)!.firstBook;
+  const dead = json<{ connectionsOfTheMainProcess: string[]; answers: { code: number }[] }>('fail-closed.json');
+  const wallet = json<{ minutes: number; ticketsUsed: number }>('wallet-session.json');
+  const planted = json<{ planted: { verdict: string }[]; allCaught: boolean }>('planted.json');
+  if (!planted.allCaught || planted.planted.some((p) => !p.verdict.startsWith('FAIL'))) throw new Error('planted.json: a planted leak was not caught');
+  return {
+    'planted': String(planted.planted.length),
+    'key.right': count(key.right), 'pairs': count(busy.truePairs),
+    'busy.right': count(busy.right), 'busy.precision': pct(busy.precision), 'busy.chance': pct(busy.baseRate),
+    'quiet.right': count(quiet.right), 'quiet.pairs': count(quiet.truePairs), 'quiet.precision': pct(quiet.precision), 'quiet.chance': pct(quiet.baseRate),
+    'rules.right': count(busy.rulesOnly!.right), 'rules.wrong': count(busy.rulesOnly!.named - busy.rulesOnly!.right), 'rules.named': count(busy.rulesOnly!.named),
+    'mixnet.low': count(Math.round(mixnet[0]!)), 'mixnet.high': count(Math.round(mixnet.at(-1)!)), 'direct.low': count(Math.round(direct[0]!)), 'direct.high': count(Math.round(direct.at(-1)!)), 'flows': String(mixnet.length),
+    'tunnel.start': `${(median(report.tunnels.map((t) => t.readyMs)) / 1000).toFixed(1)} s`,
+    'direct.requests': String(direct_.length), 'profiles': String(profiles),
+    'signatures': String(curve[0]!.PAIRING.signatures), 'gas.buy': count(gas.buy), 'gas.issue': count(gas.issue),
+    'dead.code': String(dead.answers[0]!.code), 'dead.connections': String(dead.connectionsOfTheMainProcess.length),
+    'version': `v${(JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }).version}`,
+    'wallet.minutes': String(wallet.minutes), 'wallet.tickets': String(wallet.ticketsUsed),
+  };
+}

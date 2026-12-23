@@ -12,7 +12,7 @@ export const $ = <T extends Element = HTMLElement>(selector: string): T => {
   if (!found) throw new Error(`no ${selector}`);
   return found;
 };
-export const short = (hex: string, n = 4): string => `${hex.slice(0, 2 + n)}…${hex.slice(-n)}`;
+export { short } from './paper.ts';
 export const link = (href: string, text: string) => el('a', { href, target: '_blank', rel: 'noreferrer noopener' }, text);
 /** The explorer is an ordinary web page: following the link leaves from the visitor's own address, so it says so. */
 export const explorer = (tx: string, text: string) => link(`${EXPLORER}/tx/${tx}`, `${text} (opens outside the mixnet)`);

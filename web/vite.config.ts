@@ -1,26 +1,36 @@
-import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
+import { facts } from './facts.ts';
+import { riders, slots } from './static.ts';
 
-const page = (name: string) => fileURLToPath(new URL(`./${name}.html`, import.meta.url));
+const PAGES = ['index', 'counter', 'ride', 'report', 'baseline'];
 
-interface Score { mode: string; hour: string; label: string | null; strongest: 'regression' | 'ratios'; regression: Count; ratios: Count }
-interface Count { named: number; right: number; truePairs: number }
-
-/** Without JavaScript the recorded run is still there, as words and numbers: written from the scores at build time. */
-function recordedRun() {
-  const { results } = JSON.parse(readFileSync(new URL('../evidence/linking/scores.json', import.meta.url), 'utf8')) as { results: Score[] };
-  const stops = [['key-direct', 'API key, direct'], ['key-mixnet', 'API key, mixnet'], ['tickets-one-tunnel', 'Tickets, one tunnel'], ['tickets-own-clock', 'Tickets, own clock']] as const;
-  const rows = stops.map(([mode, name]) => {
-    const r = results.find((x) => x.mode === mode && x.hour === 'busy')!;
-    const c = r[r.strongest];
-    return `<tr><th scope="row">${name}</th><td>${c.named}</td><td>${c.right} of ${c.truePairs}</td></tr>`;
-  });
-  return `<p><strong>The recorded run, 22 Dec 2026.</strong> 24 test customers of ours, 48 wallets, through the real mixnet. An attacker frozen beforehand named pairs of wallets that share a customer. Guessing gets 3.7% right.</p><table><thead><tr><th scope="col">How they asked</th><th scope="col">Pairs named</th><th scope="col">Real pairs found</th></tr></thead><tbody>${rows.join('')}</tbody></table><p>With tickets and own clocks, 5 exits carried all 48 wallets, and the client never switched off.</p>`;
-}
+/** Fills the pages from the evidence: `<!--name-->` with a drawn part, `{{name}}` with a number. An unknown name stops the build. */
+const fromEvidence = (): Plugin => {
+  const known = facts();
+  return {
+    name: 'from-evidence',
+    resolveId: (id) => (id === 'virtual:riders' ? '\0riders' : undefined),
+    load: (id) => (id === '\0riders' ? `export default ${JSON.stringify(riders)}` : undefined),
+    transformIndexHtml: {
+      order: 'pre',
+      handler: (html, { filename }) => {
+        const page = filename.replace(/^.*\/|\.html$/g, '');
+        const filled = html.replace(/<!--([a-z-]+)-->/g, (_, name: string) => {
+          if (!slots[name]) throw new Error(`${page}: no part called ${name}`);
+          return slots[name](page);
+        });
+        return filled.replace(/\{\{([\w.]+)\}\}/g, (_, name: string) => {
+          if (!known[name]) throw new Error(`${page}: no fact called ${name}`);
+          return known[name];
+        });
+      },
+    },
+  };
+};
 
 export default defineConfig({
-  plugins: [{ name: 'recorded-run', transformIndexHtml: (html) => html.replace('<!--recorded-run-->', recordedRun) }],
+  plugins: [fromEvidence()],
   build: {
     // The local test build goes elsewhere, so that it can never be uploaded by mistake.
     outDir: process.env.VITE_DIRECT ? 'dist-test' : 'dist',
@@ -28,7 +38,7 @@ export default defineConfig({
     modulePreload: { polyfill: false },
     assetsInlineLimit: 0,
     chunkSizeWarningLimit: 20_000,
-    rollupOptions: { input: { index: page('index'), counter: page('counter'), ride: page('ride'), report: page('report'), baseline: page('baseline') } },
+    rollupOptions: { input: Object.fromEntries(PAGES.map((name) => [name, fileURLToPath(new URL(`./${name}.html`, import.meta.url))])) },
   },
   server: { fs: { allow: ['..'] } },
 });

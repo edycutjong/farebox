@@ -1,0 +1,23 @@
+/* What every page and the deck share: the faces, the colours, the paper. */
+@font-face { font-family: SGC; src: url(/fonts/sgco.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Franklin; src: url(/fonts/franklin.woff2) format('woff2'); font-weight: 400 800; font-display: swap; }
+@font-face { font-family: Sometype; src: url(/fonts/sometype.woff2) format('woff2'); font-weight: 400 700; font-display: swap; }
+:root {
+  --bg: #bfd3c6; --panel: #d5e2d7; --card: #f3efe2; --ink: #14231d; --muted: #3f564b;
+  --slip: #f39c86; --slip-2: #f4cf63; --before: #b3231b; --after: #0e5a48; --rule: #8faa9b;
+  --display: SGC, 'Arial Narrow', sans-serif; --body: Franklin, 'Helvetica Neue', Arial, sans-serif; --data: Sometype, ui-monospace, monospace;
+  --pad: clamp(18px, 4vw, 56px);
+}
+* { box-sizing: border-box; }
+.slip, svg.stub { display: block; max-width: 100%; height: auto; filter: drop-shadow(0 8px 10px #14231d38); }
+.stock { fill: var(--slip); }
+.slip g, .slip text, .stub text { fill: var(--ink); }
+.slip path.line, .slip .numbers path, .stub path.line { stroke: var(--ink); stroke-width: 1; fill: none; }
+.slip .numbers path { stroke-width: 0.5; }
+.slip .numbers text, .slip g.mono text, .slip text.mono, .stub g.mono text { font-family: var(--data); font-weight: 600; }
+.slip .gothic text, .stub text.gothic { font-family: var(--display); }
+.slip .gothic text.mono { font-family: var(--data); font-weight: 700; }
+.slip .block { fill: var(--ink); }
+.slip .reversed text { fill: var(--slip); }
+.slip .small, .slip .small text { font: 600 11.5px var(--body); }
+.slip .target { fill: none; stroke: var(--ink); stroke-width: 1.2; stroke-dasharray: 3 3; }

@@ -65,7 +65,7 @@ async function ride(tunnel: Tunnel, seat: Seat, calls: Call[]): Promise<RpcAnswe
 
 function drop(header: string, seat: Seat, method: string): void {
   const serial = bytesToHex(decodeHeader(header).serial).slice(2);
-  const s = stub({ serial, wallet: short(privateKeyToAccount(seat.key).address), method, mine: true });
+  const s = stub({ serial, wallet: short(privateKeyToAccount(seat.key).address), note: method }, true);
   const n = $('#box').childElementCount;
   s.style.left = `${[4, 46, 24, 52, 10, 36, 0, 48][n % 8]}%`;
   s.style.bottom = `${Math.floor(n / 2) * 30 - 34}px`;
