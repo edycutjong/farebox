@@ -1,8 +1,8 @@
 {
   "what": "every book sold by FareboxBooks on live BSC testnet (chain 97), read back from its events",
   "command": "node report/src/live-books.ts",
-  "at": "2026-12-23T13:09:33.631Z",
-  "upToBlock": 150157281,
+  "at": "2026-12-23T13:39:55.954Z",
+  "upToBlock": 150161317,
   "note": "Every buyer up to this block was a test wallet of ours.",
   "deploy": {
     "token": {
@@ -25,11 +25,11 @@
     }
   },
   "totals": {
-    "books": 18,
-    "issued": 17,
-    "refunded": 0,
-    "waiting": 1,
-    "buyers": 9
+    "books": 23,
+    "issued": 22,
+    "refunded": 1,
+    "waiting": 0,
+    "buyers": 14
   },
   "books": [
     {
@@ -74,13 +74,20 @@
       "id": 3,
       "buyer": "0x9026c9f973B409BEC07Be8954de44D4F6d3376e6",
       "paidBy": "the buyer",
-      "outcome": "waiting",
+      "outcome": "refunded: never issued, the buyer took the money back",
       "buy": {
         "tx": "0x5b7529389df6b3f899f299c7374da65bec7a4dad05045ae5e0f8f69c85f284ed",
         "explorer": "https://testnet.bscscan.com/tx/0x5b7529389df6b3f899f299c7374da65bec7a4dad05045ae5e0f8f69c85f284ed",
         "gas": 281672,
         "block": 150153148
-      }
+      },
+      "refund": {
+        "tx": "0x04e16afa9249d003881f75b6c42be472ce5cd32ae44d0a15f1d885901151af63",
+        "explorer": "https://testnet.bscscan.com/tx/0x04e16afa9249d003881f75b6c42be472ce5cd32ae44d0a15f1d885901151af63",
+        "gas": 43539,
+        "block": 150161301
+      },
+      "secondsBetween": 3676
     },
     {
       "id": 4,
@@ -366,6 +373,101 @@
         "block": 150156569
       },
       "secondsBetween": 14
+    },
+    {
+      "id": 19,
+      "buyer": "0x896a08DDA5845165dD1a3d930f0DA92B5457f79b",
+      "paidBy": "our relay, for an order the buyer signed",
+      "outcome": "issued: the contract checked all 50 signatures, then paid the operator",
+      "buy": {
+        "tx": "0xeddcb9de05efadd425777c425d1ad2462aaaaa697e747b3d4d138031abea988c",
+        "explorer": "https://testnet.bscscan.com/tx/0xeddcb9de05efadd425777c425d1ad2462aaaaa697e747b3d4d138031abea988c",
+        "gas": 297556,
+        "block": 150158974
+      },
+      "issue": {
+        "tx": "0xfe1a1adfbab0241894677ac309992c7e48f15bb70c4181b760bcfd32ab4ea7a7",
+        "explorer": "https://testnet.bscscan.com/tx/0xfe1a1adfbab0241894677ac309992c7e48f15bb70c4181b760bcfd32ab4ea7a7",
+        "gas": 1167741,
+        "block": 150158980
+      },
+      "secondsBetween": 2
+    },
+    {
+      "id": 20,
+      "buyer": "0x7b80509BF3e94a60cD7B7C05a9E333BC5eDf0816",
+      "paidBy": "our relay, for an order the buyer signed",
+      "outcome": "issued: the contract checked all 50 signatures, then paid the operator",
+      "buy": {
+        "tx": "0x8c44c1e5e0ac693cf3308ea9197ebe826f3ea62a8199de310fe24d5576c07296",
+        "explorer": "https://testnet.bscscan.com/tx/0x8c44c1e5e0ac693cf3308ea9197ebe826f3ea62a8199de310fe24d5576c07296",
+        "gas": 297628,
+        "block": 150159226
+      },
+      "issue": {
+        "tx": "0x4e64524becf5932701ff07798bbf75d0407a3f854203740ce8743f5b5c310105",
+        "explorer": "https://testnet.bscscan.com/tx/0x4e64524becf5932701ff07798bbf75d0407a3f854203740ce8743f5b5c310105",
+        "gas": 1167789,
+        "block": 150159240
+      },
+      "secondsBetween": 6
+    },
+    {
+      "id": 21,
+      "buyer": "0x192A3dF47F2191fdf8e7eeddc9Aa76b3de1E8B0d",
+      "paidBy": "our relay, for an order the buyer signed",
+      "outcome": "issued: the contract checked all 50 signatures, then paid the operator",
+      "buy": {
+        "tx": "0x84e311fa469c43b5c4edf4813cde44d41eb6095d7761500a6d5a0b1c5c7962d3",
+        "explorer": "https://testnet.bscscan.com/tx/0x84e311fa469c43b5c4edf4813cde44d41eb6095d7761500a6d5a0b1c5c7962d3",
+        "gas": 297496,
+        "block": 150159569
+      },
+      "issue": {
+        "tx": "0xde9d5c6f337e0a005bcdddcf70c78d9d7286dbd285d6896967353e151ed0d833",
+        "explorer": "https://testnet.bscscan.com/tx/0xde9d5c6f337e0a005bcdddcf70c78d9d7286dbd285d6896967353e151ed0d833",
+        "gas": 1167657,
+        "block": 150159576
+      },
+      "secondsBetween": 3
+    },
+    {
+      "id": 22,
+      "buyer": "0x81Ed27D9D0990BE468e7a6bcA2c08096f76afd37",
+      "paidBy": "our relay, for an order the buyer signed",
+      "outcome": "issued: the contract checked all 50 signatures, then paid the operator",
+      "buy": {
+        "tx": "0x34653dc18970fb14451979c8e43fe04629b5e5f4a7e37626bdab7eea61f40ca0",
+        "explorer": "https://testnet.bscscan.com/tx/0x34653dc18970fb14451979c8e43fe04629b5e5f4a7e37626bdab7eea61f40ca0",
+        "gas": 297424,
+        "block": 150159836
+      },
+      "issue": {
+        "tx": "0x0fedde0587612f7a6f09f9091a75f5754325215725871fa123ff4fa6440f4d9b",
+        "explorer": "https://testnet.bscscan.com/tx/0x0fedde0587612f7a6f09f9091a75f5754325215725871fa123ff4fa6440f4d9b",
+        "gas": 1167585,
+        "block": 150159842
+      },
+      "secondsBetween": 3
+    },
+    {
+      "id": 23,
+      "buyer": "0xC17df6b17FB363e8aD87215389F6843dF322D643",
+      "paidBy": "our relay, for an order the buyer signed",
+      "outcome": "issued: the contract checked all 50 signatures, then paid the operator",
+      "buy": {
+        "tx": "0xaead1668b66422cc5e820962ea0b386ab1c21360403846bbb78a0a8db01b1c7a",
+        "explorer": "https://testnet.bscscan.com/tx/0xaead1668b66422cc5e820962ea0b386ab1c21360403846bbb78a0a8db01b1c7a",
+        "gas": 297544,
+        "block": 150160119
+      },
+      "issue": {
+        "tx": "0x448024b83b21362ef2b3e298a3c2b024d9d21cb343093f4c863db7033cf9cb77",
+        "explorer": "https://testnet.bscscan.com/tx/0x448024b83b21362ef2b3e298a3c2b024d9d21cb343093f4c863db7033cf9cb77",
+        "gas": 1167705,
+        "block": 150160125
+      },
+      "secondsBetween": 3
     }
   ]
 }
