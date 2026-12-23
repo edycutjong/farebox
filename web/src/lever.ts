@@ -3,7 +3,7 @@ import { el } from './dom.ts';
 import { attack, scores, STOPS, type Named, type Stop } from './recorded.ts';
 
 const NS = 'http://www.w3.org/2000/svg';
-const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
+const pct = (n: number) => `${(n * 100).toFixed(1).replace('.0', '')}%`;
 export const alwaysSay = scores.results.find((r) => r.mode === 'tickets-own-clock' && r.hour === 'busy')!.label ?? '';
 
 /** The wallets as chips and every pair the node named as a pencil line. */
@@ -35,7 +35,7 @@ function draw(into: Element, { wallets, pairs, right }: Named): void {
 }
 
 /** Runs the attacker in this tab and shows first what the node says, then the truth (`--truth` in the stylesheet). */
-const NOTE = 'Trace 1 of 3, the node’s best, run here just now. Solid line: right. Broken: wrong. The table below adds up all three.';
+const NOTE = 'There were {n} to find. Trace 1 of 3, the node’s best, run here just now. Solid line: right. Broken: wrong. The table below adds up all three.';
 export async function play(stop: Stop, board: Element, verdict: Element, current: () => boolean, note = NOTE): Promise<Named | undefined> {
   verdict.textContent = 'The node is reading its log…';
   const result = await attack(stop);
@@ -44,8 +44,8 @@ export async function play(stop: Stop, board: Element, verdict: Element, current
   const guessing = pct(scores.results[0]!.regression.baseRate);
   verdict.replaceChildren(
     `The node named ${result.pairs.length} pairs. `,
-    el('span', { class: 'truth' }, el('b', {}, `${result.right} were right`), `, of ${result.truePairs} true pairs. Guessing gets ${guessing} right.`),
-    el('span', { class: 'small truth' }, note),
+    el('span', { class: 'truth' }, el('b', {}, `${result.right} were right`), `: ${pct(result.right / result.pairs.length)}, where guessing gets ${guessing}.`),
+    el('span', { class: 'small truth' }, note.replace('{n}', String(result.truePairs))),
   );
   return result;
 }

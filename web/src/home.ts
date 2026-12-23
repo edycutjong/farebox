@@ -23,6 +23,8 @@ $('#take').addEventListener('click', async () => {
   location.assign('/counter');
 });
 
+// On a phone the recorded run is a screen and a half of small print: it opens on demand there. Without JavaScript it stays open.
+if (matchMedia('(max-width: 700px)').matches) $<HTMLDetailsElement>('#termbox').open = false;
 const moving = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** Once, when enough of it is on the screen. */
 const whenSeen = (node: Element, threshold: number, then: () => void) =>

@@ -27,7 +27,7 @@ node client/src/main.ts run --chain 5611 --port 18546 --home ~/.farebox-5611
 RPC_URL_97=http://127.0.0.1:18545 RPC_URL_5611=http://127.0.0.1:18546 sh ci/bnbchain-mcp.sh
 ```
 
-Send one request to each endpoint before the agent does. A tunnel takes longer to start (about 23 s in the recorded run, two at once) than the ten seconds the server's library waits.
+Send one request to each endpoint before the agent does. In the recorded run each tunnel took about 14 s to start and each first answer about 23 s to come, longer than the ten seconds the server's library waits.
 
 ## What was recorded
 
@@ -37,4 +37,4 @@ A patched run, reads only: no transaction was sent through the server.
 
 ## What stays out
 
-The server's balance tools ask for a private key, so the session does not call them and gives the agent no key. opBNB is served for reading: the gateway refuses to broadcast there. opBNB has no BLS12-381 precompiles, so books are bought on BSC and only the requests go to opBNB.
+The server's balance tools ask for a private key, so the session does not call them and gives the agent no key. Both mainnets, BSC and opBNB, are served for reading only: the gateway refuses to broadcast there. opBNB has no BLS12-381 precompiles, so books are bought on BSC and only the requests go to opBNB.

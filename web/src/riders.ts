@@ -32,7 +32,7 @@ export interface Riders {
 }
 
 /** What a row asked: its first call, and how many more came with it. */
-const asks = (method: string) => {
+export const asks = (method: string) => {
   const calls = method.split('+');
   return calls.length > 1 ? `${calls[0]} +${calls.length - 1}` : method;
 };

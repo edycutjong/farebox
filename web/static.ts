@@ -61,7 +61,7 @@ function twoChains(): string {
   const paid = (name: string, note: string) => stub({ serial: '', wallet: name, note });
   const when = new Date(at);
   if (when.toISOString().slice(0, 10) !== '2026-12-22') throw new Error('routing-report.json is from another day: the caption under the two stubs says 22 Dec 2026');
-  return `<div class="pair">${paid('BSC testnet', 'balance, nonce, tokens')}${paid('opBNB testnet', `block ${block}`)}</div><p class="small">Two paid rides of one report run, 22 Dec 2026, ${when.toISOString().slice(11, 16)} UTC.</p>`;
+  return `<div class="pair">${paid('BSC testnet', 'balance, nonce, tokens')}${paid('opBNB testnet', `block ${block}`)}</div><p class="small">Two paid rides of one report run, 22 Dec 2026, ${when.toISOString().slice(11, 16)} UTC. The tickets were bought on a local fork.</p>`;
 }
 
 /** The node keeps a card about its customers. This is the card about the node. */
@@ -81,7 +81,7 @@ function terminal(): string {
   const show = ({ command, output }: { command: string; output: string }) => `<p class="l cmd">${text(command)}</p><p class="l${output.startsWith('Error') ? ' no' : ''}">${text(output)}</p>`;
   const refused = step('cast call 0x337610d27c682E347C9cD60BD4b3b107C9d34dDd allowance');
   if (!refused.command.includes(':18546') || !step('cast balance').command.includes(':18545')) throw new Error('apps.json: the refused call was not made at a second start');
-  return `<div class="term" id="term" tabindex="0" role="region" aria-label="Recorded terminal session"><p class="t">farebox run, one wallet</p>${said.map((l) => `<p class="l">${text(l)}</p>`).join('')}<p class="t">Your usual tools</p>${show(step('cast block-number'))}${show(step('cast balance'))}<p class="t">Started again, two wallets</p>${show(refused)}</div>`;
+  return `<div class="term" id="term" tabindex="0" role="region" aria-label="Recorded terminal session"><p class="t">farebox run, one wallet</p>${said.map((l) => `<p class="l">${text(l)}</p>`).join('')}<p class="t">Your usual tools</p><p class="l">…</p>${show(step('cast block-number'))}${show(step('cast balance'))}<p class="l">…</p><p class="t">Started again, two wallets</p>${show(refused)}</div>`;
 }
 
 const NAMES: Record<string, string> = {
@@ -91,8 +91,8 @@ const NAMES: Record<string, string> = {
   'tickets-own-lanes busy': 'Tickets, a person’s wallets never share a tunnel, no clock',
   'tickets-own-clock busy': 'The same, and each wallet has a clock (farebox)',
   'no-credential busy': 'Farebox’s log without the ticket, as a keyless node has it (same by construction)',
-  'tickets-own-lanes quiet': 'Quiet hour: a person’s wallets never share a tunnel, no clock',
-  'tickets-own-clock quiet': 'Quiet hour: farebox',
+  'tickets-own-lanes quiet': 'Quiet run: a person’s wallets never share a tunnel, no clock',
+  'tickets-own-clock quiet': 'Quiet run: farebox',
 };
 function table(caption: string, head: string[], rows: (string | number)[][], stops: (string | undefined)[] = []): string {
   return `<table role="table"><caption>${text(caption)}</caption><thead><tr>${head.map((h) => `<th scope="col">${text(h)}</th>`).join('')}</tr></thead><tbody>${rows
@@ -101,8 +101,8 @@ function table(caption: string, head: string[], rows: (string | number)[][], sto
 }
 const numbers = () =>
   table(
-    'Measured. Three traces (quiet hour: six runs), pairs of wallets of one customer. The stronger of two attackers is quoted.',
-    ['How the customers asked', 'Pairs found', 'Names that were right', 'AUC (0.5 = guessing)'],
+    'Measured. Three traces (quiet: six runs), pairs of wallets of one customer. The stronger of two attackers is quoted.',
+    ['How the customers asked', 'Pairs found', 'Guesses that were right', 'AUC (0.5 = guessing)'],
     results.map((r) => {
       const s = r[r.strongest];
       return [NAMES[`${r.mode} ${r.hour}`] ?? r.mode, `${s.right} of ${s.truePairs}`, pct(s.precision), s.auc.toFixed(2)];
@@ -121,7 +121,7 @@ function recordedRun(): string {
     const c = score(mode);
     return `<tr><th scope="row">${name}</th><td>${c.named}</td><td>${c.right} of ${c.truePairs}</td></tr>`;
   });
-  return `<p><strong>The recorded run, 22 Dec 2026.</strong> 24 test customers of ours, 48 wallets, four runs, all but the first through the real mixnet. An attacker frozen beforehand named pairs of wallets that share a customer. Guessing gets 3.7% right.</p><table><thead><tr><th scope="col">How they asked</th><th scope="col">Pairs named</th><th scope="col">Real pairs found</th></tr></thead><tbody>${rows.join('')}</tbody></table><p>With tickets and own clocks, 5 exits carried all 48 wallets, and the client never switched off.</p>`;
+  return `<p><strong>The recorded run, 22 Dec 2026.</strong> 24 customers played by our script, 48 wallets, four runs, all but the first through the real mixnet. An attacker frozen beforehand named pairs of wallets that share a customer. Guessing gets 3.7% right.</p><table><thead><tr><th scope="col">How they asked</th><th scope="col">Pairs named</th><th scope="col">Real pairs found</th></tr></thead><tbody>${rows.join('')}</tbody></table><p>With tickets and own clocks, 5 exits carried all 48 wallets, and the client never switched off. With only 14 wallets riding, in six runs, the attacker found ${score('tickets-own-clock', 'quiet').right} of ${score('tickets-own-clock', 'quiet').truePairs}. Clocks averaged {{clock.run}} seconds, not the shipped 30 minutes.</p>`;
 }
 
 export const slots: Record<string, (page: string) => string> = {

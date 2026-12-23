@@ -16,7 +16,7 @@ $('#show').addEventListener('click', async () => {
     const res = await fetch('https://api.ipify.org', { signal: AbortSignal.timeout(15_000) });
     const address = (await res.text()).trim();
     if (!res.ok) throw new Error(String(res.status));
-    say('YOUR ADDRESS', 'no mixnet', 'from ', el('strong', {}, address), '. Any server you call directly sees it.');
+    say('YOUR ADDRESS', 'no mixnet', 'from ', el('strong', {}, address), '. A server you call directly sees an address like this one.');
     $('#asked').prepend(el('li', {}, el('span', {}, `${at.toISOString().slice(11, 19)} UTC`), el('strong', {}, 'who am I'), el('span', {}, `${((performance.now() - started) / 1000).toFixed(1)} s`)));
     $('#asked').lastElementChild!.remove();
   } catch {

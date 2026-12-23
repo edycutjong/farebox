@@ -114,7 +114,7 @@ A browser wallet also contacts its own default nodes, which farebox cannot hide:
 
 **What the node can still work out.** We gave the gateway's whole log to an attacker we wrote ourselves, frozen before the final runs, and asked which wallets belong to the same person. Customers are simulated and ours, in runs of 90 seconds; tunnels, exits and gateway are the live ones. Where a person's wallets never share a tunnel, the 48 wallets shared 5 live tunnels; the two rows above those used 6. To fit 90 seconds, each wallet's clock averaged **18 seconds**; the shipped setting is 30 minutes and was not measured on the live network.
 
-| How the node is paid | Wallets awake | True pairs found | Names that were right | By chance |
+| How the node is paid | Wallets awake | True pairs found | Guesses that were right | By chance |
 |---|---|---|---|---|
 | API key, through the mixnet | 48 | 126 of 126 | 100% | 3.7% |
 | Tickets, one tunnel for all wallets of a person | 48 | 119 of 126 | 86.2% | 3.7% |

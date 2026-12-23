@@ -1,6 +1,7 @@
 /** A recorded run, dated and labelled, for every moment the live one is slow or gone. Real rows of the node's log. */
 import { el, short } from './dom.ts';
 import { log } from './recorded.ts';
+import { asks } from './riders.ts';
 
 const SHOWN = 5;
 
@@ -22,7 +23,7 @@ export async function replay(): Promise<HTMLElement> {
           'li',
           {},
           el('span', {}, new Date(r.t_ms).toISOString().slice(11, 19)),
-          el('strong', {}, r.method.split('+')[0]!),
+          el('strong', {}, asks(r.method)),
           el('span', {}, `exit ${r.src_ip}`),
           el('span', { class: 'rest' }, `ticket ${short(`0x${String(r.ticket_serial).replace(/^0x/, '')}`, 6)} · no field says who bought it`),
         ),

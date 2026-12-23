@@ -141,7 +141,7 @@ async function receipt(tunnel: Tunnel, seat: Seat, hash: Hex): Promise<Seat['out
 function verdict(seat: Seat): HTMLElement {
   const book = loadBook()!;
   if (seat.guess === null) return notice('No guess to show.', 'The newest book could not be read when you got on.');
-  const help = 'What helps: buy ahead, wait until 20 new buyers came after you, and start new wallets on different days. The local client does this.';
+  const help = 'What helps: buy ahead, wait until 20 new buyers came after you, and start new wallets on different days. The local client tells you when.';
   const later = Number(seat.guess) - Number(book.id);
   if (later === 0) return notice('It found you.', `The simplest guess a node can make is the newest book when a new wallet gets on. That was book ${seat.guess}, and it is yours. An empty bus hides nobody. ${help}`);
   const why = later < 0 ? `the newest it could see was older than yours, number ${book.id}.` : `Yours is number ${book.id}: somebody else bought after you.`;
@@ -173,7 +173,7 @@ async function run(): Promise<void> {
   const book = loadBook();
   if (!book) {
     $('#title').textContent = 'No ticket, no ride.';
-    $('#intro').textContent = `The bus takes punched tickets only. ${$('#intro').dataset.counter === 'closed' ? 'Test books are not on sale yet. One ride at the counter is free: the latest block.' : 'Books of test tickets are free at the counter.'}`;
+    $('#intro').textContent = `The bus takes punched tickets only. ${$('#intro').dataset.counter === 'closed' ? 'Test books are not on sale yet. A look at the latest block is free at the counter.' : 'Books of test tickets are free at the counter.'}`;
     after.replaceChildren(el('div', { class: 'acts' }, act('/counter', 'Go to the counter', 'ticket'), recorded()));
     return;
   }

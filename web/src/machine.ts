@@ -104,8 +104,8 @@ export function machine(): void {
       drop.focus({ preventScroll: true });
     });
     guess.replaceChildren(
-      el('p', { class: 'sum' }, `${named.length} guesses about these four. `, el('span', {}, el('b', { class: 'linked' }, `${right} right.`), ' ', el('b', { class: 'off' }, `${named.length - right} wrong.`))),
-      el('p', {}, 'Without a key the node has to guess. Same four wallets, minutes later, a new ticket for every ride. The key gave it all 6 of their pairs.'),
+      el('p', { class: 'sum' }, el('b', { class: 'linked' }, `${right} of their 6 pairs found.`), ' ', el('b', { class: 'off' }, `${named.length - right} wrong guesses.`)),
+      el('p', {}, 'The key gave away all 6. Same four wallets, minutes later: a new ticket for every ride, and each wallet on its own clock.'),
       el('p', { class: 'small' }, 'Our frozen attacker, run here just now on trace 1 of 3. ', el('a', { href: '#lever' }, 'See it for all 48 wallets')),
     );
     guess.hidden = false;
