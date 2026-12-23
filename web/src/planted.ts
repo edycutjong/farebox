@@ -1,4 +1,4 @@
-/** "Try to cheat": two direct requests planted on purpose. One runs into our own guard, the other goes past it and has to be stopped by the browser. */
+/** "Try to go around the mixnet": two direct requests planted on purpose. One runs into our own guard, the other goes past it and has to be stopped by the browser. */
 import { PUBLIC_NODES } from '@farebox/client/pinned';
 import { sleep } from './dom.ts';
 import { attempts, untouched } from './guard.ts';

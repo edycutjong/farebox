@@ -173,6 +173,7 @@ async function run(): Promise<void> {
   const book = loadBook();
   $('#none').hidden = !!book;
   $('#aboard').hidden = !book;
+  $('#logs').hidden = !book;
   if (!book) return;
   if (book.next >= book.headers.length) {
     after.replaceChildren(notice('This book is empty.', 'Buy another one at the counter.', act('/counter', 'Go to the counter'), recorded()));

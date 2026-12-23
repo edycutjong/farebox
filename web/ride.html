@@ -34,10 +34,12 @@
     <div class="slot"></div><div class="glass" id="box"></div><p class="glass-count" id="box-count">No ticket spent yet</p>
   </section>
   <section class="side node"><h2>What the node wrote down</h2><p>Here the node you pay is our gateway: it sees the exit, and the BNB Chain node behind it sees only the gateway. Every ride is paid for with a ticket. No row says which purchase it came from.</p>
+    <div id="logs"{{ride.aboard}}>
     <ul class="rows" id="mine" aria-label="Your rows, as the node stored them"></ul>
     <h3>The public log, as anyone sees it</h3><p class="small">Minute, chain and method. The rest is hidden from this page; the node has it. If you were the only rider that minute, time alone still points at you.</p>
     <ul class="rows" id="others"></ul>
-    <p><button class="btn line" id="cheat">Try to cheat</button></p><p class="small mono lines" id="cheated" aria-live="polite"></p>
+    </div>
+    <p class="acts"><button class="btn line" id="cheat">Try to go around the mixnet</button></p><p class="small">It plants two direct requests in this page. Both have to be stopped.</p><p class="small mono lines" id="cheated" aria-live="polite"></p>
   </section>
 </div>
 </main>

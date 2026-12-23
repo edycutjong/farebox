@@ -46,7 +46,7 @@ async function once(n: number) {
       await page.waitForSelector('#asked li:not(:empty)', { timeout: 90_000 });
       result.blockThroughMixnet = Number((await page.locator('#block .sr').textContent())!.replaceAll(',', ''));
       const seen = JSON.parse((await page.locator('#card pre').textContent())!) as LogRow;
-      result.gatewaySaw = { exit: seen.src_ip, isExit: seen.is_exit, apiKey: seen.api_key, ticket: seen.ticket_serial };
+      result.gatewaySaw = { exit: seen.src_ip, isExit: seen.is_exit, apiKey: seen.api_key, ticket: seen.ticket_serial, headerNames: Object.keys(seen.headers) };
       // `is_exit` is null while a fresh gateway is still loading the list of exits.
       result.outcome = seen.is_exit !== false && seen.src_ip === result.counterExit ? 'not on sale: tunnel and a BSC read through the mixnet worked' : `failed: the gateway saw ${seen.is_exit === false ? 'an address that is not on the exit list' : 'another exit than the page said'}`;
     } else if (title === 'You hold 50 tickets.') {

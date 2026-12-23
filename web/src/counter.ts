@@ -21,7 +21,7 @@ import { envelopeFront, press, slip } from './slip.ts';
 const stage = $('#stage');
 const after = $('#after');
 const room = $('#counter');
-const WAY_IN = { gateway: 'Finding a way into the mixnet', exit: 'Way out found', call: 'First call through the mixnet' };
+const WAY_IN = { gateway: 'Finding a way into the mixnet', exit: 'Finding a way out', call: 'First call through the mixnet' };
 const BUY = {
   key: 'Epoch key read from two public BSC nodes, and equal',
   numbers: `${TICKETS_PER_BOOK} secret numbers made in this tab`,
@@ -58,7 +58,7 @@ async function json<T>(tunnel: Tunnel, url: string, init: { method?: string; bod
 /** Where books are not sold, the visitor still rides: a real question, a real answer, and what the gateway wrote about the asking. */
 async function lookAround(tunnel: Tunnel, title: string, why: string): Promise<void> {
   turn('closed');
-  after.replaceChildren(notice(title, why, act(`${REPO}#-getting-started`, 'Run it yourself', 'line'), recorded(), act('/report', 'Read the routing report', 'line')));
+  after.replaceChildren(notice(title, why, act(`${REPO}#-getting-started`, 'Run it yourself', 'line'), recorded()));
   void replay().then((r) => after.append(r));
   const ask = $<HTMLButtonElement>('#again');
   const ready = (yes: boolean) => {
@@ -70,6 +70,7 @@ async function lookAround(tunnel: Tunnel, title: string, why: string): Promise<v
     free(tunnel).then(
       () => ready(true),
       (e: unknown) => {
+        $('#line').textContent = 'The line stopped answering.';
         said(`${e instanceof MixnetDown ? 'The exit stopped answering. A tab holds one tunnel, so another way in means loading the page again' : e instanceof Error ? e.message : String(e)}.`);
         ask.replaceWith(button('Take another way in', () => location.reload()));
       },
@@ -82,7 +83,7 @@ async function lookAround(tunnel: Tunnel, title: string, why: string): Promise<v
 
 const said = (text: string) => ($('#said').textContent = text);
 /** While it waits, the drums' own line says what is going on: on a phone the list of steps is below the fold. */
-steps.tick = (label, seconds) => said(`${label}… ${seconds}`);
+steps.tick = (label, seconds) => said(`${label}… ${seconds}. In all it can take a minute.`);
 /** The free ride. The gateway answers with the block and with its own row about this request (`?seen`), and with nothing about anybody else. */
 async function free(tunnel: Tunnel): Promise<string> {
   const { status, body, ms } = await tunnel.fetch(`${gatewayHead(gateway, CHAIN_ID)}?seen=1`);
@@ -304,6 +305,8 @@ run().catch(async (e: unknown) => {
     return;
   }
   settled('dead-exit');
+  $('#line').textContent = 'The line did not answer.';
+  said('No answer came back. The drums stay still.');
   if (bought?.id) {
     const finishable = loadPending() !== null;
     after.replaceChildren(

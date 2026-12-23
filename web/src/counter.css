@@ -11,6 +11,8 @@
 
 /* The gateway's card about whoever is asking: the same card stock as the operator's on the front page. */
 .ours { margin: 12px 0 6px; max-width: 610px; background: #fffdf6; rotate: -0.7deg; box-shadow: 0 20px 26px -16px #14231d99; font: 500 15px/1.4 var(--data); }
+/* A card to be read stands straight. */
+.ours:has(details[open]) { rotate: 0deg; }
 .ours header { display: grid; grid-template-columns: auto 1fr; gap: 2px 18px; align-items: end; padding: 18px 20px 11px; border-bottom: 3px double var(--ink); }
 .ours .who { font: 400 clamp(38px, 4.4vw, 62px)/0.86 var(--display); white-space: nowrap; }
 .ours header p { margin: 0; max-width: none; } .ours .key { text-align: right; } .ours .from { grid-column: 1 / -1; min-height: 1.4em; margin-top: 6px; }
@@ -23,7 +25,7 @@
 
 @media (max-width: 860px) {
   .when-closed h1 { font-size: clamp(38px, 11vw, 60px); }
-  #block { font-size: clamp(36px, 12.4vw, 84px); }
+  #block { font-size: clamp(36px, 12.4vw, 84px); } #said { min-height: 3em; }
   .ours header { grid-template-columns: 1fr; padding: 15px 16px 10px; } .ours .key { text-align: left; } .ours .who { font-size: clamp(40px, 12.4vw, 60px); }
   .ours li { gap: 12px; padding: 0 16px; } .ours li .chain { display: none; } .ours details { padding: 6px 16px 12px; }
 }
