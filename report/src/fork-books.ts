@@ -108,7 +108,7 @@ try {
   const out = {
     what: 'a book bought blind, checked by the contract, issued and paid out; and one that was refunded',
     where: 'local fork of BSC testnet (anvil, hardfork prague), not the live testnet: these transactions open in no explorer',
-    why: 'the deployer has no test BNB yet; on the live testnet the contract gets the same address',
+    why: 'a crowd of test buyers that costs the testnet nothing; the live books are in evidence/live-books.json',
     command: 'npm run fork-books',
     date: new Date().toISOString().slice(0, 10),
     forkedAtBlock: forkedAt,

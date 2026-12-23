@@ -2,6 +2,7 @@
   "what": "a book bought blind, checked by the contract, issued and paid out; and one that was refunded",
   "where": "local fork of BSC testnet (anvil, hardfork prague), not the live testnet: these transactions open in no explorer",
   "why": "the deployer has no test BNB yet; on the live testnet the contract gets the same address",
+  "since": "the contract is live on BSC testnet since 23 December 2026, at the same address: evidence/live-books.json",
   "command": "npm run fork-books",
   "date": "2026-12-22",
   "forkedAtBlock": 150023719,

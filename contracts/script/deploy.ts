@@ -30,6 +30,9 @@ export async function deploy(rpc: string) {
   const account = privateKeyToAccount(env('DEPLOYER_KEY'));
   const chain = createPublicClient({ chain: bscTestnet, transport: http(rpc) });
   const wallet = createWalletClient({ chain: bscTestnet, transport: http(rpc), account });
+  // A fork of BSC testnet made since 23 December 2026 has both contracts already.
+  const there = await Promise.all(([TOKEN, BOOKS] as Hex[]).map(async (address) => ((await chain.getCode({ address })) ?? '0x') !== '0x'));
+  if (there.every(Boolean)) return { operator: account.address, token: { address: TOKEN }, books: { address: BOOKS } };
   const nonce = await chain.getTransactionCount({ address: account.address });
   if (nonce !== 0) throw new Error(`the deployer has sent ${nonce} transactions; the pinned addresses need its first two`);
   const key = (e: number) => toHex(encodeG2(bls12_381.G2.Point.BASE.multiply(BigInt(env(`EPOCH_SK_${e}`)))));
