@@ -29,8 +29,28 @@ const fromEvidence = (): Plugin => {
   };
 };
 
+/**
+ * The Nym package carries its worker as base64, and the worker's last line names a source map that the package does not ship. With
+ * DevTools open the browser asks our host for that map, the page's own policy refuses, and the page counts a request that "tried to go
+ * around" the mixnet. Here the comment becomes spaces. No code changes.
+ */
+const noWorkerMap = (): Plugin => ({
+  name: 'no-worker-map',
+  transform(code, id) {
+    if (!id.includes('/@nymproject/mix-tunnel/')) return;
+    const [call, comment] = ["createBase64WorkerFactory('", '//# sourceMappingURL=worker.js.map'];
+    const start = code.indexOf(call) + call.length;
+    const end = code.indexOf("'", start);
+    const worker = Buffer.from(code.slice(start, end), 'base64');
+    const at = worker.lastIndexOf(comment);
+    if (at < 0) throw new Error('the tunnel worker names no source map any more: this step can go');
+    worker.fill(' ', at, at + comment.length);
+    return { code: code.slice(0, start) + worker.toString('base64') + code.slice(end), map: null };
+  },
+});
+
 export default defineConfig({
-  plugins: [fromEvidence()],
+  plugins: [fromEvidence(), noWorkerMap()],
   build: {
     // The local test build goes elsewhere, so that it can never be uploaded by mistake.
     outDir: process.env.VITE_DIRECT ? 'dist-test' : 'dist',
