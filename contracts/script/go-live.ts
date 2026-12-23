@@ -12,7 +12,7 @@ import { BOOKS, AGENT_ID } from '../../client/src/pinned.ts';
 import { deploy } from './deploy.ts';
 
 const RPC = 'https://bsc-testnet-rpc.publicnode.com';
-const SHARE = parseEther('0.15');
+const SHARE = parseEther('0.2');
 const deployer = privateKeyToAccount(process.env.DEPLOYER_KEY as Hex);
 const relay = privateKeyToAccount(process.env.RELAY_KEY as Hex);
 const chain = createPublicClient({ chain: bscTestnet, transport: http(RPC) });

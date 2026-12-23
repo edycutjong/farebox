@@ -12,7 +12,7 @@ const HOUR = 3_600_000;
 /** Until the close of the submissions only half of each total may be used, so that judges find some left. */
 export const HALF_UNTIL = Date.UTC(2027, 0, 15);
 export const BOOK_CAPS = { perHour: 20, total: 1000 };
-/** An hour allows more drops than one book has tickets (50), so one holder cannot use an hour up alone. */
+/** An hour allows more drops than one book has tickets (50), so one book's tickets cannot use an hour up. */
 export const DRIP_CAPS = { perHour: 120, total: 2000 };
 /** Held back for whoever has the pass that goes to the judges: used only once the public count is used up. */
 export const RESERVE_CAPS = { perHour: 5, total: 100 };

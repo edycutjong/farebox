@@ -160,7 +160,7 @@ A browser wallet also contacts its own default nodes, which farebox cannot hide:
 | Sponsored write through the mixnet | [transaction](https://testnet.bscscan.com/tx/0x958857ecb839d2c2049617bdd1d44ab17d7f00a33b2da7bb4d4ec1c3beff06be) |
 | `FareboxBooks` | **not deployed to a public chain.** Mainnet deploy is rehearsed on a local fork only |
 
-The counter on the page sells no book until the contract is live; it shows a BSC block read through your tunnel instead. Once it sells, test books are capped per hour, and a few more are held back for the judges, opened by a link in our submission.
+The counter on the page sells no book until the contract is live; it shows a BSC block read through your tunnel instead. Once it sells, test books are capped per hour, and a few more books are held back for the judges, opened by a link in our submission. Test gas is capped too, and none of it is held back: that would need a mark on the ride.
 
 ## 📊 Engineering Rigor
 
