@@ -117,6 +117,8 @@ try {
   await page.waitForSelector('text=You hold 50 tickets.', { timeout: 90_000 });
   check(true, `counter: 50 tickets in ${((Date.now() - started) / 1000).toFixed(1)} s`);
   await shot(page, '03-counter');
+  check((await page.isVisible('#first')) && /^\d{3},\d{3},\d{3}$/.test((await page.textContent('#first-block .sr'))!), 'counter: a first answer from the chain while the book is made');
+  check((await page.textContent('.steps'))!.includes('it names this gateway and this contract'), 'counter: the ERC-8004 record is checked before anything is ordered');
   await page.evaluate(() => sessionStorage.setItem('test-exit', '198.51.100.24'));
   console.log((await page.locator('.steps li').allInnerTexts()).map((t) => '     ' + t.replace(/\n+/g, ' | ')).join('\n'));
   await page.getByRole('link', { name: 'Board the bus' }).click();
@@ -133,9 +135,14 @@ try {
   check((await page.locator('#mine li').count()) >= 4, `ride: ${await page.locator('#mine li').count()} own rows read from the node`);
   await page.click('text=Now try it on me');
   check(await page.isVisible('text=It found you.'), 'alone on the bus, the node finds you, and the page says so');
+  const listed = (await page.locator('#visit tbody').first().locator('tr').allInnerTexts()).join('\n');
+  const wanted = ['order for a book', 'request to punch the book', 'ERC-8004 record', 'test gas for the new wallet', 'eth_getBalance', 'eth_sendRawTransaction', 'the public log'];
+  check(wanted.every((w) => listed.includes(w)) && /from 2 exits\. None tried to go around it\./.test((await page.textContent('.visit-count'))!), `ride: the visit's own list holds every kind of request it made (${listed.split('\n').length} rows)`);
+  await page.locator('#visit').screenshot({ path: `${shots}/04b-visit.png` });
   await page.click('#cheat');
   check((await page.textContent('#cheated'))!.includes('leak guard: WebSocket'), 'a planted WebSocket is stopped by the guard');
   check(await page.waitForSelector('#cheated :text("Nothing left this tab")', { timeout: 10_000 }).then(() => true, () => false), 'a planted request to a BSC node is stopped by the page policy');
+  check(/2 tried to go around it and were stopped\./.test((await page.textContent('.visit-count'))!), 'ride: the two planted requests are counted');
   await shot(page, '04-ride');
   await page.evaluate(() => sessionStorage.setItem('test-exit', '198.51.100.25'));
   await page.getByRole('link', { name: 'Ride again as a second wallet' }).click();

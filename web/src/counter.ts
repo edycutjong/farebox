@@ -3,8 +3,10 @@ import './guard.ts';
 import './counter.css';
 import { bytesToHex, decodeEventLog, hexToBytes, keccak256, type Hex } from 'viem';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
-import { ABI, Chain } from '@farebox/client/chain';
+import { ABI, Chain, decodeEpochKey } from '@farebox/client/chain';
 import { ORDER_DOMAIN, ORDER_TYPES } from '@farebox/client/order';
+import { AGENT_ID, epochAt, REGISTRY } from '@farebox/client/pinned';
+import { checkRecord } from '@farebox/client/record';
 import { decodeG1, encodeG1, encodeG2, encodeHeader, openTicket, sealTicket, TICKETS_PER_BOOK, type Domain, type SealedTicket } from '@farebox/client/tickets';
 import { gatewayHead } from '@farebox/client/wire';
 import type { LogRow } from '@farebox/gateway/log-row';
@@ -14,9 +16,10 @@ import { MixnetDown } from './ask.ts';
 import { type Tunnel } from './door.ts';
 import { $, breathe, el, explorer, short, sleep, Steps } from './dom.ts';
 import { drum } from './drum.ts';
+import { startOver } from './ledger.ts';
 import { act, button, mixnetDown, notice, recorded } from './notices.ts';
 import { replay } from './replay.ts';
-import { again, forgetPending, forgetSeats, judgePass, loadBook, loadPending, saveBook, savePending, settled, type Pending } from './session.ts';
+import { again, forgetPending, forgetSeats, judgePass, loadBook, loadPending, saveBook, savePending, settled, tried, type Pending } from './session.ts';
 import { envelopeFront, press, slip } from './slip.ts';
 
 const stage = $('#stage');
@@ -24,6 +27,7 @@ const after = $('#after');
 const room = $('#counter');
 const WAY_IN = { gateway: 'Finding a way into the mixnet', exit: 'Finding a way out', call: 'First call through the mixnet' };
 const BUY = {
+  record: 'Public record of this gateway checked (ERC-8004)',
   key: 'Epoch key read from two public BSC nodes, and equal',
   numbers: `${TICKETS_PER_BOOK} secret numbers made in this tab`,
   sealed: 'Sealed (blinded)',
@@ -110,6 +114,24 @@ async function free(tunnel: Tunnel): Promise<string> {
   return n;
 }
 
+/** While the book is being made: a first real answer, and what our gateway wrote down about the asking. If it fails, the purchase goes on without it. */
+async function firstAnswer(tunnel: Tunnel): Promise<void> {
+  const { status, body, ms } = await tunnel.fetch(`${gatewayHead(gateway, CHAIN_ID)}?seen=1`);
+  if (status !== 200) return;
+  const { block, seen } = JSON.parse(body) as { block: { number: Hex }; seen: Seen };
+  // The gateway's list of exits may still be loading; this tab knows its own exit from an echo service.
+  const mine = seen.src_ip === tunnel.exitIp ? 'your tunnel’s exit' : seen.is_exit ? 'a Nym exit' : null;
+  const where = seen.country && new Intl.DisplayNames(['en'], { type: 'region' }).of(seen.country);
+  const n = Number(block.number).toLocaleString('en-US');
+  $('#first').hidden = false;
+  drum($('#first-block'), null, n);
+  requestAnimationFrame(() => drum($('#first-block'), n));
+  $('#first-note').replaceChildren(
+    `Latest block of BSC testnet, answered through the mixnet in ${(ms / 1000).toFixed(1)} s.`,
+    ...(mine ? [' Our gateway wrote down who asked: ', el('strong', {}, seen.src_ip), `, ${mine}${where ? ` (${where})` : ''}. Not you.`] : []),
+  );
+}
+
 /** Once an order has left, a reload would buy a second book: from there on the visitor decides. */
 let ordered = false;
 /** The purchase, once it is on the chain. */
@@ -143,6 +165,7 @@ async function run(): Promise<void> {
     );
     return;
   }
+  if (!waiting && tried('tunnel') + tried('dead-exit') === 0) startOver();
   const tunnel = await connect(steps, after, (step, state) => (state === 'run' ? steps.run(step) : steps.done(step)));
   if (!tunnel) {
     $('#line').textContent = 'The line is down.';
@@ -153,6 +176,7 @@ async function run(): Promise<void> {
   steps.done('exit');
   steps.done('call', `The other end sees exit ${tunnel.exitIp}`);
 
+  void firstAnswer(tunnel).catch(() => {});
   const health = await json<{ onSale?: boolean; funded?: boolean; left?: { books: { hour: number; total: number; nextInMinutes: number } } }>(tunnel, `${gateway}/api/health`);
   if (health.status !== 200) return lookAround(tunnel, 'The gateway did not answer properly.', `It said ${health.status} instead of whether books are on sale. Try again in a minute.`);
   if (!waiting && !health.body.onSale) {
@@ -183,9 +207,20 @@ async function run(): Promise<void> {
       return;
     }
   }
+  // One question to each of two public nodes: what the gateway published about itself, the epoch, and the key of the epoch it should be.
+  steps.run('record');
   steps.run('key');
-  const epoch = waiting?.epoch ?? (await chain.read<number>('currentEpoch'));
-  const key = await chain.epochKey(epoch);
+  const guess = epochAt(Date.now());
+  const [uri, current, guessed] = (await chain.readMany([
+    { functionName: 'tokenURI', args: [AGENT_ID], to: REGISTRY },
+    { functionName: 'currentEpoch' },
+    { functionName: 'epochKey', args: [guess] },
+  ])) as [string, number, Hex];
+  // Throws when the record names another contract or another host: then nothing is ordered.
+  const record = checkRecord(uri);
+  steps.done('record', `agent ${AGENT_ID}, “${record.name}”: it names this gateway and this contract`);
+  const epoch = waiting?.epoch ?? Number(current);
+  const key = epoch === guess ? decodeEpochKey(guessed, epoch) : await chain.epochKey(epoch);
   const keyHex = bytesToHex(encodeG2(key));
   steps.done('key', `epoch ${epoch}, key ${keccak256(keyHex).slice(0, 10)}…: the same key for everyone, so it marks nobody`);
 

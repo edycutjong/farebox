@@ -3,6 +3,7 @@ import type { LaneInit } from '@farebox/client/lane';
 import { ask, MixnetDown, within } from './ask.ts';
 import { LOCAL_TEST, nodes } from './config.ts';
 import { untouched } from './guard.ts';
+import { describe, keep } from './ledger.ts';
 
 export interface Tunnel {
   exitIp: string;
@@ -18,6 +19,23 @@ export type OnStep = (step: StepName, state: 'run' | 'done', seconds?: number) =
 
 const ECHO = ['https://api.ipify.org', 'https://icanhazip.com'];
 const SLOW_MS = 30_000;
+
+/** Every request of a page passes here, so the visit's own list of connections is complete. */
+function kept(exit: string, send: (url: string, init: LaneInit) => Promise<Response>): Tunnel['fetch'] {
+  return async (url, init = {}, timeoutMs = 30_000) => {
+    const [at, t] = [Date.now(), performance.now()];
+    const note = (status: number | null) =>
+      keep({ page: location.pathname.slice(1), at, host: new URL(url).host, what: describe(url, typeof init.body === 'string' ? init.body : undefined), exit, status, ms: Math.round(performance.now() - t) });
+    try {
+      const answer = await ask(() => send(url, init), timeoutMs);
+      note(answer.status);
+      return answer;
+    } catch (e) {
+      note(null);
+      throw e;
+    }
+  };
+}
 
 /** A new page must be a new Nym client: the package keeps its keys between loads, so the old ones go first. */
 async function forgetOldClient(): Promise<void> {
@@ -63,9 +81,11 @@ export async function openTunnel(onStep: OnStep): Promise<Tunnel> {
   onStep('call', 'run');
   const { ip: exitIp, url: echo } = await Promise.any(
     ECHO.map(async (url) => {
-      const { status, body } = await ask(() => mixFetch(url), 25_000);
+      const at = Date.now();
+      const { status, body, ms } = await ask(() => mixFetch(url), 25_000);
       const ip = body.trim();
       if (status !== 200 || !/^[0-9a-f.:]{7,45}$/i.test(ip)) throw new Error('no address');
+      keep({ page: location.pathname.slice(1), at, host: new URL(url).host, what: describe(url), exit: ip, status, ms });
       return { ip, url };
     }),
   ).catch(() => {
@@ -77,7 +97,7 @@ export async function openTunnel(onStep: OnStep): Promise<Tunnel> {
     echo,
     setupMs,
     readyMs: Math.round(performance.now() - started),
-    fetch: (url, init = {}, timeoutMs = 30_000) => ask(() => mixFetch(url, init), timeoutMs),
+    fetch: kept(exitIp, (url, init) => mixFetch(url, init)),
   };
 }
 
@@ -95,17 +115,17 @@ async function directDoor(onStep: OnStep, seconds: () => number): Promise<Tunnel
   onStep('exit', 'done', seconds());
   onStep('call', 'done', seconds());
   let left = test.startsWith('die:') ? Number(test.slice(4)) : Infinity;
+  const exitIp = sessionStorage.getItem('test-exit') ?? '198.51.100.7';
   return {
-    exitIp: sessionStorage.getItem('test-exit') ?? '198.51.100.7',
+    exitIp,
     echo: 'none, local test build',
     setupMs: 0,
     readyMs: 0,
-    fetch: (url, init = {}, timeoutMs = 30_000) =>
-      ask(async () => {
-        if (left-- > 0) return untouched.fetch(url, init);
-        sessionStorage.removeItem('test-mixnet');
-        // In the package's own words, as seen on the live site: a plain Error.
-        throw new Error('operation timed out');
-      }, timeoutMs),
+    fetch: kept(exitIp, async (url, init) => {
+      if (left-- > 0) return untouched.fetch(url, init);
+      sessionStorage.removeItem('test-mixnet');
+      // In the package's own words, as seen on the live site: a plain Error.
+      throw new Error('operation timed out');
+    }),
   };
 }

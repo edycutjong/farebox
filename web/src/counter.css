@@ -29,3 +29,7 @@
   .ours header { grid-template-columns: 1fr; padding: 15px 16px 10px; } .ours .key { text-align: left; } .ours .who { font-size: clamp(40px, 12.4vw, 60px); }
   .ours li { gap: 12px; padding: 0 16px; } .ours li .chain { display: none; } .ours details { padding: 6px 16px 12px; }
 }
+/* The open counter's first answer, and /baseline's addresses of the same tab. */
+.first { margin-top: 26px; padding-top: 18px; border-top: 3px double var(--ink); } .first[hidden] { display: none; } .first .label { font: 600 17px/1.2 var(--body); margin: 0 0 8px; } .first p { margin: 12px 0 0; max-width: 34em; } .first strong { font: 700 0.95em var(--data); }
+.before h2 { font: 400 34px/1 var(--display); margin: 34px 0 8px; } .before ul { list-style: none; margin: 0; padding: 0; max-width: 610px; font: 500 15px/1.4 var(--data); border-top: 2px solid var(--ink); }
+.before li { display: grid; grid-template-columns: auto 1fr auto; gap: 18px; padding: 10px 0; border-bottom: 1px solid var(--rule); }

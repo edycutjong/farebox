@@ -1,6 +1,16 @@
 /** The one page that may talk directly, and only to show the visitor their own address. No leak guard here, by design. */
 import './counter.css';
 import { $, el } from './dom.ts';
+import { sent } from './ledger.ts';
+
+// If this tab has been to the counter, its exits are still in it: the two answers belong side by side.
+const seen = [...new Map(sent().filter((s) => s.host !== location.host || s.status === 200).map((s) => [s.exit, s])).values()].slice(-3);
+if (seen.length)
+  $('#before').append(
+    el('h2', {}, 'The same tab, through Nym'),
+    el('ul', {}, ...seen.map((s) => el('li', {}, el('span', {}, `${new Date(s.at).toISOString().slice(11, 19)} UTC`), el('strong', {}, s.exit), el('span', {}, s.page === 'ride' ? 'on the bus' : s.page === 'counter' ? 'at the counter' : 'report')))),
+    el('p', { class: 'small' }, 'What the servers saw instead of your address, from the list this tab kept.'),
+  );
 
 const card = $('#card');
 const say = (who: string, key: string, ...from: (Node | string)[]) => {

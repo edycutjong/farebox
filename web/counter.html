@@ -26,6 +26,7 @@
 <div class="split counter" id="counter" data-state="{{counter}}">
   <section class="side when-open"><h1>The counter.</h1><p id="intro">This tab makes 50 secret numbers, seals them, and the operator punches them without looking.</p>
     <div class="stage" id="stage"></div>
+    <div class="first" id="first" aria-live="polite" hidden><h2 class="label">Your first answer</h2><b class="drum" id="first-block"></b><p id="first-note"></p></div>
   </section>
   <section class="side when-closed" id="free"><h1><span id="line">The line is running.</span><br>The counter is closed.</h1>
     <p>The latest block is free. This tab asks for it through the mixnet, and our gateway sends back what it wrote down.</p>

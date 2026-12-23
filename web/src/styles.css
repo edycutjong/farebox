@@ -180,3 +180,5 @@ details pre { max-height: 360px; overflow: auto; background: var(--card); paddin
   .rows li { grid-template-columns: 1fr auto; }
 }
 @media (max-width: 350px) { .bar nav a[href='/pitch']:not([aria-current]) { display: none; } }
+/* Every connection of this visit, under the ride. */
+.visit { border-bottom: 2px solid var(--ink); background: var(--panel); } .visit[hidden] { display: none; } .visit-count { font-size: 21px; max-width: 46em; } .visit :is(th, td) { text-align: left; } .visit td:first-child { white-space: nowrap; } .visit details { margin: -10px 0 26px; } .visit summary { padding: 8px 0; cursor: pointer; font-weight: 700; }

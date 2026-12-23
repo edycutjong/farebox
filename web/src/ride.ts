@@ -9,6 +9,7 @@ import { gatewayHead, gatewayRpc, rpcRequest, type RpcAnswer } from '@farebox/cl
 import type { Call } from '@farebox/client/names';
 import { BOOKS, CHAIN_ID, gateway, nodes } from './config.ts';
 import { connect } from './connect.ts';
+import { connections } from './connections.ts';
 import { MixnetDown } from './ask.ts';
 import { type Tunnel } from './door.ts';
 import { $, el, short, sleep, Steps, explorer } from './dom.ts';
@@ -175,7 +176,9 @@ async function run(): Promise<void> {
   $('#none').hidden = !!book;
   $('#aboard').hidden = !book;
   $('#logs').hidden = !book;
+  $('#visit').hidden = !book;
   if (!book) return;
+  connections($('#visit'));
   if (book.next >= book.headers.length) {
     after.replaceChildren(notice('This book is empty.', 'Buy another one at the counter.', act('/counter', 'Go to the counter'), recorded()));
     return;
