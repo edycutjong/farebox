@@ -251,6 +251,8 @@ async function run(): Promise<void> {
     send.disabled = true;
     guarded(async () => {
       steps.run('send');
+      // Bytes that may already be out are kept whatever a node answers to them: only they can be sent again safely.
+      const resend = !!seat.raw;
       if (seat.raw) {
         const seen = await ride(tunnel, seat, [{ method: 'eth_getTransactionReceipt', params: [keccak256(seat.raw)] }]);
         if (seen.result) return sent(keccak256(seat.raw));
@@ -264,7 +266,7 @@ async function run(): Promise<void> {
       const answer = await ride(tunnel, seat, [{ method: 'eth_sendRawTransaction', params: [seat.raw] }]);
       // "Already known" and "nonce too low" mean the first try arrived.
       if (answer.error && !/already known|nonce too low/i.test(answer.error.message)) {
-        delete seat.raw;
+        if (!resend) delete seat.raw;
         saveSeat(seatNumber, seat);
         throw new Error(answer.error.message);
       }

@@ -66,10 +66,14 @@ let ordered = false;
 let bought: Pending | null = null;
 
 /** The book an unanswered order bought, if it bought one: the chain knows it by the hash of the blinded points. */
-async function findBook(chain: Chain, pointsHash: Hex): Promise<string | null> {
+async function findBook(chain: Chain, { pointsHash, deadline }: Pending): Promise<string | null> {
   let id = await chain.read<bigint>('lastBookId');
-  for (let i = 0; i < 20 && id > 0n; i++, id--)
-    if ((await chain.read<{ pointsHash: Hex }>('getBook', [id])).pointsHash.toLowerCase() === pointsHash.toLowerCase()) return String(id);
+  // Back to the books bought before the order was signed (ten minutes before its deadline), however many came after.
+  for (let i = 0; i < 1000 && id > 0n; i++, id--) {
+    const b = await chain.read<{ pointsHash: Hex; boughtAt: number | bigint }>('getBook', [id]);
+    if (b.pointsHash.toLowerCase() === pointsHash.toLowerCase()) return String(id);
+    if (Number(b.boughtAt) < deadline - 900) break;
+  }
   return null;
 }
 
@@ -111,7 +115,7 @@ async function run(): Promise<void> {
 
   const chain = new Chain(tunnel, nodes, BOOKS);
   if (waiting && !waiting.id) {
-    const found = await findBook(chain, waiting.pointsHash);
+    const found = await findBook(chain, waiting);
     if (found) {
       waiting.id = found;
       savePending(waiting);
@@ -166,6 +170,8 @@ async function run(): Promise<void> {
       steps.fail(order.body.error ?? `the gateway answered ${order.status}`);
       // A clear no from the gateway bought nothing. A broken answer may have, so the numbers are kept and looked up.
       if ([400, 409, 429, 503].includes(order.status)) forgetPending();
+      // Anything else: the purchase may be on the chain. Never say "no book" then.
+      else throw new Error(order.body.error ?? `the gateway answered ${order.status}`);
       after.replaceChildren(notice('No book this time.', order.body.error ?? `The gateway answered ${order.status}.`, button('Try again', () => location.reload()), recorded()));
       return;
     }
@@ -195,7 +201,11 @@ async function run(): Promise<void> {
   if (!issueTx) throw new Error(`the operator has not issued book ${id} yet`);
   bought.issueTx = issueTx;
   savePending(bought);
-  const receipt = await chain.receipt(issueTx, true);
+  // A transaction that was dropped or reverted must not be read for ever: forget its hash, and Finish asks the operator again.
+  const receipt = await chain.receipt(issueTx, true).catch((e: unknown) => {
+    savePending({ ...bought!, issueTx: null });
+    throw e;
+  });
   let signatures: Hex | null = null;
   for (const l of receipt.logs) {
     if (l.address.toLowerCase() !== BOOKS) continue;
@@ -237,7 +247,7 @@ run().catch(async (e: unknown) => {
   const why = e instanceof Error ? e.message : String(e);
   steps.fail(why);
   if (e instanceof MixnetDown && !ordered && again('dead-exit', 2)) {
-    after.replaceChildren(notice('The exit stopped answering.', bought ? 'Going back to your paid book through another one.' : 'No order had left yet. Starting the counter again through another one.'), await replay());
+    after.replaceChildren(notice('The exit stopped answering.', bought?.id ? 'Going back to your paid book through another one.' : bought ? 'Looking for your order again through another one.' : 'No order had left yet. Starting the counter again through another one.'), await replay());
     await sleep(2500);
     location.reload();
     return;
