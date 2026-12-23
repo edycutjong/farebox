@@ -3,11 +3,15 @@
  * Where books are on sale it goes the whole way to a transfer. Where they are not, it says so and records what did work.
  * Writes evidence/clean-browser.json. Every run is a fresh profile.
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { GATEWAY } from '@farebox/client/pinned';
 import type { LogRow } from '@farebox/gateway/log-row';
+import type { Sent } from '../../web/src/ledger.ts';
+import { readNetlog } from './netlog.ts';
 
 const site = process.env.SITE ?? GATEWAY;
 const runs = Number(process.argv[2] ?? 5);
@@ -15,9 +19,12 @@ const shots = process.argv[3];
 if (shots) mkdirSync(shots, { recursive: true });
 const out = fileURLToPath(new URL('../../evidence/clean-browser.json', import.meta.url));
 const exitIn = (steps: string) => /exit (\d+\.\d+\.\d+\.\d+)/i.exec(steps)?.[1] ?? null;
-const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+const temp = mkdtempSync(join(tmpdir(), 'farebox-'));
+const start = (args: string[] = []) => chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : {}), args });
 
 async function once(n: number) {
+  const netlog = join(temp, `${n}.json`);
+  const browser = await start([`--log-net-log=${netlog}`]);
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
   const hosts = new Set<string>();
@@ -32,11 +39,13 @@ async function once(n: number) {
   const result: Record<string, unknown> = { run: n };
   const started = Date.now();
   const at = () => Math.round((Date.now() - started) / 100) / 10;
+  let opened = Infinity;
   try {
     await page.goto(site, { timeout: 60_000 });
     await page.click('#take');
     await page.waitForURL('**/counter', { timeout: 60_000 });
     result.counterOpenedS = at();
+    opened = Date.now();
     // The answer is a notice right under the steps; notices about another way in sit one level deeper. An exit that stops
     // answering is announced in the same place, but the page goes on by itself, so that one is not the answer yet.
     await page.waitForSelector('#after > .notice:not(:has(h3:text-is("The exit stopped answering."))), #after h3:text("The mixnet did not answer.")', { timeout: 300_000 });
@@ -63,6 +72,9 @@ async function once(n: number) {
       result.transferS = at();
       result.transfer = await page.locator('.steps a').last().getAttribute('href');
       result.rideExit = await page.locator('dd[data-k="exit"]').innerText();
+      // The page's own list of the requests of this visit, and the address in every row our gateway wrote about it.
+      result.sent = ((await page.evaluate(() => JSON.parse(sessionStorage.getItem('farebox.sent') ?? '[]') as Sent[])).filter((x) => x.page !== 'report')).map(({ page: from, host, what, exit, status, ms }) => ({ page: from, host, what, exit, status, ms }));
+      result.gatewayRows = await page.locator('#mine > li > span:last-of-type').allInnerTexts();
       result.outcome = result.rideExit === result.counterExit ? 'miss: same exit at counter and bus' : 'transfer sent';
       if (shots) await page.screenshot({ path: `${shots}/live-${n}-ride.png`, fullPage: true });
     } else {
@@ -84,12 +96,17 @@ async function once(n: number) {
   result.websocketHosts = [...sockets].sort();
   result.pageErrors = errors;
   await context.close();
+  await browser.close();
+  // Once the counter is open the visitor's own address has no more business with our host. The browser's own log says whether that is so.
+  const ours = readNetlog(netlog).asked.filter((a) => a.left && a.url.host === new URL(site).host);
+  result.ourWebHost = { requestsUntilTheCounterOpened: ours.filter((a) => a.at < opened).length, requestsAfter: ours.filter((a) => a.at >= opened).map((a) => a.url.pathname) };
   console.log(JSON.stringify(result));
   return result;
 }
 
 /** Mixnet down, for real: the page is loaded, then the browser is taken off the network before it can open a tunnel. */
 async function down() {
+  const browser = await start();
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
   const started = Date.now();
@@ -104,6 +121,7 @@ async function down() {
   const recordedRun = seen ? await page.locator('.replay h3').innerText() : null;
   if (shots) await page.screenshot({ path: `${shots}/live-mixnet-down.png`, fullPage: true });
   await context.close();
+  await browser.close();
   const result = { refusedAfterS: Math.round((Date.now() - started) / 100) / 10, saysSo: seen, recordedRun };
   console.log('mixnet down', JSON.stringify(result));
   return result;
@@ -112,5 +130,5 @@ async function down() {
 const results = [];
 for (let n = 1; n <= runs; n++) results.push(await once(n));
 const mixnetDown = await down();
-await browser.close();
+rmSync(temp, { recursive: true, force: true });
 writeFileSync(out, JSON.stringify({ site, date: new Date().toISOString(), browser: 'headless Chromium, fresh profile each run', runs: results, mixnetDown }, null, 2) + '\n');

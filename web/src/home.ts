@@ -5,7 +5,11 @@ import { drum } from './drum.ts';
 import { lever } from './lever.ts';
 import { machine } from './machine.ts';
 
-/** Takes a copy of the site for the counter and the bus. The browser still asks our host for `sw.js` when one of them opens. */
+/**
+ * Takes a copy of the site for the counter and the bus, so that our web host does not hear from the visitor's own address when they
+ * open. By itself a browser asks for `sw.js` again at every page open. With `updateViaCache: 'all'` it may use its own copy, which our
+ * host says is good for an hour (gateway/build.ts).
+ */
 $('#take').addEventListener('click', async () => {
   const button = $<HTMLButtonElement>('#take');
   button.disabled = true;
@@ -13,7 +17,9 @@ $('#take').addEventListener('click', async () => {
   if ('serviceWorker' in navigator) {
     await Promise.race([
       navigator.serviceWorker
-        .register('/sw.js', { updateViaCache: 'none' })
+        .register('/sw.js', { updateViaCache: 'all' })
+        // A visitor who comes back after the hour gets the new version here, on the front page, and not in the middle of a ride.
+        .then((r) => r.update())
         .then(() => navigator.serviceWorker.ready)
         .catch(() => null),
       new Promise((r) => setTimeout(r, 8000)),

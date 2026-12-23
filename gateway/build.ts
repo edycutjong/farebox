@@ -42,7 +42,8 @@ const config = {
   crons: [{ path: '/api/issue-sweep', schedule: '*/10 * * * *' }],
   routes: [
     { src: '^/api/(.*)$', dest: '/api?__path=$1' },
-    { src: '^/sw\\.js$', headers: { 'content-security-policy': "default-src 'none'; connect-src 'self'", 'cache-control': 'no-cache' }, continue: true },
+    // An hour in the browser's own cache: opening the counter and the bus after the first click then asks nobody (web/src/home.ts).
+    { src: '^/sw\\.js$', headers: { 'content-security-policy': "default-src 'none'; connect-src 'self'", 'cache-control': 'public, max-age=3600' }, continue: true },
     { src: '^/assets/(.*)$', headers: { 'cache-control': 'public, max-age=31536000, immutable', ...headers(PAGE_POLICY) }, continue: true },
     { src: '^/$', headers: headers(PAGE_POLICY), continue: true },
     { src: '^/(index|counter|ride|report|pitch)\\.html$', headers: headers(PAGE_POLICY), continue: true },

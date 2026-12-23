@@ -4,7 +4,7 @@
  * Next to what the page says about itself, Chromium's own network log (--log-net-log) records every host and every socket of the whole browser.
  * The direct half of the comparison is taken outside the page, in this Node process, after the browser has closed: the page cannot do it.
  */
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,6 +14,7 @@ import { Books } from '@farebox/client/books';
 import { ABI } from '@farebox/client/chain';
 import { AGENT_ID, CHAIN_ID, GATEWAY, PUBLIC_NODES, REGISTRY } from '@farebox/client/pinned';
 import { gatewayHead, gatewayRpc, rpcRequest } from '@farebox/client/wire';
+import { readNetlog } from './netlog.ts';
 
 const DOCUMENTATION_ADDRESS = '203.0.113.7';
 const RUNS = 5;
@@ -66,17 +67,9 @@ try {
   if (!good.length) throw new Error(`no profile got through: ${JSON.stringify(results)}`);
 
   // ── what the browser itself wrote down ──
-  const log = JSON.parse(readFileSync(netlog, 'utf8').replace(/,\s*$/, ']}')) as { constants: { logEventTypes: Record<string, number> }; events: { type: number; phase: number; params?: Record<string, unknown> }[] };
-  const type = (n: string) => log.constants.logEventTypes[n];
-  const names = Object.fromEntries(Object.entries(log.constants.logEventTypes).map(([k, v]) => [v, k]));
-  const of = (n: string) => log.events.filter((e) => e.type === type(n) && e.params);
-  const urls = [...of('URL_REQUEST_START_JOB'), ...of('CORS_REQUEST')].map((e) => String(e.params!.url)).filter((u) => /^(https?|wss?):/.test(u)).map((u) => new URL(u));
+  const { asked, lookups, sockets, udp } = readNetlog(netlog);
   const requests: Record<string, number> = {};
-  for (const u of urls) requests[`${u.protocol}//${u.host}`] = (requests[`${u.protocol}//${u.host}`] ?? 0) + 1;
-  const lookups = [...new Set(log.events.filter((e) => e.params?.host && names[e.type]?.startsWith('HOST_RESOLVER')).map((e) => String(e.params!.host).replace(/^\w+:\/\//, '')))].sort();
-  // Phase 1 is the start of an event. UDP "connects" only pick a route; what counts there is whether a byte was sent.
-  const sockets = of('TCP_CONNECT_ATTEMPT').filter((e) => e.phase === 1).length;
-  const udp = of('UDP_BYTES_SENT').length;
+  for (const { url: u } of asked) requests[`${u.protocol}//${u.host}`] = (requests[`${u.protocol}//${u.host}`] ?? 0) + 1;
 
   // ── the direct half, outside the page ──
   const service = good[0]!.measured.echo.service;
