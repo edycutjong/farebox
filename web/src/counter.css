@@ -1,0 +1,29 @@
+@import './styles.css';
+/* The counter has two faces: it sells, or it is closed and the line runs all the same. */
+#counter[data-state='open'] .when-closed, #counter[data-state='closed'] .when-open { display: none; }
+
+#free { background: var(--panel); border: 0; }
+.when-closed h1 { font-size: clamp(44px, 5vw, 76px); margin-bottom: 16px; }
+.when-closed > p { max-width: 34em; }
+.when-closed .label { font: 600 17px/1.2 var(--body); margin: 26px 0 8px; }
+#block { font-size: clamp(38px, 5.9vw, 86px); }
+#said { margin: 10px 0 0; min-height: 1.5em; }
+
+/* The gateway's card about whoever is asking: the same card stock as the operator's on the front page. */
+.ours { margin: 22px 0 6px; max-width: 610px; background: #fffdf6; rotate: -0.7deg; box-shadow: 0 20px 26px -16px #14231d99; font: 500 15px/1.4 var(--data); }
+.ours header { display: grid; grid-template-columns: auto 1fr; gap: 2px 18px; align-items: end; padding: 18px 20px 11px; border-bottom: 3px double var(--ink); }
+.ours .who { font: 400 clamp(38px, 4.4vw, 62px)/0.86 var(--display); white-space: nowrap; }
+.ours header p { margin: 0; max-width: none; } .ours .key { text-align: right; } .ours .from { grid-column: 1 / -1; min-height: 1.4em; margin-top: 6px; }
+.ours .from strong { font-weight: 700; }
+.ours ul { list-style: none; margin: 0; padding: 0; }
+.ours li { display: grid; grid-template-columns: auto 1fr auto; gap: 18px; align-items: center; height: 42px; padding: 0 20px; border-bottom: 1px solid #b9c7d6; }
+.ours li:not(:empty) { animation: drop 0.24s cubic-bezier(0.2, 0.9, 0.3, 1); }
+.ours details { padding: 6px 20px 12px; } .ours summary { padding: 8px 0; cursor: pointer; font-weight: 700; } .ours summary:hover { background: #14231d14; }
+.ours details pre { max-height: none; background: none; padding: 0; margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+@media (max-width: 860px) {
+  .when-closed h1 { font-size: clamp(38px, 11vw, 60px); }
+  #block { font-size: clamp(36px, 12.4vw, 84px); }
+  .ours header { grid-template-columns: 1fr; padding: 15px 16px 10px; } .ours .key { text-align: left; } .ours .who { font-size: clamp(40px, 12.4vw, 60px); }
+  .ours li { gap: 12px; padding: 0 16px; } .ours details { padding: 6px 16px 12px; }
+}

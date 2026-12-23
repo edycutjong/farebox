@@ -1,16 +1,18 @@
 /** The counter: 50 secret numbers, sealed here, punched by the operator through the seal, checked by the contract. */
 import './guard.ts';
-import './styles.css';
+import './counter.css';
 import { bytesToHex, decodeEventLog, hexToBytes, keccak256, type Hex } from 'viem';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { ABI, Chain } from '@farebox/client/chain';
 import { ORDER_DOMAIN, ORDER_TYPES } from '@farebox/client/order';
 import { decodeG1, encodeG1, encodeG2, encodeHeader, openTicket, sealTicket, TICKETS_PER_BOOK, type Domain, type SealedTicket } from '@farebox/client/tickets';
 import { gatewayHead } from '@farebox/client/wire';
+import type { LogRow } from '@farebox/gateway/log-row';
 import { BOOKS, BOOKS_AN_HOUR, CHAIN_ID, gateway, nodes, REPO } from './config.ts';
 import { connect } from './connect.ts';
 import { MixnetDown, type Tunnel } from './door.ts';
 import { $, breathe, el, explorer, short, sleep, Steps } from './dom.ts';
+import { drum } from './drum.ts';
 import { act, button, mixnetDown, notice, recorded } from './notices.ts';
 import { replay } from './replay.ts';
 import { again, forgetPending, forgetSeats, judgePass, loadBook, loadPending, saveBook, savePending, settled, type Pending } from './session.ts';
@@ -18,10 +20,9 @@ import { envelopeFront, press, slip } from './slip.ts';
 
 const stage = $('#stage');
 const after = $('#after');
-const steps = new Steps({
-  gateway: 'Finding a way into the mixnet',
-  exit: 'Way out found',
-  call: 'First call through the mixnet',
+const room = $('#counter');
+const WAY_IN = { gateway: 'Finding a way into the mixnet', exit: 'Way out found', call: 'First call through the mixnet' };
+const BUY = {
   key: 'Epoch key read from two public BSC nodes, and equal',
   numbers: `${TICKETS_PER_BOOK} secret numbers made in this tab`,
   sealed: 'Sealed (blinded)',
@@ -29,29 +30,73 @@ const steps = new Steps({
   bought: 'Book bought, money held in escrow',
   punched: 'Punched, and checked by the contract',
   opened: 'Envelope opened, every signature checked here',
-});
+};
+const FREE = { head: 'Latest block of BSC testnet, through the mixnet' };
+const steps = new Steps({ ...WAY_IN, ...(room.dataset.state === 'closed' ? FREE : BUY) });
+/** The gateway says whether books are sold; the page follows, however it was built. */
+function turn(state: 'open' | 'closed'): void {
+  if (room.dataset.state === state) return;
+  room.dataset.state = state;
+  steps.drop(Object.keys(state === 'open' ? FREE : BUY));
+  steps.add(state === 'open' ? BUY : FREE);
+}
 $('#steps').append(steps.list);
 
 stage.append(slip({ serial: bytesToHex(crypto.getRandomValues(new Uint8Array(32))).slice(2) }));
 const envelope = el('div', { class: 'envelope' });
 envelope.append(envelopeFront(), el('p', {}, 'The operator punches it without seeing the number inside.'));
 stage.append(envelope, press());
+drum($('#block'), null, '150,000,000');
+
+type Seen = Pick<LogRow, 't_ms' | 'src_ip' | 'is_exit' | 'country' | 'api_key'>;
 
 async function json<T>(tunnel: Tunnel, url: string, init: { method?: string; body?: string } = {}, timeoutMs = 45_000): Promise<{ status: number; body: T }> {
   const res = await tunnel.fetch(url, { ...init, ...(init.body ? { headers: { 'content-type': 'application/json' } } : {}) }, timeoutMs);
   return { status: res.status, body: JSON.parse(res.body) as T };
 }
 
-/** Where books are not sold, the visitor still sees the mixnet work: a real question, a real answer, the exit it came from. */
+/** Where books are not sold, the visitor still rides: a real question, a real answer, and what the gateway wrote about the asking. */
 async function lookAround(tunnel: Tunnel, title: string, why: string): Promise<void> {
-  const box = notice(title, why, act(`${REPO}#run-it`, 'Run it yourself', 'line'), recorded(), act('/report', 'Read the routing report', 'line'));
-  after.replaceChildren(box);
+  turn('closed');
+  after.replaceChildren(notice(title, why, act(`${REPO}#run-it`, 'Run it yourself', 'line'), recorded(), act('/report', 'Read the routing report', 'line')));
   void replay().then((r) => after.append(r));
-  const head = await json<{ block: { number: Hex }; gasPrice: Hex }>(tunnel, gatewayHead(gateway, CHAIN_ID)).catch(() => null);
-  if (head?.status !== 200) return;
-  box.querySelector('p')!.append(
-    ` Your tunnel works, though: BSC testnet is at block ${Number(head.body.block.number)}, asked just now through the mixnet. Our gateway saw exit ${tunnel.exitIp}, not you; the BSC node saw only the gateway.`,
-  );
+  const ask = $<HTMLButtonElement>('#again');
+  ask.addEventListener('click', () => {
+    ask.disabled = true;
+    free(tunnel).then(
+      () => (ask.disabled = false),
+      (e: unknown) => {
+        said(`${e instanceof MixnetDown ? 'The exit stopped answering. A tab holds one tunnel, so another way in means loading the page again' : e instanceof Error ? e.message : String(e)}.`);
+        ask.replaceWith(button('Take another way in', () => location.reload()));
+      },
+    );
+  });
+  steps.run('head');
+  steps.done('head', `block ${await free(tunnel)}`);
+  ask.disabled = false;
+}
+
+const said = (text: string) => ($('#said').textContent = text);
+/** The free ride. The gateway answers with the block and with its own row about this request (`?seen`), and with nothing about anybody else. */
+async function free(tunnel: Tunnel): Promise<string> {
+  said('Asking through the mixnet…');
+  const { status, body, ms } = await tunnel.fetch(`${gatewayHead(gateway, CHAIN_ID)}?seen=1`);
+  if (status !== 200) throw new Error(`The gateway answered ${status} instead of a block`);
+  const { block, seen } = JSON.parse(body) as { block: { number: Hex }; seen: Seen };
+  const [n, seconds] = [Number(block.number).toLocaleString('en-US'), `${(ms / 1000).toFixed(1)} s`];
+  drum($('#block'), n);
+  said(`Answered through the mixnet in ${seconds}.`);
+  const card = $('#card');
+  const where = seen.country && new Intl.DisplayNames(['en'], { type: 'region' }).of(seen.country);
+  card.querySelector('.who')!.textContent = seen.api_key ? 'ONE CUSTOMER' : 'NO CUSTOMER';
+  card.querySelector('.key')!.textContent = seen.api_key ?? 'no key, no ticket, no name';
+  card.querySelector('.from')!.replaceChildren('from ', el('strong', {}, seen.src_ip), seen.is_exit ? `, a Nym exit${where ? ` (${where})` : ''}. Not you.` : '');
+  const line = el('li', {}, el('span', {}, `${new Date(seen.t_ms).toISOString().slice(11, 19)} UTC`), el('strong', {}, 'latest block'), el('span', {}, seconds));
+  $('#asked').prepend(line);
+  $('#asked').lastElementChild!.remove();
+  card.querySelector('details')!.hidden = false;
+  card.querySelector('pre')!.textContent = JSON.stringify(seen, null, 1);
+  return n;
 }
 
 /** Once an order has left, a reload would buy a second book: from there on the visitor decides. */
@@ -81,15 +126,13 @@ async function run(): Promise<void> {
   let waiting = another ? null : loadPending();
   bought = waiting;
   if (!waiting && held && held.next < held.headers.length && !another) {
+    turn('open');
     after.replaceChildren(
       notice(`You already hold ${held.headers.length - held.next} tickets.`, 'This tab has a book. Ride with it, or buy another one.', act('/ride', 'Board the bus', 'ticket'), act('/counter?another', `Buy a new book (drops these ${held.headers.length - held.next})`, 'line')),
     );
     return;
   }
-  const tunnel = await connect(steps, after, (step, state, seconds) => {
-    if (state === 'run') steps.run(step);
-    else steps.done(step, step === 'gateway' ? `after ${seconds!.toFixed(1)} s` : undefined);
-  });
+  const tunnel = await connect(steps, after, (step, state) => (state === 'run' ? steps.run(step) : steps.done(step)));
   if (!tunnel) return;
   steps.done('gateway');
   steps.done('exit');
@@ -109,6 +152,7 @@ async function run(): Promise<void> {
   if (left.total === 0 && !pass) return lookAround(tunnel, 'All test books are handed out.', 'The test relay has a fixed number, so that nobody can drain it.');
   if (left.hour === 0 && !pass) return lookAround(tunnel, 'Test books are used up for this hour.', `${BOOKS_AN_HOUR} books were handed out this hour. Next one in ${left.nextInMinutes} minutes.`);
 
+  turn('open');
   const chain = new Chain(tunnel, nodes, BOOKS);
   if (waiting && !waiting.id) {
     const found = await findBook(chain, waiting);

@@ -25,12 +25,24 @@ export class Steps {
   readonly list = el('ol', { class: 'steps', 'aria-live': 'polite' });
   readonly #rows = new Map<string, { li: HTMLLIElement; time: HTMLSpanElement; note: HTMLSpanElement; from: number; timer: number }>();
   constructor(labels: Record<string, string>) {
+    this.add(labels);
+  }
+  add(labels: Record<string, string>): void {
     for (const [key, label] of Object.entries(labels)) {
       const time = el('span', { class: 'time' });
       const note = el('span', { class: 'note' });
       const li = el('li', { 'data-state': 'wait' }, el('span', { class: 'label' }, label), time, note);
       this.list.append(li);
       this.#rows.set(key, { li, time, note, from: 0, timer: 0 });
+    }
+  }
+  /** Takes lines off the list that are not going to happen. */
+  drop(keys: string[]): void {
+    for (const key of keys) {
+      const r = this.#rows.get(key);
+      window.clearInterval(r?.timer);
+      r?.li.remove();
+      this.#rows.delete(key);
     }
   }
   run(key: string): void {
@@ -43,7 +55,7 @@ export class Steps {
   done(key: string, note?: Child): void {
     const r = this.#rows.get(key)!;
     window.clearInterval(r.timer);
-    if (r.from) r.time.textContent = `${((performance.now() - r.from) / 1000).toFixed(1)} s`;
+    if (r.li.dataset.state === 'run') r.time.textContent = `${((performance.now() - r.from) / 1000).toFixed(1)} s`;
     r.li.dataset.state = 'done';
     if (note !== undefined && note !== null && note !== false) r.note.replaceChildren(typeof note === 'number' ? String(note) : note);
   }

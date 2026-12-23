@@ -85,19 +85,32 @@ const PAPER = `<filter id="paper-slip" x="-4%" y="-4%" width="108%" height="108%
     <feMerge result="b"><feMergeNode in="a"/><feMergeNode in="soft"/></feMerge><feComposite in="b" in2="SourceAlpha" operator="in"/></filter>
     <filter id="paper-ink" x="-2%" y="-2%" width="104%" height="104%"><feTurbulence type="fractalNoise" baseFrequency="0.62" numOctaves="2" seed="23" result="n"/>
     <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -7 5.75" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in"/></filter>`;
-/** The key picture: the envelope torn open after the punch, the ticket lifted out: the same hole in both, one above the other. */
-export function opened({ serial }: { serial: string }): string {
+/** An envelope torn open along its top after the punch, in the slip's coordinates: the half behind the ticket and the half before it. `flat` leaves the paper grain out. */
+function tornEnvelope(flat: boolean): [back: string, front: string] {
   const [x, y, w, h] = [-56, 291, 412, 452];
-  const mask = (id: string, s: number) => `<mask id="${id}" maskUnits="userSpaceOnUse" x="${x - 20}" y="${y - 60}" width="${w + 40}" height="${h + 90}"><rect x="${x - 20}" y="${y - 60}" width="${w + 40}" height="${h + 90}" fill="#fff"/>${flower(s, 'fill="#000"')}</mask>`;
-  const [back, front] = [torn(w - 6, random('back'), 9), torn(w, random('front'), 11)];
+  const paper = flat ? '' : 'filter="url(#paper-envelope)"';
   const shift = (d: string, dx: number, dy: number) => d.replace(/([ML])([\d.]+),([\d.]+)/g, (_, c, a, b) => `${c}${(Number(a) + dx).toFixed(1)},${(Number(b) + dy).toFixed(1)}`);
-  return svg(`class="slip opened" viewBox="-78 -162 456 926" role="img" aria-label="A ticket halfway out of a torn-open envelope. The same flower-shaped hole is in the envelope and in the ticket.">
-  <defs>${PAPER}${mask('env-back', HOLE.s * 1.15)}${mask('env-front', HOLE.s * 1.2)}</defs>
-  <g class="lift"><path mask="url(#env-back)" d="${shift(back, x + 3, y - 26)}L${x + w - 3},${y + h - 4}L${x + 3},${y + h - 4}Z" fill="#BDA672" filter="url(#paper-envelope)"/></g>
-  <g class="lift" transform="translate(0,-150)">${slipMarkup(serial, '', true, 'filter="url(#paper-slip)"', 'filter="url(#paper-ink)"', false)}</g>
-  <g class="lift"><g mask="url(#env-front)"><path d="${shift(front, x, y - 4)}L${x + w},${y + h}L${x},${y + h}Z" fill="#E9D6A9" filter="url(#paper-envelope)"/>
-  <path d="M${x},${y + h}L${x + w * 0.4},${y + h * 0.82}Q${x + w / 2},${y + h * 0.77} ${x + w * 0.6},${y + h * 0.82}L${x + w},${y + h}M${x},${y + 8}L${x + w * 0.25},${y + h * 0.36}M${x + w},${y + 8}L${x + w * 0.75},${y + h * 0.36}" fill="none" stroke="#B59A60" stroke-width="1.5"/></g></g>${rim('env-rim', HOLE.s * 1.2)}</svg>`);
+  const [back, front] = [shift(torn(w - 6, random('back'), 9), x + 3, y - 26), shift(torn(w, random('front'), 11), x, y - 4)];
+  const punched = (s: number, art: string) => {
+    const mask = id('env');
+    return `<mask id="${mask}" maskUnits="userSpaceOnUse" x="${x - 20}" y="${y - 60}" width="${w + 40}" height="${h + 90}"><rect x="${x - 20}" y="${y - 60}" width="${w + 40}" height="${h + 90}" fill="#fff"/>${flower(s, 'fill="#000"')}</mask><g mask="url(#${mask})">${art}</g>`;
+  };
+  const folds = `M${x},${y + h}L${x + w * 0.4},${y + h * 0.82}Q${x + w / 2},${y + h * 0.77} ${x + w * 0.6},${y + h * 0.82}L${x + w},${y + h}M${x},${y + 8}L${x + w * 0.25},${y + h * 0.36}M${x + w},${y + 8}L${x + w * 0.75},${y + h * 0.36}`;
+  return [
+    punched(HOLE.s * 1.15, `<path d="${back}L${x + w - 3},${y + h - 4}L${x + 3},${y + h - 4}Z" fill="#BDA672" ${paper}/>`),
+    `${punched(HOLE.s * 1.2, `<path d="${front}L${x + w},${y + h}L${x},${y + h}Z" fill="#E9D6A9" ${paper}/><path d="${folds}" fill="none" stroke="#B59A60" stroke-width="1.5"/>`)}${rim(id('env-rim'), HOLE.s * 1.2)}`,
+  ];
 }
+/** The key picture: the ticket lifted out of the torn envelope: the same hole in both, one above the other. */
+export function opened({ serial }: { serial: string }, flat = false): string {
+  const [back, front] = tornEnvelope(flat);
+  const ticket = flat ? slipMarkup(serial, '', true, '', '', false) : slipMarkup(serial, '', true, 'filter="url(#paper-slip)"', 'filter="url(#paper-ink)"', false);
+  return svg(`class="slip opened" viewBox="-78 -162 456 926" role="img" aria-label="A ticket halfway out of a torn-open envelope. The same flower-shaped hole is in the envelope and in the ticket."><defs>${flat ? '' : PAPER}</defs>
+  <g class="lift">${back}</g><g class="lift" transform="translate(0,-150)">${ticket}</g><g class="lift">${front}</g></svg>`);
+}
+/** The torn envelope as two drawings, for a ticket that moves between them. */
+export const emptied = (): string[] => tornEnvelope(true).map((art) => svg(`viewBox="-62 258 424 490" aria-hidden="true">${art}</svg>`));
+
 /**
  * The operator's punch: a conductor's pliers in nickel, two levers on one pivot, with the die in the nose. The hole it leaves is at 0,0
  * (pixels of the stage). Each lever turns about its own origin, the pivot, so the stylesheet can squeeze it.
@@ -114,6 +127,11 @@ export const press = (): string => {
   <circle cx="-118" cy="0" r="28.5" fill="#EEF4F0" stroke-width="1.3"/><path d="${DIE}" transform="translate(-118,0) rotate(25) scale(2.05)" fill="#14231D" stroke="none"/></g>
   <circle r="12" fill="#F4F8F5"/><path d="M-6.6,-4L6.6,4" stroke-width="3.2"/></g></svg>`);
 };
+/** An envelope with its flap up, and the ticket on its way in. Two drawings, because the ticket goes between them. */
+export const envelopeOpen = (): [back: string, front: string] => [
+  svg(`viewBox="0 0 314 590" aria-hidden="true"><path d="M0,140L138,14Q157,-3 176,14L314,140V560H0Z" fill="#C9B27B" stroke="#B59A60" stroke-width="2" stroke-linejoin="round"/></svg>`),
+  svg(`viewBox="0 0 314 450" aria-hidden="true"><path d="M0,0L112,103Q157,140 202,103L314,0V450H0Z" fill="#E9D6A9"/><path d="M0,0L112,103Q157,140 202,103L314,0M0,450L112,322M314,450L202,322" fill="none" stroke="#B59A60" stroke-width="2"/></svg>`),
+];
 /** The sealed envelope at the counter, drawn over the slip: the die leaves its hole here too. */
 export function envelopeFront(): string {
   // The slip is 208 px wide in a stage of 330; sealed, it lies at 52 and the envelope at 8,40.

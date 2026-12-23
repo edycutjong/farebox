@@ -5,7 +5,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 500 18px/1.48 
 body[data-local-test]::before { content: 'LOCAL TEST BUILD — ' attr(data-local-test); display: block; background: var(--before); color: #fff; font: 500 15px var(--data); padding: 6px var(--pad); }
 h1, h2, h3 { font-family: var(--display); font-weight: 400; margin: 0 0 14px; line-height: 0.94; }
 h1 { font-size: clamp(48px, 7vw, 92px); }
-h2 { font-size: clamp(38px, 4.4vw, 58px); }
+h2 { font-size: clamp(38px, 4.4vw, 58px); } h2, h3 { text-wrap: balance; }
 h3 { font-size: 32px; }
 p { margin: 0 0 18px; max-width: 36em; }
 .lead { font-size: 21px; max-width: 32em; text-wrap: pretty; }
@@ -61,6 +61,14 @@ a:hover { text-decoration-thickness: 3px; background: #14231d1a; }
 .notice h3 { margin-bottom: 8px; }
 .notice .acts { margin: 6px 0 16px; }
 @keyframes drop { from { translate: 0 -10px; opacity: 0; } }
+
+/* number drums, as in a streetcar's fare register */
+.drum { display: inline-flex; gap: 3px; padding: 6px; background: var(--ink); color: #e2efe7; box-shadow: inset 0 0 0 2px #ffffff1f, 0 2px 0 #ffffff26; font: 400 clamp(54px, 5.2vw, 74px)/1 var(--display); }
+.drum span { display: block; width: 0.66em; height: 1.08em; overflow: hidden; background: linear-gradient(#0a1410, #2a3d35 46%, #2a3d35 54%, #0a1410); text-align: center; }
+.drum span.sep { width: 0.26em; background: none; } .drum.blank .sep { opacity: 0; }
+.drum s { display: block; text-decoration: none; translate: 0 calc(var(--d) * -1.08em); transition: translate calc(0.8s + var(--i, 3) * 0.1s) cubic-bezier(0.2, 0.7, 0.2, 1); }
+.drum s i { display: block; font-style: normal; height: 1.08em; line-height: 1.12em; }
+.drum.wound s { translate: 0 0; transition: none; }
 
 /* the slip */
 .stage .hole { transition: opacity 0.04s linear 0.25s; }
@@ -154,7 +162,7 @@ details pre { max-height: 360px; overflow: auto; background: var(--card); paddin
   .bar nav { flex-wrap: nowrap; margin: 0 -9px 0 0; font-size: 15px; gap: 0; }
   .bar nav a { padding: 11px 8px; white-space: nowrap; }
   .bar nav a:is([href='/#how'], [href='/baseline']):not([aria-current]) { display: none; }
-  .bar nav a[href^='https'] { display: none; }
+  .bar nav a[href^='https'], .bar nav:has([href='/baseline'][aria-current]) a[href='/report'] { display: none; }
   .bar .brand { font-size: 30px; }
 }
 @media (max-width: 480px) {

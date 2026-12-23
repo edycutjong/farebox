@@ -41,7 +41,10 @@ export function facts(): Record<string, string> {
   const run = json<{ windowMs: number }>('linking/final-1/run-tickets-own-clock.json');
   const planted = json<{ planted: { verdict: string }[]; allCaught: boolean }>('planted.json');
   if (!planted.allCaught || planted.planted.some((p) => !p.verdict.startsWith('FAIL'))) throw new Error('planted.json: a planted leak was not caught');
+  // The gateway decides when the page runs; this is how the page stands before it has asked. The local test build has a counter that sells.
+  const closed = !process.env.VITE_DIRECT && json<{ note: string }>('erc8004.json').note.includes('open: false');
   return {
+    'counter': closed ? 'closed' : 'open',
     'planted': String(planted.planted.length),
     // report/src/linking/plan.ts: the clock's mean is a fifth of the window.
     'window': String(run.windowMs / 1000), 'clock.run': String(run.windowMs / 5000),

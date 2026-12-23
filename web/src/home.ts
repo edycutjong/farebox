@@ -1,6 +1,7 @@
 import './guard.ts';
 import './home.css';
-import { $, el } from './dom.ts';
+import { $ } from './dom.ts';
+import { drum } from './drum.ts';
 import { lever } from './lever.ts';
 import { machine } from './machine.ts';
 
@@ -31,23 +32,13 @@ const whenSeen = (node: Element, threshold: number, then: () => void) =>
     then();
   }, { threshold }).observe(node);
 
-/** Number drums, as in a streetcar's fare register. They hold the right number from the start; winding them back is the show. */
+/** The drums hold the right number from the start; winding them back is the show. */
 function drums(): void {
-  const all = document.querySelectorAll<HTMLElement>('.drum');
-  all.forEach((drum) => {
-    const digits = [...drum.dataset.n!];
-    drum.replaceChildren(
-      el('span', { class: 'sr' }, drum.dataset.n!),
-      ...digits.map((c) => {
-        if (!/\d/.test(c)) return el('span', { class: 'sep', 'aria-hidden': 'true' }, c);
-        const wheel = el('s', { 'aria-hidden': 'true' }, ...Array.from({ length: 10 }, (_, i) => el('i', {}, i)));
-        wheel.style.setProperty('--d', c);
-        return el('span', {}, wheel);
-      }),
-    );
+  document.querySelectorAll<HTMLElement>('.drum').forEach((node) => {
+    drum(node, node.dataset.n!);
     if (!moving) return;
-    drum.classList.add('wound');
-    whenSeen(drum, 0.6, () => drum.classList.remove('wound'));
+    node.classList.add('wound');
+    whenSeen(node, 0.6, () => node.classList.remove('wound'));
   });
 }
 

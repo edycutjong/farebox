@@ -17,9 +17,22 @@
 <a class="skip" href="#main">Skip to the content</a>
 <!--bar-->
 <main id="main">
-<div class="split counter">
-  <section class="side"><h1>The counter.</h1><p id="intro">This tab makes 50 secret numbers, seals them, and the operator punches them without looking.</p>
+<div class="split counter" id="counter" data-state="{{counter}}">
+  <section class="side when-open"><h1>The counter.</h1><p id="intro">This tab makes 50 secret numbers, seals them, and the operator punches them without looking.</p>
     <div class="stage" id="stage"></div>
+  </section>
+  <section class="side when-closed" id="free"><h1>The counter is closed.<br>The line is running.</h1>
+    <p>No tickets today. One thing is free without a ticket: the latest block. This tab asks for it through the mixnet, and our gateway sends back what it wrote down about the asking.</p>
+    <h2 class="label">Latest BSC testnet block</h2>
+    <b class="drum" id="block" aria-live="polite"></b>
+    <p class="small" id="said">The drums turn when the answer is back.</p>
+    <div class="ours" id="card">
+      <header><b class="who">WHO IS ASKING?</b><p class="key"></p><p class="from"></p></header>
+      <ul id="asked" aria-live="polite"><li></li><li></li><li></li></ul>
+      <details hidden><summary>The whole row from our log</summary><pre></pre></details>
+    </div>
+    <div class="acts"><button class="btn" id="again" disabled>Ask again</button><a class="btn line" href="/baseline" target="_blank" rel="noopener">See your own address</a></div>
+    <p class="small">Every request of this tab leaves through the same exit, so our gateway can tell that they belong together. The local client gives each wallet you declare a tunnel of its own, up to six.</p>
   </section>
   <section class="side"><h2>What happens, step by step</h2><div id="steps"></div><div id="after" aria-live="polite"></div>
     <p class="small muted">Our web host saw your address when this page loaded. For real use, run the local client.</p></section>

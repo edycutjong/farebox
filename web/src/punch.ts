@@ -4,7 +4,7 @@ import { bls12_381 } from '@noble/curves/bls12-381.js';
 import { blindSign, encodeG1, openTicket, randomScalar, sealTicket, type Domain } from '@farebox/client/tickets';
 import { BOOKS, CHAIN_ID } from './config.ts';
 import { $, breathe, el, sleep } from './dom.ts';
-import { envelopeFront, press, slip } from './slip.ts';
+import { emptied, envelopeFront, press, slip } from './slip.ts';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const hex = (b: Uint8Array) => [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
@@ -19,10 +19,12 @@ envelope.append(envelopeFront(), el('p', {}, 'The operator punches it without se
 
 function lay(serial: string): void {
   stage.querySelector('.slip')?.remove();
-  stage.prepend(slip({ serial }));
+  stage.append(slip({ serial }));
 }
 lay('0'.repeat(64));
-stage.append(envelope, press());
+const [back, front] = emptied();
+stage.prepend(el('div', { class: 'torn' }, back));
+stage.append(el('div', { class: 'torn front' }, front), envelope, press());
 stage.dataset.at = 'sealed';
 
 const step = (at: string, ms: number) => {

@@ -74,8 +74,15 @@ h1 em, .last em { font-style: normal; display: inline-block; white-space: nowrap
 .rules { margin: 28px 0 0; border-top: 2px solid var(--ink); }
 .rules dt { font: 400 27px/1 var(--display); padding-top: 12px; }
 .rules dd { margin: 4px 0 0; padding-bottom: 12px; border-bottom: 1px solid var(--rule); font-size: 16px; }
-.bench { position: relative; display: grid; align-items: center; justify-items: center; overflow: hidden; border: solid var(--ink); border-width: 0 2px; background: repeating-linear-gradient(90deg, #0000 0 78px, #0a453766 78px 80px), linear-gradient(#17654f, #0b4a3b); min-height: 620px; }
-.bench .stage { scale: 1.14; margin: 0; }
+.bench { position: relative; display: grid; align-items: center; justify-items: center; overflow: hidden; border: solid var(--ink); border-width: 0 2px; background: repeating-linear-gradient(90deg, #0000 0 78px, #0a453766 78px 80px), linear-gradient(#17654f, #0b4a3b); min-height: 700px; container-type: size; }
+/* Where the ticket ends up: 34 px under the upper edge of the bench, however tall that is. Its envelope stands below it, open. */
+.bench .stage { --k: 1.14; --out: calc(250px - 50cqh / var(--k) + 34px); scale: var(--k); margin: 0; }
+.bench .stage .slip { transition: top 0.55s cubic-bezier(0.3, 0.7, 0.2, 1), rotate 0.5s; }
+.bench .stage[data-at='open'] .slip { top: var(--out); rotate: -1.6deg; }
+/* It takes the place of the sealed one, hole over hole, and slides off. The strip above the tear flies away. */
+.torn { position: absolute; left: 50%; top: 231px; width: 294px; translate: -50% 0; opacity: 0; } .torn.front { z-index: 2; filter: drop-shadow(0 -1px 1px #14231d55) drop-shadow(0 10px 12px #14231d44); } .torn svg { display: block; width: 100%; }
+.stage[data-at='open'] .torn { opacity: 1; translate: -50% calc(var(--out) + 177px); transition: translate 0.55s cubic-bezier(0.3, 0.7, 0.2, 1); }
+.bench .stage[data-at='open'] .envelope { clip-path: inset(0 -20px 236px); translate: 60px -190px; rotate: 13deg; opacity: 0; transition: translate 0.5s ease-out, rotate 0.5s ease-out, opacity 0.5s ease-in; }
 .tape { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-rows: 1fr; }
 .tape li { padding: 18px var(--pad) 14px 30px; border-bottom: 2px solid var(--ink); display: grid; align-content: center; transition: background-color 0.2s; }
 .tape li:last-child { border-bottom: 0; }
@@ -85,6 +92,7 @@ h1 em, .last em { font-style: normal; display: inline-block; white-space: nowrap
 .tape output:empty::before { content: '…'; color: var(--muted); }
 .tape output .strip { background: var(--slip); box-decoration-break: clone; -webkit-box-decoration-break: clone; padding: 2px 5px; }
 .tape small { font-size: 15px; line-height: 1.4; }
+@media (min-width: 1360px) { .tape li:not(:last-child) output { min-height: 1.5em; } }
 
 /* the lever */
 .lever { display: grid; grid-template-columns: minmax(300px, 0.62fr) minmax(0, 1fr); gap: 20px clamp(30px, 4vw, 70px); background: var(--ink); color: var(--card); padding: 60px var(--pad) 56px; --truth: 1.6s; }
@@ -140,6 +148,8 @@ h1 em, .last em { font-style: normal; display: inline-block; white-space: nowrap
 .nym .view { background-color: var(--ink); background-image: linear-gradient(#4f8b78, #4f8b78); }
 .stops li:nth-child(2) .view { border-top-left-radius: 74px; } .stops li:nth-child(4) .view { border-top-right-radius: 74px; }
 .stops li:nth-child(3) .view::before { content: 'Nym mixnet'; position: absolute; inset: 13px 0 auto; text-align: center; color: var(--panel); font: 600 16px/1 var(--body); }
+/* The last two stops stand in one street, as the three before them lie in one tunnel. */
+@media (min-width: 1061px) { .stops li:nth-child(5) .view { margin-right: -2px; padding-right: 14px; z-index: 1; overflow: visible; background-color: var(--panel); } .stops li:nth-child(5) .view::before { content: 'Out of the tunnel'; position: absolute; inset: 13px -100% auto 0; text-align: center; font: 600 16px/1 var(--body); } }
 .packet { position: relative; display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; background: #e9d6a9; padding: 11px 12px; box-shadow: inset 0 0 0 1.5px #b59a60; }
 .packet::after { content: ''; position: absolute; inset: auto 0 -13px; height: 14px; background: radial-gradient(circle 7px at 24px 7px, #2f4a40 96%, transparent), radial-gradient(circle 7px at calc(100% - 24px) 7px, #2f4a40 96%, transparent); }
 .nym .packet::after { background: radial-gradient(circle 7px at 24px 7px, #7fb5a3 96%, transparent), radial-gradient(circle 7px at calc(100% - 24px) 7px, #7fb5a3 96%, transparent); }
@@ -172,12 +182,6 @@ h1 em, .last em { font-style: normal; display: inline-block; white-space: nowrap
 .register h3 { font-size: 29px; margin: 0 0 12px; }
 .register > div:first-child { border-left: 0; padding-left: var(--pad); }
 .register p { font-size: 16px; line-height: 1.42; margin: 16px 0 0; }
-.drum { display: inline-flex; gap: 3px; padding: 6px; background: var(--ink); box-shadow: inset 0 0 0 2px #ffffff1f, 0 2px 0 #ffffff26; font: 400 clamp(54px, 5.2vw, 74px)/1 var(--display); }
-.drum span { display: block; width: 0.66em; height: 1.08em; overflow: hidden; background: linear-gradient(#0a1410, #2a3d35 46%, #2a3d35 54%, #0a1410); text-align: center; }
-.drum span.sep { width: 0.26em; background: none; }
-.drum s { display: block; text-decoration: none; translate: 0 calc(var(--d) * -1.08em); transition: translate 1.1s cubic-bezier(0.2, 0.7, 0.2, 1); }
-.drum s i { display: block; font-style: normal; height: 1.08em; line-height: 1.12em; }
-.drum.wound s { translate: 0 0; transition: none; }
 
 /* BNB Chain: panels that share their edges */
 .chain { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); background: var(--bg); border-bottom: 2px solid var(--ink); }
@@ -243,7 +247,7 @@ summary { cursor: pointer; }
 .sink { position: absolute; right: calc(var(--pad) + 2vw); bottom: 0; width: clamp(210px, 21vw, 320px); height: calc(100% - 44px); overflow: hidden; }
 .sink .slip { position: absolute; left: 0; top: 0; width: 100%; transition: translate 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
 .foot:has(.btn:not(.line):hover, .btn:not(.line):focus-visible) .sink .slip { translate: 0 46%; }
-.foot .last { font: 400 clamp(46px, 6.5vw, 124px)/0.92 var(--display); max-width: none; margin: 0; }
+.foot .last { text-wrap: balance; font: 400 clamp(46px, 6.5vw, 124px)/0.92 var(--display); max-width: none; margin: 0; }
 .foot .acts { max-width: none; }
 .foot .btn:not(.line) { background: var(--panel); color: var(--ink); }
 .foot .btn.line { color: var(--panel); box-shadow: inset 0 0 0 2px var(--panel); }
@@ -304,7 +308,7 @@ summary { cursor: pointer; }
   .bevel::after { right: 16px; width: 150px; }
   .lid { flex-wrap: wrap; font-size: 21px; padding: 8px 30px; gap: 6px 18px; } .lid .plate { margin: 0; }
   .how { display: flex; flex-direction: column; } .how .say { display: contents; } .how .say > * { margin-inline: 18px; } .how h2 { margin-top: 38px; }
-  .bench { order: 1; border-width: 2px 0 0; min-height: 580px; margin-top: 12px; } .bench .stage { scale: 1.04; } .tape { order: 2; border-bottom: 2px solid var(--ink); } .how .rules { order: 3; margin-block: 26px 28px; }
+  .bench { order: 1; border-width: 2px 0 0; height: 640px; min-height: 0; flex: none; margin-top: 12px; } .bench .stage { --k: 1.04; --out: -25px; } .tape { order: 2; border-bottom: 2px solid var(--ink); } .how .rules { order: 3; margin-block: 26px 28px; }
   .tape li { padding: 16px 18px 12px; }
   .lever { padding: 40px 18px 24px; }
   .wallets { grid-template-columns: repeat(6, 1fr); gap: 26px 6px; } .wallets span { font-size: 12px; }
@@ -339,5 +343,5 @@ summary { cursor: pointer; }
   .opcard { top: 12px; min-height: 244px; } .push { bottom: 32px; }
   .lid { min-height: 44px; }
 }
-@media (min-width: 1061px) and (max-width: 1260px) { .view { padding-inline: 7px; } .packet { padding-inline: 8px; gap: 6px 6px; } .stops b { font-size: 22px; } .stops p { padding-inline: 10px; } .stops h3 { padding-inline: 10px; } }
+@media (min-width: 1061px) and (max-width: 1260px) { .view { padding-inline: 7px; } .stops li:nth-child(5) .view { padding-right: 9px; } .packet { padding-inline: 8px; gap: 6px 6px; } .stops b { font-size: 22px; } .stops p { padding-inline: 10px; } .stops h3 { padding-inline: 10px; } }
 @media print { .register s { transition: none; } .btn { box-shadow: none; } }
