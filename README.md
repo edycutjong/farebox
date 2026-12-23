@@ -168,7 +168,7 @@ The counter on the page sells no book until the contract is live; it shows a BSC
 
 | Metric | Value |
 |---|---|
-| TypeScript tests | 175, in 19 files |
+| TypeScript tests | 181, in 20 files |
 | Contract tests (Foundry, with fuzz and invariants) | 36 |
 | CI | lint, types, tests, a web build, `npm audit`, a gitleaks scan of the whole history, slither ([no medium or high finding](docs/SECURITY-REVIEW.md)), a firewall container and a byte-for-byte reproduction of the linking scores. CodeQL starts when the repository is public |
 

@@ -1,17 +1,18 @@
 {
   "site": "https://farebox-bnb.vercel.app",
-  "date": "2026-12-23T11:53:56.132Z",
+  "date": "2026-12-23T12:09:26.541Z",
   "browser": "headless Chromium, fresh profile each run",
   "runs": [
     {
       "run": 1,
-      "counterOpenedS": 4.8,
-      "counterS": 40.5,
+      "counterOpenedS": 3.4,
+      "counterS": 33.2,
       "counter": "Test books are not on sale yet.",
-      "counterExit": "213.226.71.95",
-      "blockThroughMixnet": 150146885,
+      "counterExit": "128.127.180.149",
+      "blockS": 35.3,
+      "blockThroughMixnet": 150148762,
       "gatewaySaw": {
-        "exit": "213.226.71.95",
+        "exit": "128.127.180.149",
         "isExit": true,
         "apiKey": null,
         "ticket": null,
@@ -26,6 +27,7 @@
       },
       "outcome": "not on sale: tunnel and a BSC read through the mixnet worked",
       "plantedDirectRequest": "blocked by the leak guard: WebSocket. Recorded attempts: WebSocket. The browser refused it: its security policy (connect-src) blocked a direct request to https://bsc-testnet-dataseed.bnbchain.org/. Nothing left this tab.",
+      "waysIn": 1,
       "httpHosts": [
         "",
         "farebox-bnb.vercel.app",
@@ -38,13 +40,14 @@
     },
     {
       "run": 2,
-      "counterOpenedS": 1.1,
-      "counterS": 34.6,
+      "counterOpenedS": 1,
+      "counterS": 47.6,
       "counter": "Test books are not on sale yet.",
-      "counterExit": "217.28.130.27",
-      "blockThroughMixnet": 150146967,
+      "counterExit": "103.82.101.76",
+      "blockS": 50.6,
+      "blockThroughMixnet": 150148873,
       "gatewaySaw": {
-        "exit": "217.28.130.27",
+        "exit": "103.82.101.76",
         "isExit": true,
         "apiKey": null,
         "ticket": null,
@@ -59,25 +62,27 @@
       },
       "outcome": "not on sale: tunnel and a BSC read through the mixnet worked",
       "plantedDirectRequest": "blocked by the leak guard: WebSocket. Recorded attempts: WebSocket. The browser refused it: its security policy (connect-src) blocked a direct request to https://bsc-testnet-dataseed.bnbchain.org/. Nothing left this tab.",
+      "waysIn": 1,
       "httpHosts": [
         "",
         "farebox-bnb.vercel.app",
         "validator.nymtech.net"
       ],
       "websocketHosts": [
-        "nym-exit-no01.hermes-stakepool.de:9001"
+        "nym-exit.blr3.blockfend.com:9001"
       ],
       "pageErrors": []
     },
     {
       "run": 3,
-      "counterOpenedS": 1.5,
-      "counterS": 35.1,
+      "counterOpenedS": 0.8,
+      "counterS": 33.4,
       "counter": "Test books are not on sale yet.",
-      "counterExit": "194.29.186.134",
-      "blockThroughMixnet": 150147050,
+      "counterExit": "81.27.109.65",
+      "blockS": 34.9,
+      "blockThroughMixnet": 150148954,
       "gatewaySaw": {
-        "exit": "194.29.186.134",
+        "exit": "81.27.109.65",
         "isExit": true,
         "apiKey": null,
         "ticket": null,
@@ -92,25 +97,27 @@
       },
       "outcome": "not on sale: tunnel and a BSC read through the mixnet worked",
       "plantedDirectRequest": "blocked by the leak guard: WebSocket. Recorded attempts: WebSocket. The browser refused it: its security policy (connect-src) blocked a direct request to https://bsc-testnet-dataseed.bnbchain.org/. Nothing left this tab.",
+      "waysIn": 1,
       "httpHosts": [
         "",
         "farebox-bnb.vercel.app",
         "validator.nymtech.net"
       ],
       "websocketHosts": [
-        "nym-exit.ua07.bhsysmx.st:9001"
+        "gateway22.petroff-staking.space:9001"
       ],
       "pageErrors": []
     },
     {
       "run": 4,
       "counterOpenedS": 0.8,
-      "counterS": 28.4,
+      "counterS": 73,
       "counter": "Test books are not on sale yet.",
-      "counterExit": "83.212.79.67",
-      "blockThroughMixnet": 150147120,
+      "counterExit": "152.53.149.191",
+      "blockS": 74.5,
+      "blockThroughMixnet": 150149121,
       "gatewaySaw": {
-        "exit": "83.212.79.67",
+        "exit": "152.53.149.191",
         "isExit": true,
         "apiKey": null,
         "ticket": null,
@@ -125,37 +132,57 @@
       },
       "outcome": "not on sale: tunnel and a BSC read through the mixnet worked",
       "plantedDirectRequest": "blocked by the leak guard: WebSocket. Recorded attempts: WebSocket. The browser refused it: its security policy (connect-src) blocked a direct request to https://bsc-testnet-dataseed.bnbchain.org/. Nothing left this tab.",
+      "waysIn": 2,
       "httpHosts": [
         "",
         "farebox-bnb.vercel.app",
         "validator.nymtech.net"
       ],
       "websocketHosts": [
-        "nym-exit.ro-19.lunardao.net:9001"
+        "gw-us-05.nym.aethergate.org:9001",
+        "nym-exit-pl01.hermes-stakepool.de:9001"
       ],
       "pageErrors": []
     },
     {
       "run": 5,
-      "counterOpenedS": 0.8,
-      "counterS": 41.4,
-      "counter": "The counter stopped.",
-      "counterExit": "216.230.233.126",
-      "outcome": "stopped: The counter stopped. operation timed out",
+      "counterOpenedS": 0.9,
+      "counterS": 69.2,
+      "counter": "Test books are not on sale yet.",
+      "counterExit": "185.100.84.190",
+      "blockS": 70.1,
+      "blockThroughMixnet": 150149279,
+      "gatewaySaw": {
+        "exit": "185.100.84.190",
+        "isExit": true,
+        "apiKey": null,
+        "ticket": null,
+        "headerNames": [
+          "accept",
+          "accept-encoding",
+          "accept-language",
+          "connection",
+          "host",
+          "user-agent"
+        ]
+      },
+      "outcome": "not on sale: tunnel and a BSC read through the mixnet worked",
       "plantedDirectRequest": "blocked by the leak guard: WebSocket. Recorded attempts: WebSocket. The browser refused it: its security policy (connect-src) blocked a direct request to https://bsc-testnet-dataseed.bnbchain.org/. Nothing left this tab.",
+      "waysIn": 2,
       "httpHosts": [
         "",
         "farebox-bnb.vercel.app",
         "validator.nymtech.net"
       ],
       "websocketHosts": [
-        "nym-exit.ca07.bhsysmx.st:9001"
+        "gateway7.lunardao.net:9001",
+        "nym-exit-at01.hermes-stakepool.de:9001"
       ],
       "pageErrors": []
     }
   ],
   "mixnetDown": {
-    "refusedAfterS": 8.1,
+    "refusedAfterS": 7.3,
     "saysSo": true,
     "recordedRun": "Recorded run, not live: 22 Dec 2026, 20:36 UTC"
   }
