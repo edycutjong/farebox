@@ -46,9 +46,9 @@ a:hover { text-decoration-thickness: 3px; background: #14231d1a; }
 
 /* the printed list of real steps */
 .steps { list-style: none; margin: 18px 0; padding: 0; border-top: 3px double var(--ink); counter-reset: step; }
-.steps li { counter-increment: step; display: grid; grid-template-columns: 34px 1fr auto; gap: 0 12px; padding: 10px 0; border-bottom: 1px solid var(--rule); transition: opacity 0.2s; }
+.steps li { counter-increment: step; display: grid; grid-template-columns: 34px 1fr auto; gap: 0 12px; padding: 10px 0; border-bottom: 1px solid var(--rule); transition: color 0.2s; }
 .steps li::before { content: counter(step); font: 700 15px/1.7 var(--data); }
-.steps li[data-state='wait'] { opacity: 0.42; }
+.steps li[data-state='wait'] { color: var(--muted); }
 .steps li[data-state='run'] .label { font-weight: 800; }
 .steps li[data-state='run']::before { content: '…'; }
 .steps li[data-state='done']::before { content: '✓'; color: var(--after); }
@@ -97,6 +97,7 @@ a:hover { text-decoration-thickness: 3px; background: #14231d1a; }
 
 /* the glass box by the driver */
 .slot { position: relative; z-index: 2; height: 46px; margin: 40px -8px 0; background: radial-gradient(circle 4px at 16px 50%, #7fb5a3 90%, transparent), radial-gradient(circle 4px at calc(100% - 16px) 50%, #7fb5a3 90%, transparent), linear-gradient(#1d6f5a, var(--after) 55%, #0a4537); border-top: 2px solid #4fa08a; }
+.ride .slot { margin-top: 62px; }
 .slot::before { content: ''; position: absolute; left: 0; right: 0; top: -24px; height: 23px; background: #2c7f69; clip-path: polygon(20px 0, calc(100% - 20px) 0, 100% 100%, 0 100%); }
 .slot::after { content: ''; position: absolute; left: 50%; top: -18px; width: 210px; max-width: 60%; height: 10px; translate: -50% 0; background: #051c16; border-bottom: 1.5px solid #6db39f; clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 100%, 0 100%); }
 .glass { position: relative; height: 250px; border: solid var(--after); border-width: 0 12px 16px; overflow: hidden; background: linear-gradient(#7f998a, #a6bdae 44px); box-shadow: 0 16px 26px -14px #14231d77; }
@@ -129,7 +130,7 @@ caption { text-align: left; font: 600 16px var(--body); padding: 0 0 8px; }
 th, td { border: 1px solid var(--rule); padding: 8px 12px; text-align: right; vertical-align: top; }
 th:first-child, td:first-child { text-align: left; }
 thead th { background: var(--ink); color: var(--card); font-weight: 600; }
-tbody tr { transition: background-color 0.12s; } tbody tr:hover, tbody tr.now { background: #e6efe7; }
+tbody tr { transition: background-color 0.12s; } tbody tr.now { background: var(--panel); } tbody tr:hover { background: #e6efe7; }
 
 .foot { padding: 30px var(--pad) 46px; font-size: 16px; display: grid; gap: 6px; }
 
@@ -150,6 +151,7 @@ tbody tr { transition: background-color 0.12s; } tbody tr:hover, tbody tr.now { 
 .part .n { background: var(--ink); color: var(--bg); padding: 4px 14px 0; }
 .part th, .part td, .measure th, .measure td { text-align: left; }
 .pass { color: var(--after); } .fail { color: var(--before); }
+@media (scripting: none) { #go { display: none; } }
 code { font: 500 max(15px, 0.95em) var(--data); overflow-wrap: anywhere; }
 details pre { max-height: 360px; overflow: auto; background: var(--card); padding: 12px; font: 500 15px/1.4 var(--data); }
 
