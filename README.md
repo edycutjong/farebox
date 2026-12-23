@@ -57,7 +57,7 @@ The node you pay is our gateway. The BNB Chain nodes behind it see only the gate
 
 None of the cryptography is new. We use blind BLS signatures. We do not implement Privacy Pass or use zk-nyms; they are the closest prior work.
 
-- **Blind signatures:** [Chaum, *Blind signatures for untraceable payments*](https://chaum.com/wp-content/uploads/2022/01/Chaum-blind-signatures.pdf).
+- **Blind signatures:** [Chaum, *Blind signatures for untraceable payments* (1983)](https://chaum.com/wp-content/uploads/2022/01/Chaum-blind-signatures.pdf).
 - **Blind BLS signatures:** [Boldyreva, 2003](https://eprint.iacr.org/2002/118).
 - **Anonymous tokens as a standard:** Privacy Pass ([RFC 9576](https://www.rfc-editor.org/rfc/rfc9576.html), [RFC 9578](https://www.rfc-editor.org/rfc/rfc9578.html)).
 - **Nym's own credentials:** [zk-nyms](https://nym.com/docs/network/cryptography/zk-nym) already let a user pay for mixnet access without linking it to the payment account. They pay for Nym's network; farebox pays for BNB Chain node requests.
@@ -142,7 +142,7 @@ A browser wallet also contacts its own default nodes, which farebox cannot hide:
 |---|---|---|
 | **BSC BLS12-381 precompiles** ([EIP-2537](https://eips.ethereum.org/EIPS/eip-2537)) | the contract checks a book of 50 blind signatures in one pairing; asked on live testnet and mainnet: 50 accepted, one forged refused | [evidence/precompiles.json](evidence/precompiles.json) |
 | **`FareboxBooks`, written for BSC** (on a local fork today) | escrow, issue-then-pay, refund; `issue` for 50 tickets used 1,214,109 gas and `buy` 303,680 (local fork) | [evidence/gas.json](evidence/gas.json) |
-| **opBNB** | reads for agents: one book, bought through the BSC contract (on a local fork today), also pays for opBNB requests | [evidence/mcp-session.json](evidence/mcp-session.json) |
+| **opBNB** | reads for agents: one book, bought through the BSC contract (on a local fork today), paid for a request on BSC testnet and for one on opBNB testnet | [evidence/routing-report.json](evidence/routing-report.json) |
 | **[`@bnb-chain/mcp`](https://github.com/bnb-chain/bnbchain-mcp)** | BNB Chain's MCP server with a one-line patch: farebox answered five tool calls from our test script with data fetched over the mixnet (some from its short cache), no API key | [docs/MCP.md](docs/MCP.md) |
 | **ERC-8004** ([spec](https://eips.ethereum.org/EIPS/eip-8004)) | the gateway's public record, which the local client checks before it sends or buys (the web page does not) | [evidence/erc8004.json](evidence/erc8004.json) |
 | **MegaFuel** | sponsored the two ERC-8004 transactions of the gateway and the transaction above | [evidence/live-write.json](evidence/live-write.json) |

@@ -46,6 +46,8 @@ The lanes belong to the program on your machine. The web page shares its ticket 
 
 It does not say that nobody can link your wallets. The gateway reads every wallet and every time, and our own test found real links in that log: <b>tickets reduced linking, they did not stop it</b>. The numbers and their limits are in <a href="ROUTING-REPORT.md">docs/ROUTING-REPORT.md</a>.
 
+Each stop is described on its own. Stops that work together know more: we could match the time of a page visit with the time of a ride.
+
 It does not cover your wallet app. In our test MetaMask itself contacted 12 hosts directly in 10 minutes, and farebox cannot hide those (<a href="../evidence/wallet-session.json">evidence/wallet-session.json</a>).
 
 The contract is not on the live BSC testnet yet. The purchase in the picture (<code>0xA479…08b0</code>, book 1) ran on a local fork of it, recorded in <a href="../evidence/book.json">evidence/book.json</a>. The question is row 7 of <a href="../evidence/linking/final-1/node-log-tickets-own-clock.jsonl">the published gateway log</a>, asked by a simulated customer of ours over the live mixnet.
