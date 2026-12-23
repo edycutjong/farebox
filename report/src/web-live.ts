@@ -72,6 +72,9 @@ async function once(n: number) {
       result.transferS = at();
       result.transfer = await page.locator('.steps a').last().getAttribute('href');
       result.rideExit = await page.locator('dd[data-k="exit"]').innerText();
+      // The last button: does the simplest guess, the newest book when this wallet was first seen, name this visitor's book?
+      await page.getByRole('button', { name: 'Now try it on me' }).click();
+      result.guess = await page.locator('#after h3', { hasText: /It found you|It picked another buyer|No guess to show/ }).first().innerText({ timeout: 60_000 });
       // The page's own list of the requests of this visit, and the address in every row our gateway wrote about it.
       result.sent = ((await page.evaluate(() => JSON.parse(sessionStorage.getItem('farebox.sent') ?? '[]') as Sent[])).filter((x) => x.page !== 'report')).map(({ page: from, host, what, exit, status, ms }) => ({ page: from, host, what, exit, status, ms }));
       result.gatewayRows = await page.locator('#mine > li > span:last-of-type').allInnerTexts();

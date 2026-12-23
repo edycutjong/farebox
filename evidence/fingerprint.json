@@ -2,29 +2,29 @@
   "what": "what the programs that called our gateway look like to it: TLS fingerprint (JA4), user-agent and header names",
   "where": "the gateway's own log on the live site; we know of no caller but ourselves",
   "from": "2026-12-22T19:39:42.044Z",
-  "to": "2026-12-23T13:31:58.855Z",
+  "to": "2026-12-23T15:46:50.866Z",
   "throughTheMixnet": {
-    "requests": 10484,
+    "requests": 10744,
     "looks": [
       {
         "ja4": "t13d1010h1_61a7ad8aa9b6_64cbbf10c042",
         "agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
         "headers": "accept, accept-encoding, accept-language, connection, host, user-agent",
-        "requests": 10484,
-        "addresses": 184
+        "requests": 10744,
+        "addresses": 224
       }
     ]
   },
   "ofThose": {
     "theFiveBrowserVisits": {
-      "requests": 36,
+      "requests": 45,
       "looks": [
         {
           "ja4": "t13d1010h1_61a7ad8aa9b6_64cbbf10c042",
           "agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
           "headers": "accept, accept-encoding, accept-language, connection, host, user-agent",
-          "requests": 36,
-          "addresses": 9
+          "requests": 45,
+          "addresses": 10
         }
       ]
     },
@@ -42,25 +42,25 @@
     }
   },
   "direct": {
-    "requests": 1327,
+    "requests": 1358,
     "looks": [
       {
         "ja4": "t13d5213h1_b262b3658495_66863fb0a24c",
         "agent": "node",
         "headers": "accept, accept-encoding, accept-language, connection, host, sec-fetch-mode, user-agent",
-        "requests": 946
+        "requests": 975
       },
       {
         "ja4": "t13d5212h1_b262b3658495_8e6e362c5eac",
         "agent": "node",
         "headers": "accept, accept-encoding, accept-language, connection, host, sec-fetch-mode, user-agent",
-        "requests": 360
+        "requests": 361
       },
       {
         "ja4": "t13d4907h2_0d8feac7bc37_7395dae3b2f3",
         "agent": "curl/8.7.1",
         "headers": "accept, accept-encoding, connection, host, user-agent",
-        "requests": 20
+        "requests": 21
       },
       {
         "ja4": "t13d521100_b262b3658495_8e6e362c5eac",

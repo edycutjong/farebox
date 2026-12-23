@@ -1,6 +1,6 @@
 {
  "what": "The page at /report measured itself over the live mixnet, in clean profiles side by side. Tickets, where used, were ours, bought on BSC testnet.",
- "at": "2026-12-23T13:00:05.983Z",
+ "at": "2026-12-23T15:54:47.115Z",
  "site": "https://farebox-bnb.vercel.app",
  "browser": "Chromium 161.0.8219.4, headless",
  "profiles": 3,
@@ -8,24 +8,24 @@
  "runs": [
   {
    "measured": {
-    "at": "2026-12-23T12:59:36.542Z",
+    "at": "2026-12-23T15:54:33.369Z",
     "echo": {
      "service": "https://api.ipify.org",
-     "viaMixnet": "85.17.179.182"
+     "viaMixnet": "195.35.9.142"
     },
-    "setupMs": 9025,
-    "readyMs": 14815,
+    "setupMs": 8987,
+    "readyMs": 15073,
     "timed": [
      {
       "flow": "free timetable",
       "host": "farebox-bnb.vercel.app",
-      "firstRequestToThisHost": 6268,
+      "firstRequestToThisHost": 15371,
       "ms": [
-       1018,
-       773,
-       771,
-       952,
-       1214
+       974,
+       1408,
+       1145,
+       2592,
+       1206
       ],
       "lost": 0,
       "answer": "answered"
@@ -33,103 +33,27 @@
      {
       "flow": "eth_blockNumber, public node",
       "host": "bsc-testnet-dataseed.bnbchain.org",
-      "firstRequestToThisHost": 5600,
+      "firstRequestToThisHost": 6962,
       "ms": [
-       669,
-       751,
-       827,
-       2456,
-       549
+       1051,
+       2444,
+       724,
+       635,
+       898
       ],
       "lost": 0,
-      "answer": "block 150155955"
+      "answer": "block 150179217"
      },
      {
       "flow": "ERC-8004 record of the gateway",
       "host": "bsc-testnet-dataseed.bnbchain.org",
       "firstRequestToThisHost": null,
       "ms": [
-       841,
-       806,
-       890,
-       647,
-       694
-      ],
-      "lost": 0,
-      "answer": "answered"
-     },
-     {
-      "flow": "ticketed eth_getBalance",
-      "host": "farebox-bnb.vercel.app",
-      "firstRequestToThisHost": null,
-      "ms": [
-       1050,
-       1021,
-       885,
-       776,
-       820
-      ],
-      "lost": 0,
-      "answer": "answered, one ticket each"
-     }
-    ],
-    "planted": {
-     "guard": "blocked by the leak guard: WebSocket. Recorded attempts: WebSocket.",
-     "policy": "The browser refused it: its security policy (connect-src) blocked a direct request to https://bsc-testnet-dataseed.bnbchain.org/.",
-     "leaked": false
-    },
-    "leakGuardBeforeThePlantedOnes": []
-   },
-   "pageErrors": []
-  },
-  {
-   "measured": {
-    "at": "2026-12-23T12:59:32.019Z",
-    "echo": {
-     "service": "https://api.ipify.org",
-     "viaMixnet": "93.114.133.61"
-    },
-    "setupMs": 7951,
-    "readyMs": 12886,
-    "timed": [
-     {
-      "flow": "free timetable",
-      "host": "farebox-bnb.vercel.app",
-      "firstRequestToThisHost": 4603,
-      "ms": [
-       963,
-       1027,
-       829,
-       956,
-       1434
-      ],
-      "lost": 0,
-      "answer": "answered"
-     },
-     {
-      "flow": "eth_blockNumber, public node",
-      "host": "bsc-testnet-dataseed.bnbchain.org",
-      "firstRequestToThisHost": 5926,
-      "ms": [
-       531,
-       949,
-       813,
-       537,
-       657
-      ],
-      "lost": 0,
-      "answer": "block 150155945"
-     },
-     {
-      "flow": "ERC-8004 record of the gateway",
-      "host": "bsc-testnet-dataseed.bnbchain.org",
-      "firstRequestToThisHost": null,
-      "ms": [
-       929,
+       1206,
        1017,
-       1105,
-       911,
-       917
+       998,
+       1324,
+       951
       ],
       "lost": 0,
       "answer": "answered"
@@ -139,11 +63,11 @@
       "host": "farebox-bnb.vercel.app",
       "firstRequestToThisHost": null,
       "ms": [
-       975,
-       890,
-       661,
-       609,
-       581
+       1480,
+       980,
+       1007,
+       773,
+       1670
       ],
       "lost": 0,
       "answer": "answered, one ticket each"
@@ -160,24 +84,24 @@
   },
   {
    "measured": {
-    "at": "2026-12-23T13:00:00.669Z",
+    "at": "2026-12-23T15:54:34.877Z",
     "echo": {
      "service": "https://api.ipify.org",
-     "viaMixnet": "129.232.173.98"
+     "viaMixnet": "185.100.86.113"
     },
-    "setupMs": 8831,
-    "readyMs": 16965,
+    "setupMs": 11857,
+    "readyMs": 18374,
     "timed": [
      {
       "flow": "free timetable",
       "host": "farebox-bnb.vercel.app",
-      "firstRequestToThisHost": 11471,
+      "firstRequestToThisHost": 6062,
       "ms": [
-       2704,
-       2414,
-       1935,
+       1235,
+       2746,
+       912,
        2293,
-       3242
+       1297
       ],
       "lost": 0,
       "answer": "answered"
@@ -185,27 +109,27 @@
      {
       "flow": "eth_blockNumber, public node",
       "host": "bsc-testnet-dataseed.bnbchain.org",
-      "firstRequestToThisHost": 8912,
+      "firstRequestToThisHost": 10335,
       "ms": [
-       1167,
-       1362,
-       1256,
-       1529,
-       1014
+       789,
+       840,
+       1686,
+       626,
+       546
       ],
       "lost": 0,
-      "answer": "block 150155998"
+      "answer": "block 150179211"
      },
      {
       "flow": "ERC-8004 record of the gateway",
       "host": "bsc-testnet-dataseed.bnbchain.org",
       "firstRequestToThisHost": null,
       "ms": [
-       1328,
-       1250,
-       1560,
-       1139,
-       1299
+       819,
+       1126,
+       2241,
+       1044,
+       888
       ],
       "lost": 0,
       "answer": "answered"
@@ -215,11 +139,87 @@
       "host": "farebox-bnb.vercel.app",
       "firstRequestToThisHost": null,
       "ms": [
-       1382,
-       1187,
-       1484,
-       1321,
-       1140
+       3295,
+       855,
+       943,
+       3303,
+       1112
+      ],
+      "lost": 0,
+      "answer": "answered, one ticket each"
+     }
+    ],
+    "planted": {
+     "guard": "blocked by the leak guard: WebSocket. Recorded attempts: WebSocket.",
+     "policy": "The browser refused it: its security policy (connect-src) blocked a direct request to https://bsc-testnet-dataseed.bnbchain.org/.",
+     "leaked": false
+    },
+    "leakGuardBeforeThePlantedOnes": []
+   },
+   "pageErrors": []
+  },
+  {
+   "measured": {
+    "at": "2026-12-23T15:54:41.298Z",
+    "echo": {
+     "service": "https://api.ipify.org",
+     "viaMixnet": "195.35.2.60"
+    },
+    "setupMs": 10351,
+    "readyMs": 21057,
+    "timed": [
+     {
+      "flow": "free timetable",
+      "host": "farebox-bnb.vercel.app",
+      "firstRequestToThisHost": 15664,
+      "ms": [
+       1029,
+       1000,
+       1339,
+       784,
+       912
+      ],
+      "lost": 0,
+      "answer": "answered"
+     },
+     {
+      "flow": "eth_blockNumber, public node",
+      "host": "bsc-testnet-dataseed.bnbchain.org",
+      "firstRequestToThisHost": 11219,
+      "ms": [
+       1100,
+       797,
+       812,
+       920,
+       780
+      ],
+      "lost": 0,
+      "answer": "block 150179233"
+     },
+     {
+      "flow": "ERC-8004 record of the gateway",
+      "host": "bsc-testnet-dataseed.bnbchain.org",
+      "firstRequestToThisHost": null,
+      "ms": [
+       928,
+       905,
+       787,
+       1026,
+       1186
+      ],
+      "lost": 0,
+      "answer": "answered"
+     },
+     {
+      "flow": "ticketed eth_getBalance",
+      "host": "farebox-bnb.vercel.app",
+      "firstRequestToThisHost": null,
+      "ms": [
+       1036,
+       1169,
+       891,
+       3401,
+       1100
       ],
       "lost": 0,
       "answer": "answered, one ticket each"
@@ -246,46 +246,46 @@
   "timed": [
    {
     "flow": "free timetable",
-    "firstRequestToThisHost": 336,
+    "firstRequestToThisHost": 415,
     "ms": [
-     288,
-     282,
-     285,
-     273,
-     261
+     283,
+     271,
+     267,
+     277,
+     264
     ]
    },
    {
     "flow": "eth_blockNumber, public node",
-    "firstRequestToThisHost": 387,
+    "firstRequestToThisHost": 431,
     "ms": [
-     96,
-     95,
-     96,
-     106,
-     93
+     125,
+     107,
+     104,
+     103,
+     103
     ]
    },
    {
     "flow": "ERC-8004 record of the gateway",
     "firstRequestToThisHost": null,
     "ms": [
-     98,
-     97,
-     101,
-     98,
-     97
+     107,
+     107,
+     110,
+     106,
+     104
     ]
    },
    {
     "flow": "ticketed eth_getBalance",
     "firstRequestToThisHost": null,
     "ms": [
-     292,
-     297,
-     318,
-     300,
-     301
+     314,
+     327,
+     299,
+     327,
+     321
     ]
    }
   ]
@@ -293,20 +293,20 @@
  "browserNetworkLog": {
   "what": "Counted from Chromium’s own network log of the whole browser, all profiles together: every request it started, every name it looked up, every TCP connection it tried",
   "requests": {
-   "https://farebox-bnb.vercel.app": 108,
-   "https://validator.nymtech.net": 63,
-   "wss://exit-node.finland-12.nym.cat:9001": 2,
-   "wss://exit-node.finland-19.nym.cat:9001": 2,
-   "wss://nym-exit.node3.supermeia.com:9001": 2
+   "https://farebox-bnb.vercel.app": 57,
+   "https://validator.nymtech.net": 42,
+   "wss://nym-exit-it02.hermes-stakepool.de:9001": 2,
+   "wss://nym-exit.ca08.bhsysmx.st:9001": 2,
+   "wss://nym-exit.ro-4.lunardao.net:9001": 2
   },
   "lookups": [
-   "exit-node.finland-12.nym.cat:9001",
-   "exit-node.finland-19.nym.cat:9001",
    "farebox-bnb.vercel.app",
-   "nym-exit.node3.supermeia.com:9001",
+   "nym-exit-it02.hermes-stakepool.de:9001",
+   "nym-exit.ca08.bhsysmx.st:9001",
+   "nym-exit.ro-4.lunardao.net:9001",
    "validator.nymtech.net"
   ],
-  "tcpConnections": 21,
+  "tcpConnections": 25,
   "udpPacketsSent": 0
  }
 }
