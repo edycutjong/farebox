@@ -1,0 +1,96 @@
+{
+ "what": "The whole way with the local client on live BSC testnet and the live mixnet: a free test book, the endpoint, test gas and a mined transfer, typed as a person types it. The wallet is a new throwaway one of ours; its key was never written down.",
+ "at": "2026-12-23T14:06:17.249Z",
+ "wallet": "0xFdfaA0A7B591f822f758B66519Ea50b9F47dC271",
+ "seconds": 235.8,
+ "transfer": {
+  "hash": "0xef53d5c7b220162f597198f8524a22e6ef43699b8c79f4b05103fb91cd85bb42",
+  "block": 150165360,
+  "link": "https://testnet.bscscan.com/tx/0xef53d5c7b220162f597198f8524a22e6ef43699b8c79f4b05103fb91cd85bb42"
+ },
+ "steps": [
+  {
+   "command": "farebox buy --test",
+   "seconds": 84.7,
+   "ok": true,
+   "output": "14:06:17  opening a tunnel for the purchase alone\n14:07:03  epoch 0; making 50 secret tickets for the throwaway wallet 0xB49378192b80F5Cf7a09e722abBd5f4dd5096480\n14:07:19  sent: 0x1785b3d7875211a3248ae8a0aa34612667fce4012ccbd37b871609910665d259\n14:07:25  paid into escrow as book 25\n14:07:36  issued, checked by the contract: 0x8d5ed5035d6f6ed169d88543545af943bb884916fe843d1422abe89b89403621\n14:07:41  50 tickets are good. Book 25\n14:07:41  wait for 30 new buyers after you before a new wallet rides"
+  },
+  {
+   "command": "cast balance 0xFdfaA0A7B591f822f758B66519Ea50b9F47dC271 --rpc-url http://127.0.0.1:18547",
+   "seconds": 110.8,
+   "ok": true,
+   "output": "0"
+  },
+  {
+   "command": "cast rpc farebox_drip 0xFdfaA0A7B591f822f758B66519Ea50b9F47dC271 --rpc-url http://127.0.0.1:18547",
+   "seconds": 2.1,
+   "ok": true,
+   "output": "\"0x601eccbae03dc74590bc709484e39e7ff94d124e86b07444566b733b799752e5\""
+  },
+  {
+   "command": "cast balance 0xFdfaA0A7B591f822f758B66519Ea50b9F47dC271 --rpc-url http://127.0.0.1:18547",
+   "seconds": 1,
+   "ok": true,
+   "output": "20000000000000"
+  },
+  {
+   "command": "cast send 0x16f1268953fb018C06A6E9F677E5979357a44905 --value 1gwei --private-key TEST_KEY --json --rpc-url http://127.0.0.1:18547",
+   "seconds": 25.4,
+   "ok": true,
+   "output": "{\"type\":\"0x2\",\"status\":\"0x1\",\"cumulativeGasUsed\":\"0xcfb1b\",\"logs\":[],\"logsBloom\":\"0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\",\"transactionHash\":\"0xef53d5c7b220162f597198f8524a22e6ef43699b8c79f4b05103fb91cd85bb42\",\"transactionIndex\":\"0x6\",\"blockHash\":\"0xb7589095a8b5ef0657e7ac56daa1b0da3483d8b8d553e1701d02f184bb301331\",\"blockNumber\":\"0x8f35770\",\"gasUsed\":\"0x5208\",\"effectiveGasPrice\":\"0x5f5e100\",\"from\":\"0xfdfaa0a7b591f822f758b66519ea50b9f47dc271\",\"to\":\"0x16f1268953fb018c06a6e9f677e5979357a44905\",\"contractAddress\":null}"
+  }
+ ],
+ "status": {
+  "verdict": "WAIT",
+  "reasons": [
+   "0 new buyers since you, at least 20 needed and a secret number more",
+   "issued less than an hour ago"
+  ],
+  "mode": "declared",
+  "clock": null,
+  "started": true,
+  "tickets": {
+   "left": 40,
+   "spentLast10Minutes": 10,
+   "daysLeft": 0
+  },
+  "warnings": [
+   "less than a day of tickets left. If they run out, all your wallets go silent together, and that links them"
+  ],
+  "lanes": [
+   {
+    "lane": "lane-0",
+    "exit": "169.58.122.224",
+    "ageMs": 93101
+   },
+   {
+    "lane": "0xfdfaa0a7b591f822f758b66519ea50b9f47dc271",
+    "exit": "185.100.84.197",
+    "ageMs": 45236
+   }
+  ],
+  "wallets": [
+   {
+    "wallet": "0xfdfaa0a7b591f822f758b66519ea50b9f47dc271",
+    "answersAgeMinutes": null,
+    "waitingQuestions": 0,
+    "seenByNode": true
+   }
+  ],
+  "connectionsOfThisProcess": 0,
+  "bypass": []
+ },
+ "fareboxRunPrinted": [
+  "14:07:42  lane lane-0: start",
+  "14:07:42  endpoint http://127.0.0.1:18547, chain 97, 50 tickets",
+  "14:07:42  1 declared wallets, no clock needed",
+  "14:08:15  lane lane-0: failed (exit forwards nothing)",
+  "14:08:15  lane lane-0: start",
+  "14:08:39  tunnel options: {\"debug\":true,\"disableCoverTraffic\":false,\"disablePoissonTraffic\":false,\"dohEndpoints\":[\"https://9.9.9.9/dns-query\",\"https://1.1.1.1/dns-query\"]}",
+  "14:08:39  lane lane-0: ready 169.58.122.224 after 24.7 s",
+  "14:09:13  record of the gateway (ERC-8004, agent 3332) matches: farebox",
+  "14:09:13  lane 0xfdfaa0a7b591f822f758b66519ea50b9f47dc271: start",
+  "14:09:27  lane 0xfdfaa0a7b591f822f758b66519ea50b9f47dc271: ready 185.100.84.197 after 14.7 s"
+ ],
+ "pass": true
+}
