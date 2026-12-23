@@ -47,7 +47,7 @@ async function sideBySide(): Promise<void> {
   const shown = [...distinct.map((w) => rows.find((r) => r.w === w)!), ...distinct.map((w) => rows.filter((r) => r.w === w).at(-1)!)].sort((a, b) => a.t - b.t);
   const at = (t: number) => `+${((t - start) / 1000).toFixed(1)} s`;
   $('#card').replaceChildren(
-    el('header', {}, el('b', {}, 'ONE CUSTOMER'), el('span', {}, `${key.slice(0, 10)}…`)),
+    el('header', {}, el('b', {}, 'ONE CUSTOMER'), el('span', {}, el('b', {}, `${distinct.length} wallets`), `${key.slice(0, 10)}…`)),
     el('ul', {}, ...shown.map((r) => el('li', {}, el('span', {}, at(r.t)), el('strong', {}, short(r.w)), el('span', {}, r.method.split('+')[0]!)))),
   );
   const pencil = document.createElementNS(NS, 'svg');
@@ -77,7 +77,7 @@ async function sideBySide(): Promise<void> {
   });
   $('#hopper').replaceChildren(...stubs);
   const paid = ticketed.rows.filter((r) => r.ticket_serial).length;
-  $('#hopper-count').textContent = `${stubs.length} of the ${paid} paid rows of one recorded run drawn here.`;
+  $('#hopper-count').textContent = `${stubs.length} of the ${paid} paid rows of one recorded run. No row names a customer.`;
 
   const first = ticketed.rows.find((r) => r.ticket_serial)!.ticket_serial!;
   $('#hero-slip').replaceChildren(opened({ serial: first }));
@@ -130,7 +130,7 @@ function lever(): void {
     board.append(svg);
     const base = scores.results[0]!.regression.baseRate;
     // First what the node says. The truth comes when all its lines are drawn (`--truth` in styles.css).
-    $('#verdict').replaceChildren(`The node named ${result.pairs.length} pairs. `, el('span', { class: 'truth' }, `${result.right} were right, of ${result.truePairs} true pairs. Guessing gets ${pct(base)} right.`));
+    $('#verdict').replaceChildren(`The node named ${result.pairs.length} pairs. `, el('span', { class: 'truth' }, el('b', {}, `${result.right} were right`), `, of ${result.truePairs} true pairs. Guessing gets ${pct(base)} right.`));
     $('#verdict').append(el('span', { class: 'small truth' }, 'Trace 1 of 3, run here just now. Solid line: a right pair. Broken line: a wrong one. All three traces are in the table below.'));
   };
   range.addEventListener('input', () => {
