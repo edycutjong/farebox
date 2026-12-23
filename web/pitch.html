@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Farebox in ten slides</title>
-<meta name="description" content="One-use tickets for BNB nodes, sent through the Nym mixnet: the idea, what we measured with both good and bad hours, and what is not live yet.">
+<meta name="description" content="One-use tickets for BNB nodes, sent through the Nym mixnet: the idea, what we measured with 48 wallets and with 14, and what is not live yet.">
 <meta property="og:title" content="Farebox in ten slides">
 <meta property="og:description" content="One-use tickets for BNB nodes, sent through the Nym mixnet: the idea, what we measured, and what is not live yet.">
 <meta property="og:site_name" content="Farebox">
@@ -63,7 +63,7 @@
 
 <section class="frame f-attack dark" id="s5" data-name="Attack" aria-label="Slide 5 of 10">
   <div class="words"><h2>We attacked our own log.</h2>
-  <p class="lead">24 customers played by our script, 48 wallets. All runs but the first through Nym. Attacker frozen before.</p>
+  <p class="lead">Our script played 24 customers with 48 wallets. Only the first run skipped Nym. We froze the attacker first.</p>
   <div class="rail"><i id="handle"></i><!--levers--></div></div>
   <div class="play"><p class="says" id="says"></p><p class="verdict" id="verdict" aria-live="polite"></p><div id="board"></div></div>
   <p class="fine">evidence/linking, attacker in report/src/linking/attacker.ts</p>
@@ -74,23 +74,23 @@
   <h2>Tickets reduced linking. They did not stop it.</h2>
   <p class="all-three">All runs added up: three with 48 wallets, six with 14</p>
   <!--strokes-->
-  <p class="legend"><i></i>One stroke: two wallets of one person. Red: our attacker found it.<br>Clocks of {{clock.run}} seconds on average, to fit runs of {{window}} seconds. The shipped 30 minutes was not measured live.</p>
+  <p class="legend"><i></i>One stroke: two wallets of one person. Red: our attacker found it. Grey: missed, not hidden.<br>Clocks of {{clock.run}} seconds on average, to fit runs of {{window}} seconds. The shipped 30 minutes was not measured live.</p>
   <ul class="sign"><li>Requests about the same address still look related.</li><li>The purchase is public.</li><li>The demo buyers are our own wallets.</li><li>We run the only gateway.</li></ul>
   <p class="fine">Measured 22 Dec 2026, client always on. evidence/linking/scores.json</p>
-  <aside class="notes"><p>The lower row is the hard one: when only 14 wallets were riding, the attacker found 59 of 84 pairs. A crowd matters, and today the crowd is us.</p><p>In the runs the wallets shared five exits, never two wallets of one person on the same one. The local client gives each wallet a tunnel of its own.</p><p>Most of the drop comes from each wallet’s own clock, and only while the client stays on.</p></aside>
+  <aside class="notes"><p>The lower row is the hard one: when only 14 wallets were riding, the attacker found 59 of 84 pairs. A crowd matters, and today the crowd is us.</p><p>In the two Farebox rows the wallets shared five exits, never two wallets of one person on the same one. In the API key run they shared six, and each person’s wallets came through one. The local client gives each wallet a tunnel of its own.</p><p>A grey stroke is not a hidden pair: two rules of our own client name all {{rules.right}}, among {{rules.wrong}} wrong ones.</p><p>Most of the drop comes from each wallet’s own clock, and only while the client stays on.</p></aside>
 </section>
 
 <section class="frame f-routes" id="s7" data-name="Coverage" aria-label="Slide 7 of 10">
   <h2>All {{requests}} requests left through Nym.</h2>
   <!--board-->
   <div class="under"><p><b>Outside, and why:</b> Nym’s node list and entry gateway, with their name lookups: they are the tunnel. This page’s own files. Your wallet’s own hosts. The report’s own direct timings, taken to compare.</p></div>
-  <p class="fine">{{requests}} requests of our report script, 22 Dec 2026, 22:09 UTC. evidence/routing-report.json</p>
+  <p class="fine">{{requests}} requests of our report script, 22 Dec 2026, 22:09 UTC, with tickets bought on a local fork. evidence/routing-report.json</p>
   <aside class="notes"><p>One request of each kind from one run of the report script: reads, a token approval sent as a stand-in for the purchase, the request to issue, the record on chain, the log. The same script also times more requests, and asks directly, on purpose, to compare.</p><p>MetaMask also calls hosts of its own, nodes and other services: 12 in ten minutes. Farebox cannot hide those, and the report says so.</p></aside>
 </section>
 
 <section class="frame f-caught" id="s8" data-name="Report" aria-label="Slide 8 of 10">
   <h2>We tried to catch it leaking.</h2>
-  <ul class="checks"><li><b>{{direct.requests}}</b><p>direct requests to BNB Chain’s nodes when our report page measured itself, by the browser’s own log</p></li><li><b>{{planted}}</b><p>of {{planted}} leaks we planted: caught, with the host’s name</p></li><li><b>{{dead.connections}}</b><p>direct connections by the main process after we killed every tunnel. The answer: <span class="nw">error {{dead.code}}</span></p></li></ul>
+  <ul class="checks"><li><b>{{direct.requests}}</b><p>direct requests to BNB Chain’s nodes when our report page measured itself, by the browser’s own log</p></li><li><b>{{planted}}</b><p>of {{planted}} leaks we planted: caught in the client, blocked in the page</p></li><li><b>{{dead.connections}}</b><p>direct connections by the main process after we killed every tunnel. The answer: <span class="nw">error {{dead.code}}</span></p></li></ul>
   <figure><figcaption>The price: about a second.</figcaption><!--latency--></figure>
   <p class="fine">Local client, one machine, one day. Median {{mixnet.low}} to {{mixnet.high}} ms through Nym, {{direct.low}} to {{direct.high}} ms direct. docs/ROUTING-REPORT.md</p>
   <aside class="notes"><p>The report is generated from the evidence folder by one command, and the live page can measure your own tab.</p><p>The price is about a second a request and about 14 seconds to start a tunnel. If the mixnet is down, nothing is sent.</p><p>The zero is from three clean browser profiles.</p></aside>
@@ -100,7 +100,7 @@
   <div class="words"><h2>BSC checks the punch.</h2><!--holes--></div>
   <ul class="parts">
     <li><i>Live</i><p><b>BLS12-381 precompiles</b> 50 punches, one pairing, by our script</p></li>
-    <li class="fork"><i>Local fork</i><p><b>FareboxBooks</b> 1 pays the operator, 0 pays nobody</p></li>
+    <li class="fork"><i>Local fork</i><p><b>FareboxBooks</b> our contract: pays only if all are good</p></li>
     <li class="canary"><i>Live</i><p><b>opBNB reads</b> paid from the same book</p></li>
     <li><i>Live</i><p><b>ERC-8004 record</b> agent 3332, BSC testnet</p></li>
     <li><i>Live</i><p><b>A transaction through Nym</b> BSC testnet, gas by MegaFuel</p></li>

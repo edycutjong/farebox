@@ -32,7 +32,7 @@ function levers(): string {
   const pairs = score('key-direct').truePairs / 3;
   if (['key-direct', 'key-mixnet'].some((m) => of(m).right !== pairs || of(m).named !== pairs)) throw new Error('per-trace.json: the key no longer gives away every pair');
   const last = of('tickets-own-clock');
-  const says = ['With a key it finds everybody.', 'The mixnet alone changes nothing.', `Tickets on one tunnel: ${of('tickets-one-tunnel').right} of ${pairs}.`, `Wallets apart, own clocks: ${last.right} of ${pairs}.`];
+  const says = ['With a key it finds every pair.', 'A key links them, mixnet or not.', `Tickets on one tunnel: ${of('tickets-one-tunnel').right} of ${pairs}.`, `Wallets apart, own clocks: ${last.right} of ${pairs}.`];
   return `<ol class="levers" id="levers">${names
     .map(([mode, name], i) => {
       const t = of(mode!);
@@ -64,13 +64,13 @@ const NAME: Record<string, string> = {
   'price, epoch, key, crowd': 'current epoch',
   'purchase broadcast': 'purchase broadcast, stand-in',
   'request to issue a book': 'request to issue the book',
-  'signatures by receipt': 'signatures by receipt',
+  'signatures by receipt': 'receipt lookup, made-up hash',
   'ticketed read': 'ticketed read, BSC testnet',
   'echo check and health probe of a lane': 'exit check',
 };
 const why = (answer: string): string => {
   if (answer.startsWith('answered')) return 'answered';
-  const reasons: [RegExp, string][] = [[/contract is not on this chain/, 'no contract yet'], [/insufficient funds/, 'no funds'], [/gives no gas/, 'no gas today']];
+  const reasons: [RegExp, string][] = [[/contract is not on this chain/, 'no contract yet'], [/insufficient funds/, 'no funds'], [/gives no gas/, 'no gas yet']];
   const found = reasons.find(([r]) => r.test(answer));
   if (!found) throw new Error(`routing-report.json: a refusal the board has no words for: ${answer}`);
   return found[1];
@@ -92,7 +92,7 @@ function board(): string {
   const half = Math.ceil(lines.length / 2);
   const panel = (part: typeof lines) => `<table><thead><tr><th scope="col">Request</th><th scope="col">Left through exit</th><th scope="col">Answer</th></tr></thead><tbody>${part.map(line).join('')}</tbody></table>`;
   const answered = lines.reduce((n, l) => n + (l.said === 'answered' ? l.times : 0), 0);
-  const sum = `<p class="sum"><b>${answered} answered</b><b class="no">${report.rows.length - answered} refused</b><span>Refusals came back through the exit too.<br>×2: asked at both public nodes.</span></p>`;
+  const sum = `<p class="sum"><b class="out">${report.rows.length} through an exit</b><b>${answered} answered</b><b class="no">${report.rows.length - answered} refused</b><span>Refusals use the exit, too.<br>×2: asked at both public nodes.</span></p>`;
   return `<div class="flaps">${sum}${panel(lines.slice(0, half))}${panel(lines.slice(half))}</div>`;
 }
 
