@@ -4,7 +4,7 @@ import { DIE, NS, heap, landing, short, slip, stub, ties } from './src/paper.ts'
 import { readRiders, type Riders } from './src/riders.ts';
 import { deck } from './deck.ts';
 import { text } from './html.ts';
-import { measured, reportPage } from './report-page.ts';
+import { inShort, measured, reportPage } from './report-page.ts';
 import { results, score } from './facts.ts';
 
 const evidence = (name: string) => readFileSync(new URL(`../evidence/${name}`, import.meta.url), 'utf8');
@@ -33,7 +33,7 @@ function holes(): string {
     return `<rect x="${x}" width="298" height="180" class="plate"/><mask id="book${x}"><rect x="${x + 10}" y="10" width="278" height="160" fill="#fff"/><g fill="#000">${cut}</g></mask><rect x="${x + 10}" y="10" width="278" height="160" class="stock" mask="url(#book${x})"/>${mark}`;
   };
   return `<figure class="books"><svg xmlns="${NS}" viewBox="0 0 616 180" role="img" aria-label="Two sheets of fifty punches. In the second one punch has the wrong shape."><defs><path id="die" d="${DIE}"/></defs>${sheet(0, -1)}${sheet(318, 27)}</svg>
-  <figcaption><span><b>Fifty good:</b> the pairing says 1.</span><span><b>One forged:</b> it says 0.</span></figcaption></figure>`;
+  <figcaption><span><b>Fifty good:</b> the pairing says 1.</span><span><b>One forged:</b> <span class="nw">it says 0.</span></span></figcaption></figure>`;
 }
 
 /** One request and its six stops: what each can read, in words and as the packet looks from there. */
@@ -122,7 +122,7 @@ function recordedRun(): string {
     const c = score(mode);
     return `<tr><th scope="row">${name}</th><td>${c.named}</td><td>${c.right} of ${c.truePairs}</td></tr>`;
   });
-  return `<p><strong>The recorded run, 22 Dec 2026.</strong> 24 customers played by our script, 48 wallets, four runs, all but the first through the real mixnet. An attacker frozen beforehand named pairs of wallets that share a customer. Guessing gets 3.7% right.</p><table><thead><tr><th scope="col">How they asked</th><th scope="col">Pairs named</th><th scope="col">Real pairs found</th></tr></thead><tbody>${rows.join('')}</tbody></table><p>With tickets and own clocks, 5 exits carried all 48 wallets, and the client never switched off. With only 14 wallets riding, in six runs, the attacker found ${score('tickets-own-clock', 'quiet').right} of ${score('tickets-own-clock', 'quiet').truePairs}. Clocks averaged {{clock.run}} seconds, not the shipped 30 minutes.</p>`;
+  return `<p><strong>The recorded run, 22 Dec 2026.</strong> 24 customers played by our script, 48 wallets, four runs, all but the first through the real mixnet, with tickets bought on a local fork. An attacker frozen beforehand named pairs of wallets that share a customer. Guessing gets 3.7% right.</p><table><thead><tr><th scope="col">How they asked</th><th scope="col">Pairs named</th><th scope="col">Real pairs found</th></tr></thead><tbody>${rows.join('')}</tbody></table><p>With tickets and own clocks, 5 exits carried all 48 wallets, and the client never switched off. With only 14 wallets riding, in six runs, the attacker found ${score('tickets-own-clock', 'quiet').right} of ${score('tickets-own-clock', 'quiet').truePairs}. Clocks averaged {{clock.run}} seconds, not the shipped 30 minutes.</p>`;
 }
 
 export const slots: Record<string, (page: string) => string> = {
@@ -131,7 +131,7 @@ export const slots: Record<string, (page: string) => string> = {
   ticket: () => slip({ serial: riders.riders[0]!.ticketed[0]!.serial, punched: true }),
   heap: () => heap(riders.others),
   landing: () => landing(),
-  count: () => `${riders.others.length} of the ${riders.paidRows} paid rows of this run. No row names a customer.`,
+  count: () => `${riders.others.length} of ${riders.paidRows} paid rows. No row names a customer. Tickets: local fork.`,
   holes,
   stops: () => stops(),
   cars: () => stops(false),
@@ -145,5 +145,6 @@ export const slots: Record<string, (page: string) => string> = {
   longlog,
   'recorded-run': recordedRun,
   measured,
+  'in-short': inShort,
   report: reportPage,
 };

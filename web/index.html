@@ -40,7 +40,7 @@
       <i class="bevel"></i>
       <div class="well" id="well" aria-hidden="true"><!--ticket--></div>
     </div>
-    <div class="lid"><span>Your side <b>↑</b></span><span>The operator’s side <b>↓</b></span><span class="plate">Recorded<span class="wide"> run</span>, 22 Dec 2026</span></div>
+    <div class="lid"><span><span id="above">With an API key</span> <b>↑</b></span><span>With tickets <b>↓</b></span><span class="plate">Recorded<span class="wide"> run</span>, 22 Dec 2026</span></div>
     <div class="glass" id="hopper"><!--heap--><!--landing--></div>
     <figcaption id="hopper-count"><!--count--></figcaption>
   </figure>
@@ -69,7 +69,7 @@
 <section class="lever" id="lever" aria-labelledby="lever-title">
   <div class="cab">
     <h2 id="lever-title">Play the node. Try to link them.</h2>
-    <p>Four recorded runs, all but the first through the real mixnet: 24 customers played by our script, 48 wallets. The attacker was frozen before the runs and works here in your tab, on the raw log.</p>
+    <p>Four recorded runs, all but the first through the real mixnet: 24 customers played by our script, 48 wallets, tickets from a local fork. The attacker was frozen before the runs and works here in your tab, on the raw log.</p>
     <div class="track"><input type="range" id="stop" min="0" max="3" step="1" value="0" aria-label="How the customers asked"><ol id="stops"><li>API key, direct</li><li>API key, mixnet</li><li>Tickets, one tunnel</li><li>Tickets, own clock</li></ol></div>
     <div class="acts"><button class="btn ticket" id="pull">Try to link them</button></div>
   </div>
@@ -81,7 +81,7 @@
 </section>
 
 <section class="route" id="line" aria-labelledby="line-title">
-  <h2 id="line-title">One end sees your IP address.<br> The other end reads your question.</h2>
+  <h2 id="line-title">One end sees your IP address.<br> The other end reads <span class="nw">your question.</span></h2>
   <p class="lead">One request, from your wallet to a BNB node, and what each stop can read.</p>
   <!--stops-->
   <p class="small design">Each stop is shown on its own: stops that work together know more. What the Nym stops can see follows from Nym’s design; we did not measure it. Vercel runs our gateway and Neon keeps its log: they could read what we read.</p>
@@ -108,7 +108,7 @@
   <div><h3>One book, two chains</h3><p>opBNB has no such precompiles, so a book is bought on BSC. Its tickets pay on both.</p><!--two-chains--></div>
   <div><h3>You find it on chain</h3><p>The gateway’s <a href="https://testnet.bscscan.com/tx/0x197235706e3f2e5265952abdff359952b8dc2ab81e12002dc6ddcfa2e3029c1b" target="_blank" rel="noreferrer noopener">ERC-8004 record</a>, agent 3332, is live on BSC testnet. We published it, anybody can read it. The local client sends your calls only after the record has matched.</p><!--node-card--></div>
   <div><h3>A real transaction through Nym</h3><p>A throwaway wallet <a href="https://testnet.bscscan.com/tx/0x958857ecb839d2c2049617bdd1d44ab17d7f00a33b2da7bb4d4ec1c3beff06be" target="_blank" rel="noreferrer noopener">registered itself on BSC testnet</a> through one tunnel, gas paid by MegaFuel. Not a ticket purchase.</p></div>
-  <div><h3>Agents ride too</h3><p>BNB Chain’s own MCP server, one line patched, asked opBNB testnet and BSC testnet five things through farebox. No API key, five answers.</p></div>
+  <div><h3>Agents ride too</h3><p>BNB Chain’s own MCP server, one line patched, asked opBNB testnet and BSC testnet five things through farebox. No API key, five answers, on tickets from a local fork.</p></div>
 </section>
 
 <section class="run" id="run" aria-labelledby="run-title">

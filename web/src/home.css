@@ -29,7 +29,7 @@ h1 em, .last em { font-style: normal; display: inline-block; white-space: nowrap
 .opcard.empty :is(ul, .ties) { display: none; }
 .guess { padding: 15px 18px 6px; font: 500 16px/1.4 var(--body); }
 .guess p { margin: 0 0 9px; text-wrap: pretty; }
-.guess .sum { font: 400 clamp(29px, 6.1cqw, 44px)/1 var(--display); margin-bottom: 11px; }
+.guess .sum { font: 400 clamp(28px, 5.5cqw, 39px)/1.04 var(--display); margin-bottom: 11px; }
 .guess .sum b { display: block; font-weight: inherit; }
 .guess .linked { color: var(--before); } .guess .off { color: #5d6d65; }
 .push { position: absolute; left: 0; bottom: 40px; width: 64cqw; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; z-index: 2; }
@@ -76,6 +76,8 @@ h1 em, .last em { font-style: normal; display: inline-block; white-space: nowrap
 .rules dd { margin: 4px 0 0; padding-bottom: 12px; border-bottom: 1px solid var(--rule); font-size: 16px; }
 .bench { position: relative; display: grid; align-items: center; justify-items: center; overflow: hidden; border: solid var(--ink); border-width: 0 2px; background: repeating-linear-gradient(90deg, #0000 0 78px, #0a453766 78px 80px), linear-gradient(#17654f, #0b4a3b); min-height: 700px; container-type: size; }
 /* Where the ticket ends up: 34 px under the upper edge of the bench, however tall that is. Its envelope stands below it, open. */
+/* The pliers reach in from the operator's column. Nothing else leaves the bench. */
+@media (min-width: 1061px) { .bench { overflow: visible; z-index: 1; clip-path: inset(0); } .bench:has([data-at='punched']) { clip-path: inset(0 -320px 0 0); } }
 .bench .stage { --k: 1.14; --out: calc(250px - 50cqh / var(--k) + 34px); scale: var(--k); margin: 0; }
 .bench .stage .slip { transition: top 0.55s cubic-bezier(0.3, 0.7, 0.2, 1), rotate 0.5s; }
 .bench .stage[data-at='open'] .slip { top: var(--out); rotate: -1.6deg; }
@@ -302,7 +304,7 @@ summary { cursor: pointer; }
   .yours { display: grid; grid-template-columns: minmax(0, 1fr) 146px; padding: 0 18px; }
   .opcard { position: relative; top: 0; grid-column: 1 / -1; width: 100%; }
   .opcard .who { font-size: clamp(40px, 13.4vw, 60px); } .opcard header { padding-inline: 15px; } .opcard .who { grid-column: 1 / -1; } .opcard .n { grid-area: 2 / 2; } .opcard .exit { grid-row: 3; justify-self: start; }
-  .guess .sum { font-size: clamp(31px, 9.6vw, 42px); }
+  .guess .sum { font-size: clamp(30px, 8.8vw, 40px); }
   /* two by two, large enough to read */
   .m0 { transform: translate(368px, 10px) rotate(2deg) scale(1.3); --dx: 0; } .m1 { transform: translate(10px, 26px) rotate(-2.5deg) scale(1.3); --dx: 270px; }
   .m2 { transform: translate(372px, 226px) rotate(-2deg) scale(1.3); --dx: 0; } .m3 { transform: translate(8px, 240px) rotate(1.5deg) scale(1.3); --dx: 270px; }

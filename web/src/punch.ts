@@ -32,8 +32,11 @@ const step = (at: string, ms: number) => {
   return calm.matches ? Promise.resolve() : sleep(ms);
 };
 
+/** While it works the button says so and does nothing, but it keeps the keyboard's focus. */
+let busy = false;
 async function once(): Promise<void> {
-  button.disabled = true;
+  busy = true;
+  button.setAttribute('aria-disabled', 'true');
   lines.forEach((l) => l.replaceChildren());
   const domain: Domain = { chainId: CHAIN_ID, contract: BOOKS as `0x${string}`, epoch: 0 };
   // The operator's key, for practice. The real one never leaves the operator.
@@ -59,14 +62,17 @@ async function once(): Promise<void> {
   const took = performance.now() - started;
   stage.dataset.at = 'open';
   lines[3]!.append(el('span', { class: 'strip' }, grouped(hex(sealed.serial))), ` + punch ${hex(ticket.signature.toBytes(true)).slice(0, 8)}… `, el('strong', {}, `valid, checked in ${took.toFixed(0)} ms`));
-  button.disabled = false;
+  button.removeAttribute('aria-disabled');
+  busy = false;
   button.textContent = 'Punch another';
 }
-button.addEventListener('click', () => void once());
+button.addEventListener('click', () => {
+  if (!busy) void once();
+});
 // It punches one by itself when the counter comes into view.
 if (!calm.matches)
   new IntersectionObserver((seen, watch) => {
     if (!seen.some((e) => e.isIntersecting)) return;
     watch.disconnect();
-    if (!button.disabled && button.textContent === 'Punch one here') void once();
+    if (!busy && button.textContent === 'Punch one here') void once();
   }, { threshold: 0.7 }).observe(stage);

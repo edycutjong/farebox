@@ -18,6 +18,7 @@ export function machine(): void {
   const [who, count, key, exit, guess] = ['.who', '.n', '.key', '.exit', '.guess'].map((s) => card.querySelector<HTMLElement>(s)!) as [HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement];
   const landing = $<SVGSVGElement>('#hopper .landing');
   const caption = $('#hopper-count').textContent;
+  const above = $('#above');
   let person = 0;
   let dropped = 0;
   let busy = false;
@@ -34,6 +35,7 @@ export function machine(): void {
     card.classList.remove('empty');
     guess.hidden = true;
     who.textContent = 'ONE CUSTOMER';
+    above.textContent = 'With an API key';
     count.textContent = '4 wallets';
     key.textContent = rider.key;
     exit.textContent = `from ${rider.exit}`;
@@ -93,6 +95,7 @@ export function machine(): void {
     const { paid, exits } = data.riders[person]!;
     card.classList.add('empty');
     who.textContent = 'NO CUSTOMER';
+    above.textContent = 'Now only guesses';
     count.textContent = `${paid} tickets`;
     key.textContent = 'no key';
     exit.textContent = `from ${COUNT[exits] ?? `${exits} exits`}`;
@@ -104,9 +107,9 @@ export function machine(): void {
       drop.focus({ preventScroll: true });
     });
     guess.replaceChildren(
-      el('p', { class: 'sum' }, el('b', { class: 'linked' }, `${right} of their 6 pairs found.`), ' ', el('b', { class: 'off' }, `${named.length - right} wrong guesses.`)),
+      el('p', { class: 'sum' }, el('b', { class: 'linked' }, 'Our attacker found ', el('span', { class: 'nw' }, `${right} of 6 pairs,`)), ' ', el('b', { class: 'off' }, `among ${named.length - right} wrong guesses.`)),
       el('p', {}, 'The key gave away all 6. Same four wallets, minutes later: a new ticket for every ride, and each wallet on its own clock.'),
-      el('p', { class: 'small' }, 'Our frozen attacker, run here just now on trace 1 of 3. ', el('a', { href: '#lever' }, 'See it for all 48 wallets')),
+      el('p', { class: 'small' }, 'It was frozen before the runs, and ran here just now on trace 1 of 3. ', el('a', { href: '#lever' }, 'See it for all 48 wallets')),
     );
     guess.hidden = false;
     left.replaceChildren(again);
