@@ -264,7 +264,7 @@ try {
 
   const phone = await (await browser.newContext({ viewport: { width: 375, height: 800 }, deviceScaleFactor: 2 })).newPage();
   phone.on('pageerror', (e) => errors.push(e.message));
-  for (const path of ['', 'counter', 'ride', 'report']) {
+  for (const path of ['', 'counter', 'ride', 'report', 'pitch']) {
     await phone.goto(`${SITE}/${path}`);
     await phone.waitForTimeout(1500);
     const wide = await phone.evaluate(() => document.documentElement.scrollWidth);

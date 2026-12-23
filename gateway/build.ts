@@ -45,9 +45,9 @@ const config = {
     { src: '^/sw\\.js$', headers: { 'content-security-policy': "default-src 'none'; connect-src 'self'", 'cache-control': 'no-cache' }, continue: true },
     { src: '^/assets/(.*)$', headers: { 'cache-control': 'public, max-age=31536000, immutable', ...headers(PAGE_POLICY) }, continue: true },
     { src: '^/$', headers: headers(PAGE_POLICY), continue: true },
-    { src: '^/(index|counter|ride|report)\\.html$', headers: headers(PAGE_POLICY), continue: true },
+    { src: '^/(index|counter|ride|report|pitch)\\.html$', headers: headers(PAGE_POLICY), continue: true },
     { src: '^/baseline\\.html$', headers: headers(BASELINE_POLICY), continue: true },
-    ...['counter', 'ride', 'report', 'baseline'].map(page),
+    ...['counter', 'ride', 'report', 'pitch', 'baseline'].map(page),
     { handle: 'filesystem' },
   ],
 };
