@@ -39,7 +39,7 @@ createPublicClient({ chain: bscTestnet, transport: http('http://127.0.0.1:8545',
 
 `ccipRead: false` matters. A contract can answer "look it up at this web address", and viem then fetches that address directly, past farebox and the mixnet. ethers has the same habit; there it is `provider.disableCcipRead = true`.
 
-**A browser wallet.** Add a network with the RPC address `http://127.0.0.1:8545` and chain id 97. Use a browser profile of its own with one account in it. Wallets keep contacting the default nodes of their *other* networks, and farebox cannot stop that. In our ten-minute test with MetaMask, one account on a connected page, with a call recorder in front of farebox, used 26 tickets, and the wallet contacted 12 hosts of its own directly ([evidence/wallet-session.json](evidence/wallet-session.json)).
+**A browser wallet.** Add a network with the RPC address `http://127.0.0.1:8545` and chain id 97. Use a browser profile of its own with one account in it. Wallets keep contacting the default nodes of their *other* networks, and farebox cannot stop that. In our ten-minute test with MetaMask, one account on a connected page, with a call recorder in front of farebox, used 26 tickets, and the wallet contacted 12 hosts of its own directly ([evidence/wallet-session.json](evidence/wallet-session.json)). If MetaMask says "Unavailable network connection", open the network in its settings and press Save: that cleared it the one time we saw it. We did not find the cause.
 
 ## Several wallets
 
