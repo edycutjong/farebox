@@ -1,6 +1,6 @@
 /** The page's only way out: one Nym tunnel for as long as the page lives. No tunnel, no request. */
 import type { LaneInit } from '@farebox/client/lane';
-import { ask, MixnetDown, within } from './ask.ts';
+import { ask, firstOrSecond, MixnetDown, within } from './ask.ts';
 import { LOCAL_TEST, nodes } from './config.ts';
 import { untouched } from './guard.ts';
 import { describe, keep } from './ledger.ts';
@@ -17,7 +17,9 @@ export interface Tunnel {
 export type StepName = 'gateway' | 'exit' | 'call';
 export type OnStep = (step: StepName, state: 'run' | 'done', seconds?: number) => void;
 
-const ECHO = ['https://api.ipify.org', 'https://icanhazip.com'];
+const ECHO = ['https://api.ipify.org', 'https://icanhazip.com'] as const;
+/** The tunnel sets up its connections one after the other, so the second service is asked only when the first is slow or fails. */
+const ECHO_WAIT_MS = 10_000;
 const SLOW_MS = 30_000;
 
 /** Every request of a page passes here, so the visit's own list of connections is complete. */
@@ -79,16 +81,22 @@ export async function openTunnel(onStep: OnStep): Promise<Tunnel> {
   onStep('gateway', 'done', seconds());
   onStep('exit', 'done', seconds());
   onStep('call', 'run');
-  const { ip: exitIp, url: echo } = await Promise.any(
-    ECHO.map(async (url) => {
-      const at = Date.now();
+  const look = async (url: string) => {
+    const [at, t] = [Date.now(), performance.now()];
+    const row = { page: location.pathname.slice(1), at, host: new URL(url).host, what: describe(url) };
+    try {
       const { status, body, ms } = await ask(() => mixFetch(url), 25_000);
       const ip = body.trim();
-      if (status !== 200 || !/^[0-9a-f.:]{7,45}$/i.test(ip)) throw new Error('no address');
-      keep({ page: location.pathname.slice(1), at, host: new URL(url).host, what: describe(url), exit: ip, status, ms });
+      const good = status === 200 && /^[0-9a-f.:]{7,45}$/i.test(ip);
+      keep({ ...row, exit: good ? ip : '', status, ms });
+      if (!good) throw new Error('no address');
       return { ip, url };
-    }),
-  ).catch(() => {
+    } catch (e) {
+      if (e instanceof MixnetDown) keep({ ...row, exit: '', status: null, ms: Math.round(performance.now() - t) });
+      throw e;
+    }
+  };
+  const { ip: exitIp, url: echo } = await firstOrSecond(() => look(ECHO[0]), () => look(ECHO[1]), ECHO_WAIT_MS).catch(() => {
     throw new MixnetDown('the exit forwards nothing');
   });
   onStep('call', 'done', seconds());

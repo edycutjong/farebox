@@ -25,7 +25,7 @@ export function connections(box: HTMLElement): void {
   const show = () => {
     const rows = sent().filter((s) => s.page !== 'report');
     const lost = rows.filter((s) => s.status === null).length;
-    const exits = new Set(rows.map((s) => s.exit)).size;
+    const exits = new Set(rows.map((s) => s.exit).filter(Boolean)).size;
     count.replaceChildren(
       el('strong', {}, `${rows.length} request${rows.length === 1 ? '' : 's'} left through Nym, from ${exits} exit${exits === 1 ? '' : 's'}.`),
       ` ${attempts.length === 0 ? 'None tried to go around it.' : `${attempts.length} tried to go around it and ${attempts.length === 1 ? 'was' : 'were'} stopped.`}${lost ? ` ${lost} got no answer.` : ''}`,
@@ -54,7 +54,7 @@ export function connections(box: HTMLElement): void {
         ['Page', 'Asked', 'Host', 'It saw this address, not yours', 'Times', 'Typical wait'],
         [...kinds.values()].map((k) => {
           const waits = k.filter((s) => s.status !== null).map((s) => s.ms).sort((a, b) => a - b);
-          return [k[0]!.page, k[0]!.what, k[0]!.host, k[0]!.exit, k.length, waits.length ? `${(waits[waits.length >> 1]! / 1000).toFixed(1)} s` : 'no answer'];
+          return [k[0]!.page, k[0]!.what, k[0]!.host, k[0]!.exit || 'no answer, so not known', k.length, waits.length ? `${(waits[waits.length >> 1]! / 1000).toFixed(1)} s` : 'no answer'];
         }),
       ),
       all,

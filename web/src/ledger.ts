@@ -11,7 +11,7 @@ export interface Sent {
   at: number;
   host: string;
   what: string;
-  /** The address the other end saw. */
+  /** The address the other end saw. Empty: it was asked for exactly that, and did not say. */
   exit: string;
   /** `null`: no answer came back. */
   status: number | null;

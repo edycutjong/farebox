@@ -8,6 +8,17 @@ export class MixnetDown extends Error {
 export const within = <T>(work: Promise<T>, ms: number, what: string): Promise<T> =>
   Promise.race([work, new Promise<never>((_, reject) => setTimeout(() => reject(new MixnetDown(what)), ms))]);
 
+/** The second is asked only when the first has not answered in time, or fails. Then the first good answer counts. */
+export async function firstOrSecond<T>(first: () => Promise<T>, second: () => Promise<T>, waitMs: number): Promise<T> {
+  let answered = false;
+  const a = first().then((x) => ((answered = true), x));
+  const b = Promise.race([new Promise((r) => setTimeout(r, waitMs)), a.catch(() => {})]).then(() => {
+    if (answered) throw new Error('not needed');
+    return second();
+  });
+  return Promise.any([a, b]);
+}
+
 /**
  * Sends, and reads the whole answer, both inside the time limit. No answer is always a MixnetDown, whoever notices first: our
  * clock, or the package, which gives up on its own with a plain Error. The request may still arrive: its ticket counts as spent.
