@@ -198,5 +198,25 @@ test('contract reads ask both nodes for one block by its number, the lower final
     },
   }, ['https://a.example', 'https://b.example'], BOOKS);
   expect(await chain.read('price')).toBe(7n);
-  expect(asked).toEqual([{ node: 'a', block: toHex(98) }, { node: 'a', block: toHex(299) }, { node: 'b', block: toHex(299) }]);
+  // Both nodes at the same moment, first for the old block, then for the fresh one.
+  expect(asked).toEqual([98, 299].flatMap((n) => ['a', 'b'].map((node) => ({ node, block: toHex(n) }))));
+});
+
+test('several contract reads go to each node in one question, and two nodes that disagree about one of them stop everything', async () => {
+  const asked: string[] = [];
+  const answer = (fn: string, result: unknown) => encodeFunctionResult({ abi: ABI, functionName: fn, result } as never);
+  const chain = (epochAtB: number) =>
+    new Chain({
+      fetch: async (url: string, init: { body?: string }) => {
+        const q = [JSON.parse(init.body!)].flat() as { id: number; method: string }[];
+        asked.push(`${url.slice(8, 9)} ${q.length} ${q[0]!.method}`);
+        const of = (i: number) => (q[0]!.method === 'eth_getBlockByNumber' ? { number: '0x64' } : i === 0 ? answer('price', 7n) : answer('currentEpoch', url.includes('b.') ? epochAtB : 0));
+        const out = q.map((x, i) => ({ jsonrpc: '2.0', id: x.id, result: of(i) }));
+        return { status: 200, ms: 1, body: JSON.stringify(init.body!.startsWith('[') ? out : out[0]) };
+      },
+    }, ['https://a.example', 'https://b.example'], BOOKS);
+  const two = [{ functionName: 'price' }, { functionName: 'currentEpoch' }];
+  expect(await chain(0).readMany(two)).toEqual([7n, 0]);
+  expect(asked).toEqual(['a 1 eth_getBlockByNumber', 'b 1 eth_getBlockByNumber', 'a 2 eth_call', 'b 2 eth_call']);
+  await expect(chain(1).readMany(two)).rejects.toThrow('two public nodes disagree about currentEpoch');
 });

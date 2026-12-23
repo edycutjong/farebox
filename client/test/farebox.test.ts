@@ -254,6 +254,14 @@ describe('two or more wallets: own clocks', () => {
     expect(r.sent.filter((s) => s.calls.length === 0).length).toBeGreaterThan(40);
   });
 
+  test('ten blocks in which nobody paid do not make an app offer less than the node accepts', async () => {
+    const reward = ['0x0', '0x7', '0x0'].map((r) => Array<string>(10).fill(r));
+    const r = rig({ declared: [A], feeHistory: { oldestBlock: '0x10', baseFeePerGas: ['0x0', '0x0', '0x0', '0x0'], gasUsedRatio: [0, 0.5, 0], reward } });
+    const [fees, tip] = await r.ask({ method: 'eth_feeHistory', params: ['0x3', 'latest', [20]] }, { method: 'eth_maxPriorityFeePerGas', params: [] });
+    expect((fees!.result as { reward: string[][] }).reward).toEqual([['0x5'], ['0x7'], ['0x5']]);
+    expect(tip!.result).toBe('0x5');
+  });
+
   test('status warns before the tickets run out', async () => {
     const r = rig({ declared: [A, B], known: known(A, B), tickets: 60 });
     const s = r.farebox.status();

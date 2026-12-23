@@ -35,7 +35,7 @@ const ready = Array.from({ length: 60 }, () => {
 });
 
 /** A client on a clock that the test moves by hand. */
-export function rig(o: { declared?: Hex[]; tickets?: number; known?: Record<Hex, number>; seed?: string; options?: Partial<Options>; exits?: string[]; failing?: (s: Sent) => boolean; block?: Record<string, unknown> } = {}) {
+export function rig(o: { declared?: Hex[]; tickets?: number; known?: Record<Hex, number>; seed?: string; options?: Partial<Options>; exits?: string[]; failing?: (s: Sent) => boolean; block?: Record<string, unknown>; feeHistory?: unknown } = {}) {
   const time = { now: 1_800_000_000_000 };
   const now = () => time.now;
   const random = seeded(o.seed ?? 'rig');
@@ -57,7 +57,7 @@ export function rig(o: { declared?: Hex[]; tickets?: number; known?: Record<Hex,
         sent.push(s);
         if (silent.has(exit) || o.failing?.(s)) throw new Error('timeout (tunnel ready)');
         const results = calls.map((c) => ({ jsonrpc: '2.0', id: c.id, result: reply(c) }));
-        const head = { block: { number: '0x100000', baseFeePerGas: '0x0', transactions: ['0xaa', '0xbb'], ...o.block }, gasPrice: '0x5', feeHistory: null };
+        const head = { block: { number: '0x100000', baseFeePerGas: '0x0', transactions: ['0xaa', '0xbb'], ...o.block }, gasPrice: '0x5', feeHistory: o.feeHistory ?? null };
         return { status: 200, body: JSON.stringify(init.body ? results : head), ms: 1, ref: null };
       },
       async probe() {

@@ -304,15 +304,15 @@ export class Farebox {
       if (!this.#head) throw new RpcError(CODES.noAnswerYet, 'no answer yet: the first timetable is on its way');
     } else if (!this.#head || this.#o.now() - this.#head.at > this.#o.pollCacheMs) await this.#fetchHead();
     const { block, gasPrice, feeHistory: f } = this.#head!.value;
+    const over = BigInt(gasPrice) - BigInt((block.baseFeePerGas as Hex | undefined) ?? '0x0');
+    const tip: Hex = `0x${(over > 0n ? over : 0n).toString(16)}`;
     switch (call.method) {
       case 'eth_blockNumber':
         return block.number;
       case 'eth_gasPrice':
         return gasPrice;
-      case 'eth_maxPriorityFeePerGas': {
-        const tip = BigInt(gasPrice) - BigInt((block.baseFeePerGas as Hex | undefined) ?? '0x0');
-        return `0x${(tip > 0n ? tip : 0n).toString(16)}`;
-      }
+      case 'eth_maxPriorityFeePerGas':
+        return tip;
       case 'eth_getBlockByNumber':
         // An app counts the list. An empty one in its place would be a wrong answer.
         if (!Array.isArray(block.transactions)) throw new RpcError(CODES.noAnswerYet, 'the gateway sent this block without its transactions');
@@ -327,7 +327,8 @@ export class Farebox {
           oldestBlock: `0x${(BigInt(f.oldestBlock) + BigInt(from)).toString(16)}`,
           baseFeePerGas: f.baseFeePerGas.slice(from),
           gasUsedRatio: f.gasUsedRatio.slice(from),
-          ...(wanted.length && f.reward ? { reward: f.reward.slice(from).map((r) => wanted.map((p) => r[PERCENTILES.indexOf(p)]!)) } : {}),
+          // A block in which nobody paid has reward 0. After ten of those `cast send` offers 1 wei, and BSC refuses that: say what the node asks for.
+          ...(wanted.length && f.reward ? { reward: f.reward.slice(from).map((r) => wanted.map((p) => (BigInt(r[PERCENTILES.indexOf(p)]!) > 0n ? r[PERCENTILES.indexOf(p)]! : tip))) } : {}),
         };
       }
     }

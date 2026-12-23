@@ -45,6 +45,20 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** In a block, and undone by the contract. */
 export class Reverted extends Error {}
 
+/** The contract's key bytes as a point that is checked to be one. */
+export function decodeEpochKey(bytes: Hex, epoch: number): G2Point {
+  const raw = hexToBytes(bytes);
+  if (raw.length !== 256) throw new Error(`epoch ${epoch} has no key yet`);
+  const [x0, x1, y0, y1] = decodeAbiParameters([{ type: 'bytes32[8]' }], bytesToHex(raw))[0].reduce<bigint[]>(
+    (out, w, i, all) => (i % 2 ? [...out, (BigInt(all[i - 1]!) << 256n) | BigInt(w)] : out),
+    [],
+  ) as [bigint, bigint, bigint, bigint];
+  const p = bls12_381.G2.Point.fromAffine({ x: { c0: x0, c1: x1 }, y: { c0: y0, c1: y1 } });
+  p.assertValidity();
+  if (p.is0()) throw new Error('the epoch key is infinity');
+  return p;
+}
+
 export class Chain {
   readonly #door: Door;
   readonly #nodes: readonly string[];
@@ -64,7 +78,6 @@ export class Chain {
     return a!.result as T;
   }
 
-  /** One contract read at both nodes. A single lying node cannot show you a key of your own. */
   /**
    * A finalized block that both nodes have, so that two nodes a block apart do not seem to disagree. Asked for by number: the nodes
    * of BNB Chain answer `finalized` with "missing trie node", and keep the state of about the last 100 blocks (23 Dec 2026).
@@ -74,8 +87,7 @@ export class Chain {
     for (let attempt = 0; ; attempt++) {
       if (!this.#block || Date.now() - this.#block.at > 15_000) {
         const at = Date.now();
-        const heads: bigint[] = [];
-        for (const node of this.#nodes) heads.push(BigInt((await this.rpc<{ number: Hex }>('eth_getBlockByNumber', ['finalized', false], node)).number));
+        const heads = await Promise.all(this.#nodes.map(async (node) => BigInt((await this.rpc<{ number: Hex }>('eth_getBlockByNumber', ['finalized', false], node)).number)));
         this.#block = { at, number: toHex(heads.reduce((a, b) => (a < b ? a : b))) };
       }
       try {
@@ -87,29 +99,37 @@ export class Chain {
     }
   }
 
+  /** One contract read at both nodes. A single lying node cannot show you a key of your own. */
   async read<T>(functionName: string, args: unknown[] = [], to: Hex = this.books): Promise<T> {
-    const data = encodeFunctionData({ abi: ABI, functionName, args } as never);
-    const answers = await this.atFinalized(async (block) => {
-      const out: Hex[] = [];
-      for (const node of this.#nodes) out.push(await this.rpc<Hex>('eth_call', [{ to, data }, block], node));
-      return out;
+    return (await this.readMany([{ functionName, args, to }]))[0] as T;
+  }
+
+  /** Several reads in one question to each node, both nodes at the same moment: the mixnet's delay is paid once. */
+  async readMany(reads: { functionName: string; args?: unknown[]; to?: Hex }[]): Promise<unknown[]> {
+    const calls = reads.map((r) => ({ to: r.to ?? this.books, data: encodeFunctionData({ abi: ABI, functionName: r.functionName, args: r.args ?? [] } as never) }));
+    const answers = await this.atFinalized((block) =>
+      Promise.all(
+        this.#nodes.map(async (node) => {
+          const { init, read } = rpcRequest(calls.map((c) => ({ method: 'eth_call', params: [c, block] })));
+          const res = await this.#door.fetch(node, init);
+          if (res.status !== 200) throw new Error(`${new URL(node).host} answered ${res.status}`);
+          return read(res.body).map((a) => {
+            if (a.error) throw new Error(`${new URL(node).host}: ${a.error.message}`);
+            return a.result as Hex;
+          });
+        }),
+      ),
+    );
+    return reads.map((r, i) => {
+      const [first, ...rest] = answers.map((a) => a[i]);
+      if (rest.some((a) => a !== first)) throw new Error(`two public nodes disagree about ${r.functionName}: do not buy or ride`);
+      if (first === undefined || first === '0x') throw new Error(`nothing answers at ${calls[i]!.to}: the contract is not on this chain`);
+      return decodeFunctionResult({ abi: ABI, functionName: r.functionName, data: first } as never);
     });
-    if (new Set(answers).size !== 1) throw new Error(`two public nodes disagree about ${functionName}: do not buy or ride`);
-    if (answers[0] === '0x') throw new Error(`nothing answers at ${to}: the contract is not on this chain`);
-    return decodeFunctionResult({ abi: ABI, functionName, data: answers[0] } as never) as T;
   }
 
   async epochKey(epoch: number): Promise<G2Point> {
-    const raw = hexToBytes(await this.read<Hex>('epochKey', [epoch]));
-    if (raw.length !== 256) throw new Error(`epoch ${epoch} has no key yet`);
-    const [x0, x1, y0, y1] = decodeAbiParameters([{ type: 'bytes32[8]' }], bytesToHex(raw))[0].reduce<bigint[]>(
-      (out, w, i, all) => (i % 2 ? [...out, (BigInt(all[i - 1]!) << 256n) | BigInt(w)] : out),
-      [],
-    ) as [bigint, bigint, bigint, bigint];
-    const p = bls12_381.G2.Point.fromAffine({ x: { c0: x0, c1: x1 }, y: { c0: y0, c1: y1 } });
-    p.assertValidity();
-    if (p.is0()) throw new Error('the epoch key is infinity');
-    return p;
+    return decodeEpochKey(await this.read<Hex>('epochKey', [epoch]), epoch);
   }
 
   /** The size of the crowd, from both nodes. Asks about every one of our test buyers, the same question from everyone. */
