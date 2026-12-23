@@ -24,7 +24,7 @@ function lay(serial: string): void {
 lay('0'.repeat(64));
 const [back, front] = emptied();
 stage.prepend(el('div', { class: 'torn' }, back));
-stage.append(el('div', { class: 'torn front' }, front), envelope, press());
+stage.append(el('div', { class: 'torn front' }, front), envelope, ...press());
 stage.dataset.at = 'sealed';
 
 const step = (at: string, ms: number) => {

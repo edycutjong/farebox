@@ -112,20 +112,24 @@ export function opened({ serial }: { serial: string }, flat = false): string {
 export const emptied = (): string[] => tornEnvelope(true).map((art) => svg(`viewBox="-62 258 424 490" aria-hidden="true">${art}</svg>`));
 
 /**
- * The operator's punch: a conductor's pliers in nickel, two levers on one pivot, with the die in the nose. The hole it leaves is at 0,0
- * (pixels of the stage). Each lever turns about its own origin, the pivot, so the stylesheet can squeeze it.
+ * The operator's punch: a conductor's pliers in nickel, two levers on one pivot. The jaw is long, so that the pivot stays outside the paper,
+ * and the paper goes between the levers: one drawing belongs under the envelope, one over it. The hole they leave is at 0,0 (pixels of the
+ * stage). Each lever turns about its own origin, the pivot, so the stylesheet can squeeze it.
  */
-const LEVER = 'M-118,-36A36,36 0 0 0 -118,36C-84,36 -50,25 -14,20C12,22 24,45 62,50C108,56 156,53 196,43A10,10 0 0 0 192,23.4C156,31 112,34 76,30C46,26 36,4 16,-18C-8,-24 -62,-36 -118,-36Z';
-export const press = (): string => {
+const JAW = 194;
+const LEVER = `M-${JAW},-36A36,36 0 0 0 -${JAW},36C-134,36 -62,25 -14,20C12,22 24,45 62,50C108,56 156,53 196,43A10,10 0 0 0 192,23.4C156,31 112,34 76,30C46,26 36,4 16,-18C-8,-24 -90,-36 -${JAW},-36Z`;
+export const press = (): [under: string, over: string] => {
   const metal = (name: string, stops: string[]) => `<linearGradient id="${name}" x1="0" y1="0" x2="0" y2="1">${stops.map((c, i) => `<stop offset="${i / (stops.length - 1)}" stop-color="${c}"/>`).join('')}</linearGradient>`;
   const twice = (d: string, w: number) => `<path d="${d}" fill="none" stroke="#1B2B24" stroke-width="${w}"/><path d="${d}" fill="none" stroke="#B9CAC0" stroke-width="${w - 3.2}"/>`;
-  return svg(`class="die" viewBox="-60 -330 260 380" aria-hidden="true"><defs>${metal('nickel', ['#FFFFFF', '#D9E4DD', '#A9BCB1'])}${metal('nickel-low', ['#8DA498', '#A7BAB0', '#C6D3CB'])}</defs>
-  <g transform="rotate(-70) scale(.92) translate(118,0)" stroke="#1B2B24" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
-  <g class="lev low"><g transform="scale(1,-1)"><path d="${LEVER}" fill="url(#nickel-low)"/></g></g>
-  ${twice('M54,-32L70,-23L54,-14L70,-5L54,4L70,13L54,22L70,31', 7)}
+  const tool = (part: string, defs: string, inside: string) => svg(`class="die ${part}" viewBox="-60 -320 360 380" aria-hidden="true"><defs>${defs}</defs>
+  <g transform="rotate(-48) scale(.92) translate(${JAW},0)" stroke="#1B2B24" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${inside}</g></svg>`);
+  return [
+    tool('under', metal('nickel-low', ['#8DA498', '#A7BAB0', '#C6D3CB']), `<g class="lev low"><g transform="scale(1,-1)"><path d="${LEVER}" fill="url(#nickel-low)"/></g></g>`),
+    tool('over', metal('nickel', ['#FFFFFF', '#D9E4DD', '#A9BCB1']), `${twice('M54,-32L70,-23L54,-14L70,-5L54,4L70,13L54,22L70,31', 7)}
   <g class="lev up">${twice('M203,31a9,9 0 1 1 -.1,.1', 6.6)}<path d="${LEVER}" fill="url(#nickel)"/><path d="M66,44.5C108,50 154,47.5 190,39" fill="none" stroke="#fff" stroke-width="3.2" opacity=".9"/>
-  <circle cx="-118" cy="0" r="28.5" fill="#EEF4F0" stroke-width="1.3"/><path d="${DIE}" transform="translate(-118,0) rotate(25) scale(2.05)" fill="#14231D" stroke="none"/></g>
-  <circle r="12" fill="#F4F8F5"/><path d="M-6.6,-4L6.6,4" stroke-width="3.2"/></g></svg>`);
+  <circle cx="-${JAW}" cy="0" r="28.5" fill="#EEF4F0" stroke-width="1.3"/><path d="${DIE}" transform="translate(-${JAW},0) rotate(3) scale(2.05)" fill="#14231D" stroke="none"/></g>
+  <circle r="12" fill="#F4F8F5"/><path d="M-6.6,-4L6.6,4" stroke-width="3.2"/>`),
+  ];
 };
 /** An envelope with its flap up, and the ticket on its way in. Two drawings, because the ticket goes between them. */
 export const envelopeOpen = (): [back: string, front: string] => [
