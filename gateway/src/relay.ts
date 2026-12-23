@@ -3,7 +3,7 @@
  * The relay never sees a serial: it gets 50 blinded points and a signature over their hash. Everything is capped, so that
  * nobody can empty its test BNB.
  */
-import { hexToBytes, isAddress, keccak256, maxUint256, parseAbi, parseEther, parseEventLogs, verifyTypedData, encodeFunctionData, type Account, type Hex, type PublicClient } from 'viem';
+import { hexToBytes, isAddress, keccak256, maxUint256, parseAbi, parseEther, parseEventLogs, toHex, verifyTypedData, encodeFunctionData, type Account, type Hex, type PublicClient } from 'viem';
 import { decodeG1, TICKETS_PER_BOOK } from '@farebox/client/tickets';
 import { ORDER_DOMAIN, ORDER_TYPES } from '@farebox/client/order';
 import type { Store } from './store.ts';
@@ -13,6 +13,8 @@ const HOUR = 3_600_000;
 export const HALF_UNTIL = Date.UTC(2027, 0, 15);
 export const BOOK_CAPS = { perHour: 20, total: 1000 };
 export const DRIP_CAPS = { perHour: 40, total: 1000 };
+/** Held back for whoever has the pass that goes to the judges: used only once the public count is used up. */
+export const RESERVE_CAPS = { perHour: 5, total: 100 };
 export const DRIP_WEI = parseEther('0.00002');
 /** Below this the relay cannot pay for a book and its issue with room to spare. */
 export const RELAY_FLOOR = parseEther('0.002');
@@ -54,9 +56,11 @@ interface Options {
   token: Hex;
   store: Store;
   now: () => number;
+  /** The judges' pass. Without one, nothing is held back. */
+  pass?: string;
 }
 
-export type OrderResult = { status: 200; id: string; buyTx: Hex } | { status: 400 | 409 | 429 | 503; error: string };
+export type OrderResult = { status: 200; id: string; buyTx: Hex } | { status: 400 | 409 | 425 | 429 | 503; error: string };
 
 export class Relay {
   readonly #o: Options;
@@ -102,7 +106,7 @@ export class Relay {
     } catch {
       return bad('not JSON');
     }
-    const { buyer, epoch, nonce, deadline, signature, blinded } = b ?? {};
+    const { buyer, epoch, nonce, deadline, signature, blinded, pass } = b ?? {};
     const hex = (v: unknown, bytes: number): v is Hex => typeof v === 'string' && v.length === 2 + bytes * 2 && /^0x[0-9a-fA-F]*$/.test(v);
     if (typeof buyer !== 'string' || !isAddress(buyer, { strict: false })) return bad('buyer is not an address');
     if (!Number.isInteger(epoch) || (epoch as number) < 0 || (epoch as number) > 1000) return bad('epoch');
@@ -111,13 +115,17 @@ export class Relay {
     if (!hex(signature, 65)) return bad('signature');
     if (!hex(blinded, TICKETS_PER_BOOK * 128)) return bad(`a book is ${TICKETS_PER_BOOK} points of 128 bytes`);
     const { chain, account, send, contract, token, store, now } = this.#o;
+    const invited = !!this.#o.pass && pass === this.#o.pass;
     if (Number(deadline) * 1000 < now()) return bad('the order is past its deadline');
     // Closed or used up: say so before the signature and the fifty curve checks cost anything.
     if (!(await this.onSale())) return { status: 503, error: 'the contract is not on this chain yet' };
 
     const used = await store.used('book', now());
     const full = capMessage('test books', BOOK_CAPS.perHour, BOOK_CAPS.total, used, now());
-    if (full) return { status: 429, error: full };
+    if (full) {
+      const held = invited ? await store.used('book:reserve', now()) : null;
+      if (!held || held.hour >= RESERVE_CAPS.perHour || held.total >= RESERVE_CAPS.total) return { status: 429, error: full };
+    }
 
     const message = { buyer: buyer as Hex, epoch: epoch as number, pointsHash: keccak256(blinded), nonce: BigInt(nonce), deadline: BigInt(deadline) };
     const signed = await verifyTypedData({ address: buyer as Hex, domain: ORDER_DOMAIN(contract), types: ORDER_TYPES, primaryType: 'BookOrder', message, signature }).catch(() => false);
@@ -148,7 +156,14 @@ export class Relay {
     } catch {
       return { status: 409, error: 'the contract refuses this order: already used, wrong epoch or no key for it' };
     }
-    if (!(await store.take('book', BOOK_CAPS.perHour, totalAt(BOOK_CAPS.total, now()), now())))
+    // One signed order is paid for once, however many copies arrive together: two would both pass the call above.
+    // 425, not 409: the first copy may still buy the book, so the tab must keep its numbers.
+    const id = keccak256(toHex(`${message.buyer.toLowerCase()} ${message.epoch} ${message.pointsHash} ${message.nonce} ${message.deadline}`));
+    if (!(await store.take(`order:${id}`, 1, 1, now()))) return { status: 425, error: 'this order is already being paid for' };
+    const counted =
+      (await store.take('book', BOOK_CAPS.perHour, totalAt(BOOK_CAPS.total, now()), now())) ||
+      (invited && (await store.take('book:reserve', RESERVE_CAPS.perHour, RESERVE_CAPS.total, now())));
+    if (!counted)
       return { status: 429, error: capMessage('test books', BOOK_CAPS.perHour, BOOK_CAPS.total, await store.used('book', now()), now()) ?? 'no test books left this hour' };
     const receipt = await confirm(await send(contract, data));
     const event = parseEventLogs({ abi: RELAY_ABI, eventName: 'BookBought', logs: receipt.logs }).find((l) => l.address.toLowerCase() === contract.toLowerCase());

@@ -45,7 +45,7 @@ export function envFromProcess(db: Db = new Pool({ connectionString: need('DATAB
     const account = privateKeyToAccount(need('RELAY_KEY') as Hex);
     const chain = createPublicClient({ chain: bscTestnet, transport, ccipRead: false });
     issuer = new Issuer({ chain, wallet: createWalletClient({ chain: bscTestnet, transport, account }), account, contract, keys, store, now });
-    relay = new Relay({ chain, account, send: (to, data, value) => issuer!.send(to, data, value), contract, token: TOKEN as Hex, store, now });
+    relay = new Relay({ chain, account, send: (to, data, value) => issuer!.send(to, data, value), contract, token: TOKEN as Hex, store, now, pass: process.env.JUDGE_PASS });
   }
   const sweepSecret = process.env.CRON_SECRET;
   return {

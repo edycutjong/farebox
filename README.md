@@ -160,15 +160,15 @@ A browser wallet also contacts its own default nodes, which farebox cannot hide:
 | Sponsored write through the mixnet | [transaction](https://testnet.bscscan.com/tx/0x958857ecb839d2c2049617bdd1d44ab17d7f00a33b2da7bb4d4ec1c3beff06be) |
 | `FareboxBooks` | **not deployed to a public chain.** Mainnet deploy is rehearsed on a local fork only |
 
-The counter on the page sells no book until the contract is live; it shows a BSC block read through your tunnel instead.
+The counter on the page sells no book until the contract is live; it shows a BSC block read through your tunnel instead. Once it sells, test books are capped per hour, and a few more are held back for the judges, opened by a link in our submission.
 
 ## 📊 Engineering Rigor
 
 | Metric | Value |
 |---|---|
-| TypeScript tests | 172, in 18 files |
+| TypeScript tests | 175, in 19 files |
 | Contract tests (Foundry, with fuzz and invariants) | 36 |
-| CI | lint, types, tests, a web build, a firewall container and a byte-for-byte reproduction of the linking scores |
+| CI | lint, types, tests, a web build, `npm audit`, a gitleaks scan of the whole history, slither ([no medium or high finding](docs/SECURITY-REVIEW.md)), a firewall container and a byte-for-byte reproduction of the linking scores. CodeQL starts when the repository is public |
 
 ### 🛡️ Safety checks, each with a test
 
@@ -181,6 +181,7 @@ The counter on the page sells no book until the contract is live; it shows a BSC
 | A direct `fetch` is caught, with its host name | a direct connection outside the tunnel's own start hosts is reported; this detects, it does not block | [client/test/bypass.test.ts:18](client/test/bypass.test.ts#L18) |
 | A dead tunnel fails; no socket is opened | there is no fallback to the clearnet | [client/test/lane.test.ts:46](client/test/lane.test.ts#L46) (stand-in tunnel); live: [fail-closed.json](evidence/fail-closed.json) |
 | A batch with a balance of yours and of a pool is refused while wallets are undeclared | farebox does not guess when one batch could tie two addresses | [client/test/rules.test.ts:68](client/test/rules.test.ts#L68) |
+| Two copies of one signed book order arriving together: paid for once | the test relay's money and the hourly count are not spent twice | [gateway/test/relay.test.ts](gateway/test/relay.test.ts) |
 | The local endpoint refuses web pages and other hosts | a site you visit cannot spend your tickets | [client/test/farebox.test.ts:284](client/test/farebox.test.ts#L284) |
 
 ### 🔎 Honest limits (10)

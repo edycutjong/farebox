@@ -13,7 +13,7 @@ import { MixnetDown, type Tunnel } from './door.ts';
 import { $, breathe, el, explorer, short, sleep, Steps } from './dom.ts';
 import { act, button, mixnetDown, notice, recorded } from './notices.ts';
 import { replay } from './replay.ts';
-import { again, forgetPending, forgetSeats, loadBook, loadPending, saveBook, savePending, settled, type Pending } from './session.ts';
+import { again, forgetPending, forgetSeats, judgePass, loadBook, loadPending, saveBook, savePending, settled, type Pending } from './session.ts';
 import { envelopeFront, press, slip } from './slip.ts';
 
 const stage = $('#stage');
@@ -102,10 +102,11 @@ async function run(): Promise<void> {
       'The ticket contract is not on BSC testnet yet: its deployer is waiting for free test BNB. Nothing is faked in the meantime.',
     );
   }
+  const pass = judgePass();
   if (!waiting && health.body.funded === false) return lookAround(tunnel, 'The test wallet that pays for you is empty.', 'Our test relay has run out of free test BNB, so nobody can be given a book right now.');
   const left = waiting ? { total: 1, hour: 1, nextInMinutes: 0 } : health.body.left!.books;
-  if (left.total === 0) return lookAround(tunnel, 'All test books are handed out.', 'The test relay has a fixed number, so that nobody can drain it.');
-  if (left.hour === 0) return lookAround(tunnel, 'Test books are used up for this hour.', `${BOOKS_AN_HOUR} books were handed out this hour. Next one in ${left.nextInMinutes} minutes.`);
+  if (left.total === 0 && !pass) return lookAround(tunnel, 'All test books are handed out.', 'The test relay has a fixed number, so that nobody can drain it.');
+  if (left.hour === 0 && !pass) return lookAround(tunnel, 'Test books are used up for this hour.', `${BOOKS_AN_HOUR} books were handed out this hour. Next one in ${left.nextInMinutes} minutes.`);
 
   const chain = new Chain(tunnel, nodes, BOOKS);
   if (waiting && !waiting.id) {
@@ -157,7 +158,7 @@ async function run(): Promise<void> {
     const order = await json<{ id?: string; buyTx?: Hex; error?: string }>(
       tunnel,
       `${gateway}/api/order`,
-      { method: 'POST', body: JSON.stringify({ buyer: buyer.address, epoch, nonce: String(message.nonce), deadline: String(message.deadline), signature, blinded }) },
+      { method: 'POST', body: JSON.stringify({ buyer: buyer.address, epoch, nonce: String(message.nonce), deadline: String(message.deadline), signature, blinded, ...(pass ? { pass } : {}) }) },
       110_000,
     );
     if (order.status !== 200 || !order.body.id) {

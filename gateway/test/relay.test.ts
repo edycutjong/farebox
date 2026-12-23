@@ -5,7 +5,7 @@ import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { beforeEach, expect, test } from 'vitest';
 import { ORDER_DOMAIN, ORDER_TYPES } from '@farebox/client/order';
 import { encodeG1, sealTicket, TICKETS_PER_BOOK } from '@farebox/client/tickets';
-import { BOOK_CAPS, capMessage, DRIP_WEI, HALF_UNTIL, Relay, RELAY_FLOOR } from '../src/relay.ts';
+import { BOOK_CAPS, capMessage, DRIP_WEI, HALF_UNTIL, Relay, RELAY_FLOOR, RESERVE_CAPS } from '../src/relay.ts';
 import { Store } from '../src/store.ts';
 
 const contract = `0x${'ab'.repeat(20)}` as const;
@@ -110,4 +110,30 @@ test('an empty relay says so instead of taking orders it cannot pay for', async 
   };
   expect(await at(RELAY_FLOOR - 1n)).toBe(false);
   expect(await at(RELAY_FLOOR)).toBe(true);
+});
+
+// The stub's receipt holds no BookBought, so an order that was paid for ends in this error: what was sent is what counts.
+const paid = (r: Relay, text: string) => r.order(text).then((x) => x.status, () => 'paid' as const);
+const withPass = (pass?: string) =>
+  new Relay({ chain: chain as never, account: privateKeyToAccount(`0x${'42'.repeat(32)}`), send: async (to, _d, value) => (sent.push({ to, value }), `0x${'11'.repeat(32)}`), contract, token, store, now: () => now, pass });
+
+test('two copies of one signed order arriving together are paid for once', async () => {
+  await db.exec('delete from counters');
+  const text = await order();
+  const results = await Promise.all([paid(withPass(), text), paid(withPass(), text)]);
+  expect(results.sort()).toEqual([425, 'paid'].sort());
+  expect(sent.filter((s) => s.to === contract)).toHaveLength(1);
+  expect((await store.used('book', now)).total).toBe(1);
+});
+
+test('when the hour is used up, only the pass opens the held-back books, and only so many', async () => {
+  await db.exec('delete from counters');
+  for (let i = 0; i < BOOK_CAPS.perHour; i++) await store.take('book', BOOK_CAPS.perHour, 500, now);
+  const relay = withPass('open-sesame');
+  expect(await paid(relay, await order())).toBe(429);
+  expect(await paid(relay, await order({ pass: 'guess' }))).toBe(429);
+  expect(await paid(withPass(), await order({ pass: 'open-sesame' }))).toBe(429);
+  for (let i = 0; i < RESERVE_CAPS.perHour; i++) expect(await paid(relay, await order({ pass: 'open-sesame' }))).toBe('paid');
+  expect(await paid(relay, await order({ pass: 'open-sesame' }))).toBe(429);
+  expect((await store.used('book:reserve', now)).total).toBe(RESERVE_CAPS.perHour);
 });

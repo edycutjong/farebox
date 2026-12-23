@@ -59,6 +59,12 @@ export const savePending = (p: Pending) => write('farebox.pending', p);
 export const forgetPending = () => sessionStorage.removeItem('farebox.pending');
 export const loadSeat = (n: number) => read<Seat>(`farebox.seat.${n}`);
 export const saveSeat = (n: number, s: Seat) => write(`farebox.seat.${n}`, s);
+/** The pass in a judge's link (`/counter#judge=…`), kept for the reload that drops the address. The part after # is never sent by the browser. */
+export function judgePass(): string | null {
+  const given = /^#judge=([\w-]{8,64})$/.exec(location.hash)?.[1];
+  if (given) sessionStorage.setItem('farebox.judge', given);
+  return sessionStorage.getItem('farebox.judge');
+}
 export const forgetSeats = () => [1, 2].forEach((n) => sessionStorage.removeItem(`farebox.seat.${n}`));
 
 /** How many reloads one reason has cost so far. */
