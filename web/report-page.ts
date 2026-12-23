@@ -60,7 +60,7 @@ export function inShort(): string {
   const checks = 1 + runs.length;
   const row = (question: string, answer: string) => `<div><dt>${question}</dt><dd>${answer}</dd></div>`;
   return `<dl class="short">${[
-    row('Through the mixnet', `<p>Every question to a node and to our gateway: all ${report.rows.length} requests of the client’s run and all ${runs[0]!.timed.length + 1} kinds this page makes. <a href="#part-1">One by one</a></p>`),
+    row('Through the mixnet', `<p>Every question to a node and to our gateway: all ${report.rows.length} kinds of request in the client’s run and all ${runs[0]!.timed.length + 1} kinds this page makes. <a href="#part-1">One by one</a></p>`),
     row(
       'Outside it, and why',
       `<ul><li><b>The tunnel itself.</b> Nym’s list of nodes, the entry gateways, and the name lookups for them.</li><li><b>This page.</b> Its own files and a check for a newer version: a page has to come from somewhere.</li><li><b>Only if you click.</b> The check on “Your address”, and links to other sites.</li><li><b>Your wallet app.</b> The hosts it calls by itself, ${known['wallet.hosts']} for MetaMask in ${known['wallet.minutes']} minutes. Farebox cannot hide those.</li><li><b>Us, on purpose.</b> Installing farebox, and the direct timings below, to have something to compare with.</li></ul><p><a href="#direct">Host by host</a></p>`,
