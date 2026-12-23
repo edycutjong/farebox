@@ -102,6 +102,7 @@ The track's four criteria, in order, each with where to check it.
 | The web page's files, its `sw.js` update check (at most once an hour), and the browser's DNS lookup of the page's and the tunnel's hosts | a page has to come from somewhere: our web host sees your address and the time of the visit, no question and no wallet. That host is us, so we could match a visit by time to a purchase or a request |
 | `api.ipify.org` on the `/baseline` page | on click only, to show what a direct call gives away |
 | Explorer and repository links, `npm install` (npm registry, GitHub) | only when you open or run them |
+| The `cast send … mint` line of DEMO.md | only if you pay for your own book; it goes to a public node directly and names only the payer |
 | The direct baseline | only the two report scripts (`npm run report -- BOOKFILE` and `npm run web:report`), to have something to compare with |
 | Our gateway to BNB nodes, its database and Nym's exit list | these hops come after the mixnet, so none carries your IP address |
 
