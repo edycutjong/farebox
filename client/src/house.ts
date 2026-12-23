@@ -26,6 +26,7 @@ export const HOUSE = [
   '0xb8ea67ecc91adde4e3c44f668e8aa70c0bcb093c',
   '0xc17df6b17fb363e8ad87215389f6843df322d643',
   '0xc244f93440f7261bb6aea68ca4bd83acef65287c',
+  '0xc35a0c1e22fdfd23a03aff57bf6a71d27a1c715c',
   '0xc899cb35d7ba53bfe1d3a6fbba692e526d071758',
   '0xd2d16e6a583267bdad7da1ed8608ed6058d7f1a8',
   '0xd2edc0f5f78d3954e4cec0220aec80c2eede6109',
