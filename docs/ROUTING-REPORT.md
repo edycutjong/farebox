@@ -71,13 +71,53 @@ The live page measured itself in 3 clean browser profiles side by side, each wit
 
 | Flow | Host | Exit, profile 1 | Exit, profile 2 | Exit, profile 3 | Answer |
 |---|---|---|---|---|---|
-| free timetable | `farebox-bnb.vercel.app` | 85.17.179.182 | 93.114.133.61 | 129.232.173.98 | answered |
-| eth_blockNumber, public node | `bsc-testnet-dataseed.bnbchain.org` | 85.17.179.182 | 93.114.133.61 | 129.232.173.98 | block 150155955 |
-| ERC-8004 record of the gateway | `bsc-testnet-dataseed.bnbchain.org` | 85.17.179.182 | 93.114.133.61 | 129.232.173.98 | answered |
-| ticketed eth_getBalance | `farebox-bnb.vercel.app` | 85.17.179.182 | 93.114.133.61 | 129.232.173.98 | answered, one ticket each |
-| echo check | `api.ipify.org` | 85.17.179.182 | 93.114.133.61 | 129.232.173.98 | answered with the exit address |
+| free timetable | `farebox-bnb.vercel.app` | 195.35.9.142 | 185.100.86.113 | 195.35.2.60 | answered |
+| eth_blockNumber, public node | `bsc-testnet-dataseed.bnbchain.org` | 195.35.9.142 | 185.100.86.113 | 195.35.2.60 | block 150179217 |
+| ERC-8004 record of the gateway | `bsc-testnet-dataseed.bnbchain.org` | 195.35.9.142 | 185.100.86.113 | 195.35.2.60 | answered |
+| ticketed eth_getBalance | `farebox-bnb.vercel.app` | 195.35.9.142 | 185.100.86.113 | 195.35.2.60 | answered, one ticket each |
+| echo check | `api.ipify.org` | 195.35.9.142 | 185.100.86.113 | 195.35.2.60 | answered with the exit address |
 
 The ticketed read used tickets of ours.
+
+**A whole visit, from the counter to a transfer on the chain.** The page keeps a list of every request that goes into its tunnel, and shows it to the visitor on [the ride page](https://farebox-bnb.vercel.app/ride). These are the lists of 5 visits in fresh profiles on 2026-12-23, 150 requests together. 3 got no answer.
+
+| Visit | Address our gateway saw at the counter | Address it saw on the ride | Requests | Transfer |
+|---|---|---|---|---|
+| 1 | `162.247.153.65` | `152.53.34.252` | 28 | [`0x1ebd6969…`](https://testnet.bscscan.com/tx/0x1ebd6969d5117a20f1632f93df3da33fc0f8ff7e8be59d99d802492d638127a4) |
+| 2 | `62.169.17.208` | `152.53.1.203` | 30 | [`0x606c5583…`](https://testnet.bscscan.com/tx/0x606c5583e9618daf99b4c610857e4951a682732d91b33aa5ac733ce01cf8bd5f) |
+| 3 | `57.131.21.212` | `85.17.179.167` | 29 | [`0x175a2ecb…`](https://testnet.bscscan.com/tx/0x175a2ecb580893b18f6742235699a8a03b365b18d7386360cd0352699e4b4882) |
+| 4 | `172.245.232.254` | `185.100.86.118` | 35 | [`0x6754e95d…`](https://testnet.bscscan.com/tx/0x6754e95d228c0bbbbaa325ee5078e49b7f8b79dbcad372898e89bd51cab7f95c) |
+| 5 | `38.45.82.84` | `152.53.0.11` | 28 | [`0x5a72e92d…`](https://testnet.bscscan.com/tx/0x5a72e92da3f472b74990d8175ba3a32b090664b731d9468386c8d36df46b5409) |
+
+| Page | Request | Host | Visits | Requests | Median ms | Slowest ms |
+|---|---|---|---|---|---|---|
+| counter | which address do you see? | `api.ipify.org` | 5 | 7 | 10642 | 17061 |
+| counter | which address do you see? | `icanhazip.com` | 4 | 4 | 9380 | 12601 |
+| counter | eth_getBlockByNumber | `bsc-testnet-dataseed.bnbchain.org` | 5 | 11 | 11770 | 29899 |
+| counter | are books on sale? | `farebox-bnb.vercel.app` | 5 | 6 | 11310 | 18307 |
+| counter | latest block, free | `farebox-bnb.vercel.app` | 5 | 6 | 1222 | 3682 |
+| counter | eth_getBlockByNumber | `bsc-testnet-rpc.publicnode.com` | 5 | 6 | 32749 | 36780 |
+| counter | eth_call of the ERC-8004 record of the gateway and the ticket contract | `bsc-testnet-rpc.publicnode.com` | 5 | 5 | 1192 | 5229 |
+| counter | eth_call of the ERC-8004 record of the gateway and the ticket contract | `bsc-testnet-dataseed.bnbchain.org` | 5 | 5 | 1248 | 12402 |
+| counter | order for a book, signed by a throwaway wallet | `farebox-bnb.vercel.app` | 5 | 5 | 8176 | 14397 |
+| counter | request to punch the book | `farebox-bnb.vercel.app` | 5 | 5 | 1449 | 2552 |
+| counter | eth_getTransactionReceipt | `bsc-testnet-dataseed.bnbchain.org` | 5 | 7 | 1877 | 9966 |
+| ride | which address do you see? | `api.ipify.org` | 5 | 5 | 6686 | 10710 |
+| ride | test gas for the new wallet, one ticket | `farebox-bnb.vercel.app` | 5 | 5 | 9089 | 24000 |
+| ride | the row our gateway wrote about you | `farebox-bnb.vercel.app` | 5 | 25 | 1032 | 5017 |
+| ride | eth_getBalance, one ticket | `farebox-bnb.vercel.app` | 5 | 5 | 2931 | 6292 |
+| ride | the public log | `farebox-bnb.vercel.app` | 5 | 7 | 7735 | 19142 |
+| ride | eth_getTransactionCount, one ticket | `farebox-bnb.vercel.app` | 5 | 5 | 4578 | 6364 |
+| ride | latest block, free | `farebox-bnb.vercel.app` | 5 | 5 | 3587 | 9776 |
+| ride | eth_sendRawTransaction, one ticket | `farebox-bnb.vercel.app` | 5 | 5 | 1178 | 4139 |
+| ride | eth_getTransactionReceipt, one ticket | `farebox-bnb.vercel.app` | 5 | 5 | 3515 | 5167 |
+| ride | eth_getBlockByNumber | `bsc-testnet-dataseed.bnbchain.org` | 5 | 5 | 9407 | 11680 |
+| ride | eth_call of the ticket contract | `bsc-testnet-dataseed.bnbchain.org` | 5 | 10 | 846 | 1169 |
+| ride | which address do you see? | `icanhazip.com` | 1 | 1 | 19251 | 19251 |
+
+The gateway agrees: in 25 of the 25 rows it wrote about these rides and showed to the visitor, the address is the exit of that visit's tunnel. The 14,397 ms of the slowest order include the purchase on the chain, which the gateway waits for.
+
+**Does our own web host hear from the visitor directly?** The pages and the gateway's API share the name `farebox-bnb.vercel.app`, and our web host is us. So we let Chromium write its own network log during these visits. After the counter had opened, the whole browser sent **no request** to that host, up to the end of the visit, while the page got 84 answers from it: every one of them came through the tunnel. The pages open from a copy the browser takes at the click on “Try it live in this tab”.
 
 **On the clearnet, with the reason: the web page.**
 
@@ -86,20 +126,20 @@ The ticketed read used tickets of ours.
 | The page itself: text, code, fonts | `farebox-bnb.vercel.app` | A page has to come from somewhere. Our web host sees your address each time the browser loads a page or a file from it. “Try it live in this tab” takes a copy of the front page, the counter, the ride and the report into the browser, and the counter and the ride open from that copy. Questions and tickets never go there directly: they go through the tunnel, and the page’s own policy blocks `fetch()` to that host |
 | The page’s check for a newer version | `farebox-bnb.vercel.app/sw.js` | The browser does it by itself when a page opens. The copy it already has is good for an hour, so within an hour of the first click it asks nobody. Later than that, our host sees your address and the time. It carries no question and no wallet |
 | Topology and exit discovery, at start | `validator.nymtech.net:443` | Belongs to the tunnel |
-| Mixnet packets | entry gateways over WebSocket, in these runs `exit-node.finland-12.nym.cat:9001`, `exit-node.finland-19.nym.cat:9001`, `nym-exit.node3.supermeia.com:9001` | Belongs to the tunnel. The gateway is picked from the network’s list at run time, so the policy has to allow `wss:` in general |
+| Mixnet packets | entry gateways over WebSocket, in these runs `nym-exit-it02.hermes-stakepool.de:9001`, `nym-exit.ca08.bhsysmx.st:9001`, `nym-exit.ro-4.lunardao.net:9001` | Belongs to the tunnel. The gateway is picked from the network’s list at run time, so the policy has to allow `wss:` in general |
 | DNS lookups for the rows above | the browser’s resolver | Names of the page’s host and of the tunnel’s own hosts only |
 | “Your address” page | `api.ipify.org` | On purpose and only on a click, on a page of its own (`/baseline`), to show what a direct call gives away |
 | Links to an explorer or the repository | `testnet.bscscan.com`, `github.com` | Only if a person opens them. On the counter and the bus an explorer link says so |
 
-**The browser’s own record.** Chromium writes a log of everything its network code does. In all 3 profiles together the whole browser sent requests to `https://farebox-bnb.vercel.app`, `https://validator.nymtech.net`, `wss://exit-node.finland-12.nym.cat:9001`, `wss://exit-node.finland-19.nym.cat:9001`, `wss://nym-exit.node3.supermeia.com:9001` and to nobody else. It looked up 5 names, all of them in that list, tried 21 TCP connections and sent 0 UDP packets ([`browser-report.json`](../evidence/browser-report.json)). The exits and the BSC nodes do not appear in it: those requests left inside the tunnel. The gateway’s API has the same host name as the page, so this log of the report page cannot tell the two apart. The visits above can, and the page’s content policy refuses a direct call.
+**The browser’s own record.** Chromium writes a log of everything its network code does. In all 3 profiles together the whole browser sent requests to `https://farebox-bnb.vercel.app`, `https://validator.nymtech.net`, `wss://nym-exit-it02.hermes-stakepool.de:9001`, `wss://nym-exit.ca08.bhsysmx.st:9001`, `wss://nym-exit.ro-4.lunardao.net:9001` and to nobody else. It looked up 5 names, all of them in that list, tried 25 TCP connections and sent 0 UDP packets ([`browser-report.json`](../evidence/browser-report.json)). The exits and the BSC nodes do not appear in it: those requests left inside the tunnel. The gateway’s API has the same host name as the page, so this log of the report page cannot tell the two apart. The visits above can, and the page’s content policy refuses a direct call.
 
 ## 2. Source address
 | Path | What api.ipify.org saw |
 |---|---|
 | Local client, through the mixnet | `167.179.17.77` |
-| Web page, profile 1, through the mixnet | `85.17.179.182` |
-| Web page, profile 2, through the mixnet | `93.114.133.61` |
-| Web page, profile 3, through the mixnet | `129.232.173.98` |
+| Web page, profile 1, through the mixnet | `195.35.9.142` |
+| Web page, profile 2, through the mixnet | `185.100.86.113` |
+| Web page, profile 3, through the mixnet | `195.35.2.60` |
 | Direct | `203.0.113.7` (replaced) |
 
 Different addresses: **yes**, in both. The direct address is ours. It is replaced with an address reserved for documentation; the comparison was made with the real one. The page cannot ask directly, its policy forbids that; its direct half was asked by a Node process on the same machine, at the same service.
@@ -139,7 +179,7 @@ Two mechanisms. A **leak guard** replaces `fetch`, `XMLHttpRequest`, `WebSocket`
 | `new WebSocket()`, by the page’s own code | blocked by the leak guard: WebSocket. Recorded attempts: WebSocket. | PASS |
 | `fetch()` to a BSC node, past the guard | The browser refused it: its security policy (connect-src) blocked a direct request to https://bsc-testnet-dataseed.bnbchain.org/. | PASS |
 
-The same in all 3 profiles, and in 5 of 5 further visits of the live site on 2026-12-23 ([`clean-browser.json`](../evidence/clean-browser.json)). In 5 of those 5 the visitor, with no wallet, got a book from the live contract and paid with it for a BSC testnet transfer, 128 to 149 s after opening the front page; 1 of them needed a second way into the mixnet. Counter and ride left through different exits each time: yes. With nothing planted the leak guard recorded 0 attempts. With Nym’s API and every WebSocket blocked, the page said “The mixnet did not answer” after 7.4 s and showed a dated recording; it has no other way out.
+The same in all 3 profiles, and in 5 of 5 further visits of the live site on 2026-12-23 ([`clean-browser.json`](../evidence/clean-browser.json)). In 5 of those 5 the visitor, with no wallet, got a book from the live contract and paid with it for a BSC testnet transfer, 93 to 253 s after opening the front page; 2 of them needed another way into the mixnet. Counter and ride left through different exits each time: yes. With nothing planted the leak guard recorded 0 attempts. With Nym’s API and every WebSocket blocked, the page said “The mixnet did not answer” after 7.3 s and showed a dated recording; it has no other way out.
 
 **Limits.** The guard is a check of our own code, not a wall against hostile code. The policy has to allow `wss:` in general, because gateway names are only known at run time, so a hostile script inside the page could still open a WebSocket. There is no such script: the policy also allows no code from any other host.
 
@@ -171,12 +211,12 @@ Starting a tunnel, until its exit has proven that it forwards: median 15.5 s, sl
 
 | Flow | Mixnet median | Mixnet slowest | Direct median | Requests timed |
 |---|---|---|---|---|
-| free timetable | 1027 | 3242 | 282 | 15 |
-| eth_blockNumber, public node | 827 | 2456 | 96 | 15 |
-| ERC-8004 record of the gateway | 929 | 1560 | 98 | 15 |
-| ticketed eth_getBalance | 975 | 1484 | 300 | 15 |
+| free timetable | 1206 | 2746 | 271 | 15 |
+| eth_blockNumber, public node | 812 | 2444 | 104 | 15 |
+| ERC-8004 record of the gateway | 1017 | 2241 | 107 | 15 |
+| ticketed eth_getBalance | 1100 | 3401 | 321 | 15 |
 
-First request to a host from the page: `farebox-bnb.vercel.app` 6268 ms, `bsc-testnet-dataseed.bnbchain.org` 5926 ms (medians). Starting the page’s tunnel, until its exit had forwarded a request: 14.8, 12.9, 17.0 s.
+First request to a host from the page: `farebox-bnb.vercel.app` 15371 ms, `bsc-testnet-dataseed.bnbchain.org` 10335 ms (medians). Starting the page’s tunnel, until its exit had forwarded a request: 15.1, 18.4, 21.1 s.
 
 ## 5. One wallet, one exit, one clock
 Four test wallets, live tunnels. Exit addresses all different: **yes** (lane-0 `143.246.222.150`, wallet 4 `38.180.139.110`, wallet 2 `94.72.106.117`, wallet 3 `82.221.101.117`, wallet 1 `38.7.216.180`).
@@ -204,7 +244,7 @@ We gave the node's whole log to an attacker and asked which wallets belong to th
 
 Every table, the second attacker, the one that has read our source, the simulations and the check that one of them failed: **[docs/LINKING-STUDY.md](LINKING-STUDY.md)**. Try your own on the same logs: `npm run attack -- --attacker ./yours.mjs`.
 
-**What the program itself gives away.** The gateway also logs the TLS fingerprint (JA4), the user-agent and the header names of every caller, and our attackers read them. In the test all customers ran the same program, so these could not tell them apart. Can they in real use? Our live log, which has no rows for health checks and for reads of the public log, holds 10,484 requests that came through 184 exits between 2026-12-22 19:39 and 2026-12-23 13:31 UTC, from the web page and from the local client. **All of them look the same:** one fingerprint (`t13d1010h1_61a7ad8aa9b6_64cbbf10c042`), one user-agent, one set of header names (plus the two that only a request with a body has). That includes 36 requests of five browser visits and 8 of the local client's report run. The Nym package makes the TLS connection itself. We have tried headless Chromium and Node 22 only. The requests in the same log that did not come through the mixnet, from Node, curl and our host's timer, show 4. A newer version of the package may look different, so somebody who does not update could stand out ([`fingerprint.json`](../evidence/fingerprint.json), made by `report/src/fingerprint.ts`, which needs the gateway's database).
+**What the program itself gives away.** The gateway also logs the TLS fingerprint (JA4), the user-agent and the header names of every caller, and our attackers read them. In the test all customers ran the same program, so these could not tell them apart. Can they in real use? Our live log, which has no rows for health checks and for reads of the public log, holds 10,744 requests that came through 224 exits between 2026-12-22 19:39 and 2026-12-23 15:46 UTC, from the web page and from the local client. **All of them look the same:** one fingerprint (`t13d1010h1_61a7ad8aa9b6_64cbbf10c042`), one user-agent, one set of header names (plus the two that only a request with a body has). That includes 45 requests of five browser visits and 8 of the local client's report run. The Nym package makes the TLS connection itself. We have tried headless Chromium and Node 22 only. The requests in the same log that did not come through the mixnet, from Node, curl and our host's timer, show 4. A newer version of the package may look different, so somebody who does not update could stand out ([`fingerprint.json`](../evidence/fingerprint.json), made by `report/src/fingerprint.ts`, which needs the gateway's database).
 
 ## 7. The node's whole log
 The gateway stores one row per ride, timetable or issue request, with these fields and no others. Health checks and look-ups in the log are not stored. The raw files of all runs are in [`evidence/linking/`](../evidence/linking); they hold test traffic only.
@@ -212,7 +252,7 @@ The gateway stores one row per ride, timetable or issue request, with these fiel
 `api_key`, `as_number`, `auth`, `body_bytes`, `calls`, `chain`, `country`, `headers`, `is_exit`, `ja4`, `method`, `ref`, `src_ip`, `status`, `t_ms`, `ticket_epoch`, `ticket_serial`, `ticket_sig`, `upstream_ms`
 
 ## 8. Purchases
-**On live BSC testnet:** [`FareboxBooks`](https://testnet.bscscan.com/address/0xe9f0b06d09d53cbf105f044106460cd7746a30f2) sold 23 books up to block 150161317, to 14 buyers. Every buyer up to this block was a test wallet of ours. 22 were issued: the contract checked 50 signatures each time and only then paid the operator, 2 to 17 s after the purchase. Gas: 264,584 to 331,744 to buy, 1,144,165 to 1,214,169 to issue. 12 were paid by our test relay for an order the buyer had signed, the rest by the buyer. Read back from the chain by `node report/src/live-books.ts`, without a key ([`live-books.json`](../evidence/live-books.json)).
+**On live BSC testnet:** [`FareboxBooks`](https://testnet.bscscan.com/address/0xe9f0b06d09d53cbf105f044106460cd7746a30f2) sold 45 books up to block 150178874, to 35 buyers. Every buyer up to this block was a test wallet of ours. 44 were issued: the contract checked 50 signatures each time and only then paid the operator, 2 to 26 s after the purchase. Gas: 264,584 to 331,744 to buy, 1,139,485 to 1,214,169 to issue. 33 were paid by our test relay for an order the buyer had signed, the rest by the buyer. Read back from the chain by `node report/src/live-books.ts`, without a key ([`live-books.json`](../evidence/live-books.json)).
 
 **The local client, from nothing to a mined transfer.** On 2026-12-23, with a new wallet, the commands a person types (`node report/src/journey.ts` runs them one after another): `farebox buy --test`, `farebox run`, test gas asked for through the endpoint ([`0x601eccba…`](https://testnet.bscscan.com/tx/0x601eccbae03dc74590bc709484e39e7ff94d124e86b07444566b733b799752e5)), then a plain `cast send` pointed at `127.0.0.1`: [mined in block 150165360](https://testnet.bscscan.com/tx/0xef53d5c7b220162f597198f8524a22e6ef43699b8c79f4b05103fb91cd85bb42), 236 s after the first command. The main process opened 0 connections of its own, and nothing left a lane outside its tunnel (0 attempts). The first try failed: `cast` offered a fee the node refuses. What we changed is in the [DX report](DX-REPORT.md) ([`journey.json`](../evidence/journey.json)).
 

@@ -27,7 +27,7 @@
 
 Nym hides your IP address. But if your wallet uses an API key for its BNB node, every address it checks still lands under one customer. Farebox replaces the key with **one-use tickets**: our gateway signs them without seeing them, a BSC contract checks all 50 signatures before we are paid, and each of your wallets goes through its own Nym tunnel on its own random timer. This protects network metadata: who asks a node what, and from where. What is on the chain stays public.
 
-It is live on BSC testnet, no wallet needed: [your browser tab](https://farebox-bnb.vercel.app) gets 50 free tickets, pays for a real transfer with them and shows you what our gateway logged, all through Nym, in two to three minutes. Every flow, what stays outside the mixnet and why, and how we tried to catch a leak: [the routing report](docs/ROUTING-REPORT.md).
+It is live on BSC testnet, no wallet needed: [your browser tab](https://farebox-bnb.vercel.app) gets 50 free tickets, pays for a real transfer with them and shows you what our gateway logged, all through Nym, in two to four minutes. Every flow, what stays outside the mixnet and why, and how we tried to catch a leak: [the routing report](docs/ROUTING-REPORT.md).
 
 **Tickets reduced linking, they did not stop it.** We played a nosy node and guessed which wallets belong to one person. With an API key we found all 126 pairs. With farebox's rules we found **41 of 126** with 48 wallets awake, and **59 of 84** with only 14. It was a short, sped-up test with simulated people: runs of 90 seconds, timers of 18 seconds instead of 30 minutes, 5 shared exits, the client always on, tickets from a local fork. Most of the drop comes from the timers, not from the tickets alone. [The table and its limits](#-2--routing-report-25).
 
@@ -39,7 +39,7 @@ It is live on BSC testnet, no wallet needed: [your browser tab](https://farebox-
 
 The live page in two tabs, at real speed, cut between shots; the signs, result panels, pointer and covers are added. The traffic is a recorded run over the real mixnet with our own 48 test wallets and our gateway, the only one. Out of three runs, the video shows the one that was best for the node ([every run](evidence/linking/per-trace.json)). The attacker runs in the tab. Most of the drop comes from random timing: with tickets, and no two wallets of one person on the same tunnel, 77.4% of the pairs the node named were right; adding a random timer per wallet brought that to 7.9%. The client stayed on throughout. The pairs our attacker missed are still not safe: two public rules of our client list all 126 true pairs, mixed with 1,428 false ones.
 
-**Try it yourself, no wallet and no funds:** [farebox-bnb.vercel.app](https://farebox-bnb.vercel.app). Drop four tickets and see what is left on the node's card, then pull the lever and watch the attacker draw its links in your tab. **Try it live in this tab** opens a real Nym tunnel in the page, gets you a book of 50 tickets from the contract on BSC testnet, sends a real transfer paid with them, and shows you the rows our gateway wrote about you. Our own test visits took 128 to 149 seconds. On [the ride page](https://farebox-bnb.vercel.app/ride), **Try to go around the mixnet** makes two direct requests on purpose, and both are stopped.
+**Try it yourself, no wallet and no funds:** [farebox-bnb.vercel.app](https://farebox-bnb.vercel.app). Drop four tickets and see what is left on the node's card, then pull the lever and watch the attacker draw its links in your tab. **Try it live in this tab** opens a real Nym tunnel in the page, gets you a book of 50 tickets from the contract on BSC testnet, sends a real transfer paid with them, and shows you the rows our gateway wrote about you. Our own test visits took 93 to 253 seconds. On [the ride page](https://farebox-bnb.vercel.app/ride), **Try to go around the mixnet** makes two direct requests on purpose, and both are stopped.
 
 ## 💡 The Problem & Solution
 
@@ -136,7 +136,7 @@ A browser wallet also contacts its own default nodes, which farebox cannot hide:
 
 **What does not hold:** over all nine runs, 16 of 60 people with several wallets had every one of their pairs named, mixed with wrong ones. Every table, the simulations and a second attacker are in [docs/LINKING-STUDY.md](docs/LINKING-STUDY.md). Try your own on the same logs: `npm run attack -- --attacker ./yours.mjs`.
 
-**To our gateway, our programs look alike.** All 10,484 requests from a Nym exit in its log, from headless Chromium and from Node 22, had one TLS fingerprint (JA4), one user-agent and the same header names (plus the two that only a request with a body has), because the Nym package makes the TLS connection itself ([evidence/fingerprint.json](evidence/fingerprint.json)).
+**To our gateway, our programs look alike.** All 10,744 requests from a Nym exit in its log, from headless Chromium and from Node 22, had one TLS fingerprint (JA4), one user-agent and the same header names (plus the two that only a request with a body has), because the Nym package makes the TLS connection itself ([evidence/fingerprint.json](evidence/fingerprint.json)).
 
 ### ⚡ 3 · End-to-end on BNB Chain (25%)
 
@@ -145,7 +145,7 @@ A browser wallet also contacts its own default nodes, which farebox cannot hide:
 | **The local client, from nothing to a mined transfer** | **live:** `farebox buy --test`, `farebox run`, test gas, then a plain `cast send` pointed at `127.0.0.1`: [mined](https://testnet.bscscan.com/tx/0xef53d5c7b220162f597198f8524a22e6ef43699b8c79f4b05103fb91cd85bb42) 236 s after the first command, with a new wallet of ours ([evidence/journey.json](evidence/journey.json)) |
 | Your usual tools on the local endpoint | `cast` and viem on live tunnels ([evidence/apps.json](evidence/apps.json)); MetaMask through a call recorder ([evidence/wallet-session.json](evidence/wallet-session.json)) |
 | Reads on BSC and opBNB | live through the gateway, testnets and mainnets ([part 1](docs/ROUTING-REPORT.md#1-every-connection)) |
-| **The same in the browser, no install** | **live on BSC testnet over the mixnet.** In five clean browser profiles, with no wallet, each visit got a book of 50 tickets from the contract and paid with them for a real transfer, in 128 to 149 s ([evidence/clean-browser.json](evidence/clean-browser.json)). All 23 books so far went to test wallets of ours: 22 issued, 1 refunded ([evidence/live-books.json](evidence/live-books.json)) |
+| **The same in the browser, no install** | **live on BSC testnet over the mixnet.** In five clean browser profiles, with no wallet, each visit got a book of 50 tickets from the contract and paid with them for a real transfer, in 93 to 253 s; two of the five needed another way into the mixnet ([evidence/clean-browser.json](evidence/clean-browser.json)). All 45 books so far went to test wallets of ours: 44 issued, 1 refunded ([evidence/live-books.json](evidence/live-books.json)) |
 | The same flow, tested on a local fork | `npm run web:e2e`, **without** the mixnet, for the states a live run cannot force: a crash after paying, a lost answer, a used-up hour. It needs our test keys, so it does not run from a fresh clone |
 
 ### 🧱 4 · Use of the BNB stack (20%)
@@ -179,7 +179,7 @@ The counter gives 20 test books an hour, and a few more are held back for the ju
 
 | Metric | Value |
 |---|---|
-| TypeScript tests | 195, in 22 files |
+| TypeScript tests | 196, in 22 files |
 | Contract tests (Foundry, with fuzz and invariants) | 36 |
 | CI | lint, types, tests, a web build, `npm audit`, a gitleaks scan of the whole history, slither ([no medium or high finding](docs/SECURITY-REVIEW.md)), a firewall container and a byte-for-byte reproduction of the linking scores. CodeQL starts when the repository is public |
 
@@ -207,7 +207,7 @@ The counter gives 20 test books an hour, and a few more are held back for the ju
 6. **Leave the client on.** Our simulation says a client that runs 45 minutes a day is linked almost completely after ten days. A second simulation missed our accuracy check, so read this as a warning, not a measurement.
 7. **A missed pair is not a hidden pair.** Two rules of our client are public: wallets of one person do not share an exit while the client runs, and only people with several wallets are on a clock. Using only these, someone names all 126 pairs among 1,554 guesses (8.1% right); with 14 wallets awake, 24.6% are right.
 8. **A wallet you did not declare is not protected**, and when your tickets run out all your wallets go silent together, which links them.
-9. **Privacy costs time and tickets:** about a second a request (median), six for the first one to a new host; about 15 s to start a tunnel (median), longer when a try fails (each is dropped after 60 s, up to four tries). With two or more wallets, balances are 30 minutes old on average and sometimes much older. On a first start, the first new wallet waits about half an hour on average for its first answer; every other new wallet, including one you add later (run `farebox start`), waits a random time of up to 7 days (`farebox live` skips the wait). With MetaMask and one wallet we measured 26 tickets in 10 minutes; at that rate a book of 50 lasts about 19 minutes.
+9. **Privacy costs time and tickets:** about a second a request (median), six for the first one to a new host, and up to 37 in our browser visits, where a tab opens several at once; about 15 s to start a tunnel (median), longer when a try fails (each is dropped after 60 s, up to four tries). With two or more wallets, balances are 30 minutes old on average and sometimes much older. On a first start, the first new wallet waits about half an hour on average for its first answer; every other new wallet, including one you add later (run `farebox start`), waits a random time of up to 7 days (`farebox live` skips the wait). With MetaMask and one wallet we measured 26 tickets in 10 minutes; at that rate a book of 50 lasts about 19 minutes.
 10. **Testnet software, not audited.** One machine, one day, one place for the measurements.
 
 ## 🚀 Getting Started
