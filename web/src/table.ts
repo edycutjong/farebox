@@ -1,11 +1,11 @@
 import { el } from './dom.ts';
 
 type Cell = string | number | Node;
-/** A table that scrolls sideways on its own when the screen is narrow. */
+/** A table that scrolls sideways on its own when the screen is narrow, with the keyboard too. */
 export const table = (caption: string, head: string[], rows: Cell[][]) =>
   el(
     'div',
-    { class: 'scroll' },
+    { class: 'scroll', tabindex: '0', role: 'region', 'aria-label': caption },
     el(
       'table',
       {},

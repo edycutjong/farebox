@@ -3,10 +3,11 @@ import { readFileSync } from 'node:fs';
 import { DIE, NS, heap, landing, short, slip, stub, ties } from './src/paper.ts';
 import { readRiders, type Riders } from './src/riders.ts';
 import { deck } from './deck.ts';
+import { text } from './html.ts';
+import { measured, reportPage } from './report-page.ts';
 import { results, score } from './facts.ts';
 
 const evidence = (name: string) => readFileSync(new URL(`../evidence/${name}`, import.meta.url), 'utf8');
-const text = (s: string | number) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
 
 export const riders: Riders = readRiders(evidence('linking/final-1/node-log-key-mixnet.jsonl'), evidence('linking/final-1/node-log-tickets-own-clock.jsonl'), evidence('linking/final-1/truth.csv'));
@@ -143,4 +144,6 @@ export const slots: Record<string, (page: string) => string> = {
   always: () => score('tickets-own-clock').label!,
   longlog,
   'recorded-run': recordedRun,
+  measured,
+  report: reportPage,
 };

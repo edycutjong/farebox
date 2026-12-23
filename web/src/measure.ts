@@ -14,7 +14,7 @@ import { loadBook, takeTicket } from './session.ts';
 import { table } from './table.ts';
 
 const RUNS = 5;
-export const median = (list: number[]) => [...list].sort((a, b) => a - b)[list.length >> 1]!;
+const median = (list: number[]) => [...list].sort((a, b) => a - b)[list.length >> 1]!;
 
 interface Flow {
   name: string;
@@ -131,12 +131,9 @@ export async function run(): Promise<void> {
   );
 }
 
+/** The button is in the page already. This makes it work. */
 export function offer(): void {
   const book = loadBook();
-  const go = button('Measure it in this tab', () => void run());
-  go.id = 'go';
-  $('#measure').replaceChildren(
-    el('div', { class: 'acts' }, go),
-    el('p', { class: 'small' }, `About a minute. No wallet, nothing to install.${book && book.headers.length - book.next > RUNS + 3 ? ` It uses ${RUNS + 1} of your tickets, if none gets lost.` : ''}`),
-  );
+  $('#go').addEventListener('click', () => void run());
+  if (book && book.headers.length - book.next > RUNS + 3) $('#measure .small').append(` It uses ${RUNS + 1} of your tickets, if none gets lost.`);
 }

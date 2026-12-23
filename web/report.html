@@ -12,9 +12,12 @@
 <meta property="og:url" content="https://farebox-bnb.vercel.app/report">
 <meta property="og:image" content="https://farebox-bnb.vercel.app/og-image.jpg">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="author" content="edycutjong">
 <meta name="theme-color" content="#BFD3C6">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/sgco.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/franklin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/sometype.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
@@ -22,10 +25,10 @@
 <main id="main">
 <section class="split measure">
   <div class="side"><h1>Routing report.</h1><p>Which connections farebox opens, which of them skip the mixnet and why, and what the server at the other end sees. Do not take our word for it: measure it from where you sit.</p></div>
-  <div class="side" id="measure" aria-live="polite"></div>
+  <div class="side" id="measure" aria-live="polite"><div class="acts"><button class="btn" id="go" type="button">Measure it in this tab</button></div><p class="small">About a minute. No wallet, nothing to install.</p><noscript><p>The button needs JavaScript and WebAssembly. The report below needs neither.</p></noscript></div>
 </section>
-<section class="side"><h2>What we measured</h2><p id="when"></p>
-  <div id="report"></div>
+<section class="side"><h2>What we measured</h2><p><!--measured--></p>
+  <div id="report"><!--report--></div>
   <h3>Run it yourself</h3><p class="mono">git clone https://github.com/edycutjong/farebox &amp;&amp; cd farebox &amp;&amp; npm ci &amp;&amp; npm run report -- BOOKFILE</p>
   <p><a href="https://github.com/edycutjong/farebox/blob/main/docs/ROUTING-REPORT.md" target="_blank" rel="noreferrer noopener">The full report, with every flow and every clearnet exception</a></p>
 </section>
@@ -34,7 +37,6 @@
   <div class="scroll" tabindex="0" role="region" aria-label="Simulated results"><!--longlog--></div>
 </section>
 </main>
-<noscript><div class="side"><p>This page needs JavaScript to draw the report. The same report is in the <a href="https://github.com/edycutjong/farebox">repository</a>.</p></div></noscript>
 <script type="module" src="/src/report.ts"></script>
 </body>
 </html>
