@@ -1,6 +1,5 @@
 {"what":"one line per lane that carried requests: which wallet, which exit","exitsAllDifferent":true}
-{"lane":"lane-0","exit":"143.246.222.150"}
-{"lane":"wallet 4","exit":"38.180.139.110"}
-{"lane":"wallet 2","exit":"94.72.106.117"}
-{"lane":"wallet 3","exit":"82.221.101.117"}
-{"lane":"wallet 1","exit":"38.7.216.180"}
+{"lane":"lane-0","exit":"91.226.227.52"}
+{"lane":"wallet 2","exit":"206.206.78.99"}
+{"lane":"wallet 3","exit":"87.106.222.6"}
+{"lane":"wallet 4","exit":"85.17.116.108"}

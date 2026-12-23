@@ -1,127 +1,91 @@
 {
  "what": "Four declared wallets on their own clocks, live tunnels. An app opened ten times and asked about all four at once.",
  "clock": "mean 20 s, so that there is something to see in 100 s; the product uses 30 minutes",
- "at": "2026-12-23T14:31:53.349Z",
+ "at": "2026-12-23T22:36:20.328Z",
  "openingsMs": [
-  3693,
-  5558,
-  10348,
-  11237,
-  33097,
-  37240,
-  37375,
-  42255,
-  65599,
-  71518
+  16806,
+  32465,
+  38731,
+  53491,
+  76483,
+  78421,
+  88889,
+  90304,
+  91198,
+  95179
  ],
  "leavesMs": [
   {
-   "t": 21676,
-   "wallet": "wallet 4",
-   "calls": 3,
-   "why": "clock"
-  },
-  {
-   "t": 26399,
+   "t": 7400,
    "wallet": "wallet 2",
    "calls": 3,
    "why": "clock"
   },
   {
-   "t": 38669,
+   "t": 18102,
    "wallet": "wallet 3",
    "calls": 3,
    "why": "clock"
   },
   {
-   "t": 41181,
-   "wallet": "wallet 1",
-   "calls": 3,
-   "why": "clock"
-  },
-  {
-   "t": 45411,
+   "t": 26446,
    "wallet": "wallet 2",
    "calls": 3,
    "why": "clock"
   },
   {
-   "t": 45761,
+   "t": 37810,
    "wallet": "wallet 3",
    "calls": 3,
    "why": "clock"
   },
   {
-   "t": 47801,
+   "t": 39627,
    "wallet": "wallet 2",
    "calls": 3,
    "why": "clock"
   },
   {
-   "t": 58833,
+   "t": 49246,
    "wallet": "wallet 2",
    "calls": 3,
    "why": "clock"
   },
   {
-   "t": 59861,
-   "wallet": "wallet 1",
-   "calls": 3,
-   "why": "clock"
-  },
-  {
-   "t": 69307,
+   "t": 52603,
    "wallet": "wallet 4",
    "calls": 3,
    "why": "clock"
   },
   {
-   "t": 69546,
+   "t": 71034,
    "wallet": "wallet 2",
    "calls": 3,
    "why": "clock"
   },
   {
-   "t": 76407,
-   "wallet": "wallet 4",
-   "calls": 3,
-   "why": "clock"
-  },
-  {
-   "t": 78489,
-   "wallet": "wallet 4",
-   "calls": 3,
-   "why": "clock"
-  },
-  {
-   "t": 79425,
-   "wallet": "wallet 2",
-   "calls": 3,
-   "why": "clock"
-  },
-  {
-   "t": 88301,
-   "wallet": "wallet 4",
-   "calls": 3,
-   "why": "clock"
-  },
-  {
-   "t": 96190,
+   "t": 79448,
    "wallet": "wallet 3",
    "calls": 3,
    "why": "clock"
   },
   {
-   "t": 99371,
+   "t": 85356,
+   "wallet": "wallet 2",
+   "calls": 3,
+   "why": "clock"
+  },
+  {
+   "t": 93764,
    "wallet": "wallet 2",
    "calls": 3,
    "why": "clock"
   }
  ],
  "readsThatLeftBecauseAnAppAsked": 0,
- "answersFromTheLastRefresh": 108,
- "answersNotYetThere": 132,
- "requestsWithin3sAfterAnOpening": 1,
- "expectedIfUnrelated": 4.1,
- "shareOfRandomShiftsWithAtLeastAsMany": 1
+ "answersFromTheLastRefresh": 156,
+ "answersNotYetThere": 84,
+ "requestsWithin3sAfterAnOpening": 4,
+ "expectedIfUnrelated": 2.8,
+ "shareOfRandomShiftsWithAtLeastAsMany": 0.248
 }

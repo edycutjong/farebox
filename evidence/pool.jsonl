@@ -1,23 +1,29 @@
-{"what":"life of the tunnels in this run, ms since start","replaced":{"killedExit":"38.7.216.180","newExit":"103.82.101.74","msUntilAnswer":45175,"ticketsUsed":2,"answered":true}}
-{"at":262,"lane":"lane-0","event":"start"}
-{"at":11159,"lane":"wallet 4","event":"start"}
-{"at":17716,"lane":"wallet 3","event":"start"}
-{"at":19678,"lane":"lane-0","event":"ready","exit":"143.246.222.150","ms":18547}
-{"at":20979,"lane":"wallet 2","event":"start"}
-{"at":25057,"lane":"wallet 4","event":"ready","exit":"38.180.139.110","ms":13817}
-{"at":36531,"lane":"wallet 1","event":"start"}
-{"at":36566,"lane":"wallet 2","event":"ready","exit":"94.72.106.117","ms":15513}
-{"at":38397,"lane":"wallet 3","event":"ready","exit":"82.221.101.117","ms":20606}
-{"at":52147,"lane":"wallet 1","event":"ready","exit":"38.7.216.180","ms":15544}
-{"at":125347,"lane":"wallet 1","event":"dead","exit":"38.7.216.180","reason":"lane died"}
-{"at":125347,"lane":"wallet 1","event":"start"}
-{"at":145637,"lane":"wallet 1","event":"ready","exit":"103.82.101.74","ms":20201}
-{"at":170472,"lane":"wallet 1","event":"dead","exit":"103.82.101.74","reason":"lane died"}
-{"at":170472,"lane":"wallet 1","event":"start"}
-{"at":176474,"lane":"wallet 1","event":"failed","reason":"start timed out"}
-{"at":176474,"lane":"wallet 1","event":"start"}
-{"at":182479,"lane":"wallet 1","event":"failed","reason":"start timed out"}
-{"at":182480,"lane":"wallet 1","event":"start"}
-{"at":188483,"lane":"wallet 1","event":"failed","reason":"start timed out"}
-{"at":188483,"lane":"wallet 1","event":"start"}
-{"at":194484,"lane":"wallet 1","event":"failed","reason":"start timed out"}
+{"what":"life of the tunnels in this run, ms since start","replaced":{"killedExit":"148.113.172.80","newExit":"46.62.247.165","msUntilAnswer":17882,"ticketsUsed":2,"answered":true}}
+{"at":252,"lane":"lane-0","event":"start"}
+{"at":3529,"lane":"wallet 2","event":"start"}
+{"at":3774,"lane":"wallet 1","event":"start"}
+{"at":9294,"lane":"wallet 3","event":"start"}
+{"at":12000,"lane":"lane-0","event":"ready","exit":"91.226.227.52","ms":11625}
+{"at":19248,"lane":"wallet 2","event":"ready","exit":"206.206.78.99","ms":15603}
+{"at":24732,"lane":"wallet 3","event":"ready","exit":"87.106.222.6","ms":15344}
+{"at":36016,"lane":"wallet 1","event":"failed","reason":"exit forwards nothing"}
+{"at":36016,"lane":"wallet 1","event":"start"}
+{"at":55448,"lane":"wallet 4","event":"start"}
+{"at":66444,"lane":"wallet 4","event":"ready","exit":"85.17.116.108","ms":10900}
+{"at":96018,"lane":"wallet 1","event":"failed","reason":"start timed out"}
+{"at":96018,"lane":"wallet 1","event":"start"}
+{"at":128780,"lane":"wallet 1","event":"failed","reason":"exit forwards nothing"}
+{"at":128780,"lane":"wallet 1","event":"start"}
+{"at":142110,"lane":"wallet 1","event":"ready","exit":"148.113.172.80","ms":13253}
+{"at":149853,"lane":"wallet 1","event":"dead","exit":"148.113.172.80","reason":"lane died"}
+{"at":149853,"lane":"wallet 1","event":"start"}
+{"at":162420,"lane":"wallet 1","event":"ready","exit":"46.62.247.165","ms":12486}
+{"at":167690,"lane":"wallet 1","event":"dead","exit":"46.62.247.165","reason":"lane died"}
+{"at":167690,"lane":"wallet 1","event":"start"}
+{"at":173695,"lane":"wallet 1","event":"failed","reason":"start timed out"}
+{"at":173695,"lane":"wallet 1","event":"start"}
+{"at":179715,"lane":"wallet 1","event":"failed","reason":"start timed out"}
+{"at":179715,"lane":"wallet 1","event":"start"}
+{"at":185722,"lane":"wallet 1","event":"failed","reason":"start timed out"}
+{"at":185722,"lane":"wallet 1","event":"start"}
+{"at":191731,"lane":"wallet 1","event":"failed","reason":"start timed out"}
