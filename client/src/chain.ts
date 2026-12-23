@@ -4,10 +4,12 @@ import {
   bytesToHex, decodeAbiParameters, decodeEventLog, decodeFunctionData, decodeFunctionResult, encodeFunctionData, hexToBytes, keccak256, parseAbi, parseTransaction, toHex,
   type Hex, type LocalAccount,
 } from 'viem'; // prettier-ignore
+import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { crowdToWaitFor, waitAfterIssue, type Random } from './clock.ts';
 import type { Crowd } from './advice.ts';
 import type { Books, StoredBook } from './books.ts';
 import type { LaneInit } from './lane.ts';
+import { ORDER_DOMAIN, ORDER_TYPES } from './order.ts';
 import { blindTicket, decodeG1, encodeG1, openTicket, sealTicket, TICKETS_PER_BOOK, type Domain, type G2Point, type Ticket } from './tickets.ts';
 import { rpcRequest } from './wire.ts';
 
@@ -246,7 +248,7 @@ export async function draftBook(p: Purchase, buyer: Hex, epochsAhead: 0 | 1 = 0)
   const { nonce, gasPrice } = await p.chain.next(buyer);
   return txs.map((t, i) => ({ chainId: p.chainId, nonce: nonce + i, to: t.to, data: t.data, value: '0x0', gas: toHex(t.gas), gasPrice: toHex(gasPrice) }));
 }
-/** Sends what that wallet signed, after checking that it pays for a book whose secrets are here. */
+/** Sends what that wallet signed, after checking that it pays for a book whose secrets are here. Given again, it goes on with that purchase. */
 export async function sendSigned(p: Purchase, raws: readonly Hex[]): Promise<StoredBook> {
   const blinded = (b: StoredBook) => {
     const domain = { chainId: p.chainId, contract: p.chain.books, epoch: b.epoch };
@@ -256,9 +258,28 @@ export async function sendSigned(p: Purchase, raws: readonly Hex[]): Promise<Sto
   const last = signed.at(-1);
   if (!last?.data || last.to?.toLowerCase() !== p.chain.books.toLowerCase() || last.chainId !== p.chainId) throw new Error('the last signed transaction does not buy a book: give approve first, then buy');
   const call = decodeFunctionData({ abi: ABI, data: last.data });
-  const book = call.functionName === 'buy' ? p.store.books.find((b) => b.status === 'sealed' && b.epoch === call.args[0] && blinded(b) === call.args[1]) : undefined;
+  const book = call.functionName === 'buy' ? p.store.books.find((b) => (b.status === 'sealed' || b.status === 'bought') && b.epoch === call.args[0] && blinded(b) === call.args[1]) : undefined;
   if (!book) throw new Error('the secrets of this book are not on this computer. Do not send it: the tickets could never be opened');
   return pay(p, book, [...raws]);
+}
+
+/** A free test book: a wallet made for this one order signs it, and the gateway's test relay pays. Nobody needs funds. */
+export async function orderTestBook(p: Purchase): Promise<StoredBook> {
+  const epoch = await p.chain.read<number>('currentEpoch');
+  await p.chain.epochKey(epoch); // no key, no purchase
+  const account = privateKeyToAccount(generatePrivateKey());
+  p.say(`epoch ${epoch}; making 50 secret tickets for the throwaway wallet ${account.address}`);
+  const { book, blinded } = sealBook({ chainId: p.chainId, contract: p.chain.books, epoch }, account.address.toLowerCase() as Hex, p.store, p.random);
+  const message = { buyer: account.address, epoch, pointsHash: keccak256(blinded), nonce: BigInt(p.now()), deadline: BigInt(Math.floor(p.now() / 1000) + 600) };
+  const signature = await account.signTypedData({ domain: ORDER_DOMAIN(p.chain.books), types: ORDER_TYPES, primaryType: 'BookOrder', message });
+  const body = JSON.stringify({ buyer: account.address, epoch, nonce: String(message.nonce), deadline: String(message.deadline), signature, blinded });
+  const answer = await p.door.fetch(`${p.gateway}/api/order`, { method: 'POST', body });
+  const order = JSON.parse(answer.body) as { buyTx?: Hex; error?: string };
+  if (answer.status !== 200 || !order.buyTx) throw new Error(`no test book this time: ${order.error ?? `the gateway answered ${answer.status}`}`);
+  p.onPay?.(book.buyer, [order.buyTx]);
+  book.buyTx = order.buyTx;
+  p.store.save();
+  return finishBook(p, book);
 }
 
 /** Continues a purchase from wherever it stopped. */

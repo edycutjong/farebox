@@ -1,9 +1,10 @@
 import { privateKeyToAccount, generatePrivateKey } from 'viem/accounts';
-import { encodeAbiParameters, encodeEventTopics, encodeFunctionResult, decodeFunctionData, bytesToHex, hexToBytes, keccak256, parseTransaction, toHex, type Hex } from 'viem';
+import { encodeAbiParameters, encodeEventTopics, encodeFunctionData, encodeFunctionResult, decodeFunctionData, verifyTypedData, bytesToHex, hexToBytes, keccak256, parseTransaction, toHex, type Hex } from 'viem';
 import { bls12_381 } from '@noble/curves/bls12-381.js';
 import { expect, test } from 'vitest';
 import { Books } from '../src/books.ts';
-import { ABI, buyBook, Chain, draftBook, finishBook, sendSigned, type Purchase } from '../src/chain.ts';
+import { ABI, buyBook, Chain, draftBook, finishBook, orderTestBook, sendSigned, type Purchase } from '../src/chain.ts';
+import { ORDER_DOMAIN, ORDER_TYPES } from '../src/order.ts';
 import { blindSign, decodeG1, encodeG1, encodeG2 } from '../src/tickets.ts';
 
 const BOOKS = `0x${'b0'.repeat(20)}` as const;
@@ -75,6 +76,39 @@ test('any wallet can pay: farebox prints two transactions, takes them back signe
   expect(sent).toHaveLength(2);
   expect(book).toMatchObject({ id: '5', status: 'good', newBuyersAtIssue: 3 });
   expect(p.store.left()).toBe(50);
+});
+
+test('the same signed purchase given again goes on with the book it paid for', async () => {
+  const { p, sent } = world();
+  const raws = await Promise.all((await draftBook(p, wallet.address.toLowerCase() as Hex)).map(sign));
+  await p.chain.broadcast(raws);
+  Object.assign(p.store.books[0]!, { status: 'bought', id: '5', buyTx: keccak256(raws[1]!) }); // it stopped between the payment and the issue
+  expect(await sendSigned(p, raws)).toMatchObject({ id: '5', status: 'good' });
+  expect(sent).toHaveLength(2);
+});
+
+test('a test book needs no wallet: a throwaway one signs the order, and the relay pays for exactly these points', async () => {
+  const { p, sent } = world();
+  const inner = p.door.fetch.bind(p.door);
+  let refuse = false;
+  const orders: string[] = [];
+  p.door.fetch = async (url, init) => {
+    if (!url.endsWith('/api/order')) return inner(url, init);
+    if (refuse) return { status: 429, body: JSON.stringify({ error: '20 test books were handed out this hour' }), ms: 1 };
+    const o = JSON.parse(init.body!) as { buyer: Hex; epoch: number; nonce: string; deadline: string; signature: Hex; blinded: Hex };
+    orders.push(o.buyer);
+    const message = { buyer: o.buyer, epoch: o.epoch, pointsHash: keccak256(o.blinded), nonce: BigInt(o.nonce), deadline: BigInt(o.deadline) };
+    expect(await verifyTypedData({ address: o.buyer, domain: ORDER_DOMAIN(BOOKS), types: ORDER_TYPES, primaryType: 'BookOrder', message, signature: o.signature })).toBe(true);
+    const buy = await wallet.signTransaction({ type: 'legacy', chainId: 97, nonce: 1, to: BOOKS, gas: 1n, gasPrice: 1n, data: encodeFunctionData({ abi: ABI, functionName: 'buy', args: [o.epoch, o.blinded] }) });
+    await p.chain.broadcast([buy]);
+    return { status: 200, body: JSON.stringify({ id: '5', buyTx: keccak256(buy) }), ms: 1 };
+  };
+  expect(await orderTestBook(p)).toMatchObject({ id: '5', status: 'good' });
+  expect(p.store.left()).toBe(50);
+  expect(sent).toHaveLength(1);
+  refuse = true;
+  await expect(orderTestBook(p)).rejects.toThrow('no test book this time: 20 test books were handed out this hour');
+  expect(new Set(orders).size).toBe(1);
 });
 
 test('a signed purchase whose secrets are elsewhere is not sent: nobody could ever open those tickets', async () => {

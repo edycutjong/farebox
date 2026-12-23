@@ -9,7 +9,7 @@ import { privateKeyToAccount } from 'viem/accounts';
 import { advise, HOUSE, type Crowd } from './advice.ts';
 import { Books, locked, writeSafely } from './books.ts';
 import { BypassCheck } from './bypass.ts';
-import { ABI, Chain, Reverted, buyBook, draftBook, finishBook, sendSigned, type Purchase } from './chain.ts';
+import { ABI, Chain, Reverted, buyBook, draftBook, finishBook, orderTestBook, sendSigned, type Purchase } from './chain.ts';
 import { gap, systemRandom } from './clock.ts';
 import { callControl, serveControl } from './control.ts';
 import { createEndpoint, DEFAULT_ORIGINS } from './endpoint.ts';
@@ -17,6 +17,7 @@ import { Farebox } from './farebox.ts';
 import { Lane } from './lane.ts';
 import { Lanes } from './lanes.ts';
 import { AGENT_ID, BOOKS, CHAIN_ID, epochAt, GATEWAY, PUBLIC_NODES, TOKEN } from './pinned.ts';
+import { withPurchaseLane } from './purchase-lane.ts';
 import { readRecord } from './record.ts';
 import { CODES, RpcError, Rules, type RulesState } from './rules.ts';
 
@@ -26,6 +27,7 @@ const HELP = `farebox: BNB node access paid with one-use tickets, over the Nym m
       --clock 30        minutes between refreshes of a wallet, on average (two or more wallets)
       --poll-cache 10   seconds an answer is reused (one wallet)
       --max-tunnels 6   --port 8545   --chain 97   --allow-origin URL   --allow-linked
+  farebox buy --test                                 a free book of 50 test tickets, no wallet needed
   farebox buy --keyfile FILE [--books 1] [--ahead]   buy books of 50 tickets
   farebox buy --from 0x…                             print the two transactions for any wallet to sign
   farebox buy --raw 0x… --raw 0x…                    send them once signed: approve first, then buy
@@ -52,6 +54,7 @@ const { values: v, positionals } = parseArgs({
     raw: { type: 'string', multiple: true, default: [] },
     books: { type: 'string', default: '1' },
     ahead: { type: 'boolean', default: false },
+    test: { type: 'boolean', default: false },
     for: { type: 'string', default: '5' },
     home: { type: 'string', default: process.env.FAREBOX_HOME ?? join(homedir(), '.farebox') },
   },
@@ -238,28 +241,12 @@ async function run(): Promise<void> {
 }
 
 /** Purchases use a lane of their own, closed before any ride. */
-async function onPurchaseLane<T>(work: (p: Purchase) => Promise<T>): Promise<T> {
-  say('opening a tunnel for the purchase alone');
-  let lane = new Lane();
-  try {
-    for (let attempt = 1; ; attempt++) {
-      const { exitIp, exitAddress } = await lane.ready;
-      const ids = [exitIp, ...(exitAddress ? [exitAddress] : [])];
-      // A purchase names its payer to the gateway. It must not leave where one of your wallets rides.
-      const riding = existsSync(file('control.sock')) ? ((await callControl(file('control.sock'), 'exits').catch(() => [])) as string[]) : [];
-      if (!ids.some((id) => riding.includes(id))) {
-        rememberExit(ids);
-        break;
-      }
-      if (attempt === 4) throw new Error('every tunnel for the purchase ended at an exit one of your wallets uses. Nothing was sent; try again');
-      lane.close();
-      lane = new Lane();
-    }
-    const chain = new Chain(lane, PUBLIC_NODES, BOOKS);
-    return await work({ chain, door: lane, gateway: gateway(), chainId: CHAIN_ID, token: TOKEN, store: new Books(bookFile()), random: systemRandom, now: Date.now, say, onPay: rememberPayer });
-  } finally {
-    lane.close();
-  }
+/** `again`: the work may start over on another tunnel, because it finds what it already paid for in the book file. */
+function onPurchaseLane<T>(work: (p: Purchase) => Promise<T>, again = false): Promise<T> {
+  const riding = async () => (existsSync(file('control.sock')) ? ((await callControl(file('control.sock'), 'exits').catch(() => [])) as string[]) : []);
+  return withPurchaseLane({ spawn: () => new Lane(), riding, using: rememberExit, again, say }, (lane) =>
+    work({ chain: new Chain(lane, PUBLIC_NODES, BOOKS), door: lane, gateway: gateway(), chainId: CHAIN_ID, token: TOKEN, store: new Books(bookFile()), random: systemRandom, now: Date.now, say, onPay: rememberPayer }),
+  );
 }
 function account() {
   if (!v.keyfile) throw new Error('--keyfile is needed: a file with the private key of the paying wallet. It is read once and not stored');
@@ -284,14 +271,14 @@ const commands: Record<string, () => Promise<unknown>> = {
       say('sign both, in this order, and give them back with --raw. The ticket secrets stay on this computer');
       return txs;
     }
-    const payer = v.raw.length ? null : account();
+    const payer = v.raw.length || v.test ? null : account();
     for (let i = 0; i < (payer ? number('books', 1) : 1); i++) {
       await onPurchaseLane(async (p) => {
         const open = p.store.books.find((b) => (b.status === 'sealed' || b.status === 'bought') && b.buyTx !== null);
         if (!open) await mustBeOpen(p);
-        const book = !payer ? await sendSigned(p, v.raw as Hex[]) : open ? await finishBook(p, open) : await buyBook(p, payer, ahead);
+        const book = open && !v.raw.length ? await finishBook(p, open) : v.test ? await orderTestBook(p) : payer ? await buyBook(p, payer, ahead) : await sendSigned(p, v.raw as Hex[]);
         say(`wait for ${book.waitFor} new buyers after you before a new wallet rides`);
-      });
+      }, !v.test); // a test order whose answer got lost would be paid for again
     }
   },
   async refund() {
