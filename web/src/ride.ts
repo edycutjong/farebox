@@ -57,7 +57,7 @@ async function ride(tunnel: Tunnel, seat: Seat, calls: Call[]): Promise<RpcAnswe
   const { init, read } = rpcRequest(calls, { authorization: header });
   const res = await tunnel.fetch(gatewayRpc(gateway, CHAIN_ID), init, 40_000);
   drop(header, seat, calls[0]!.method);
-  void row(tunnel, header);
+  void row(tunnel, seat, header);
   if (res.status !== 200) {
     const why = (JSON.parse(res.body) as { error?: string }).error ?? `the gateway answered ${res.status}`;
     throw new Refusal(res.status, why);
@@ -79,7 +79,7 @@ function drop(header: string, seat: Seat, method: string): void {
 }
 
 /** The whole row the node stored, fetched for the spent ticket. Free, and asked on the tunnel that made the ride. */
-async function row(tunnel: Tunnel, header: string): Promise<void> {
+async function row(tunnel: Tunnel, seat: Seat, header: string): Promise<void> {
   if (spentRows.has(header)) return;
   spentRows.add(header);
   const res = await tunnel.fetch(`${gateway}/api/log/row`, { headers: { authorization: header } }).catch(() => null);
@@ -88,6 +88,11 @@ async function row(tunnel: Tunnel, header: string): Promise<void> {
     return;
   }
   const r = JSON.parse(res.body) as Record<string, unknown> & { t_ms: number; src_ip: string; method: string };
+  // The gateway's own clock says when it first saw this wallet; the visitor's may be wrong.
+  if (r.t_ms < (seat.seenAt ?? Infinity)) {
+    seat.seenAt = r.t_ms;
+    saveSeat(seatNumber, seat);
+  }
   const li = el(
     'li',
     { class: 'mine', 'data-t': String(r.t_ms) },
@@ -111,10 +116,17 @@ async function others(tunnel: Tunnel): Promise<void> {
   );
 }
 
-/** The simplest timing guess: the newest issued book at the moment of getting on. */
-async function newestBook(chain: Chain): Promise<string | null> {
+/**
+ * The simplest timing guess: the newest book on the chain when this wallet was first seen. Asked once the ride is over, so nobody
+ * waits for it. One public node is enough for a guess, and nothing here is bought or signed on its answer.
+ */
+async function newestBook(tunnel: Tunnel, seenAt: number): Promise<string | null> {
+  const chain = new Chain(tunnel, nodes.slice(0, 1), BOOKS);
   let id = await chain.read<bigint>('lastBookId');
-  for (let i = 0; i < 5 && id > 0n; i++, id--) if ((await chain.read<{ status: number }>('getBook', [id])).status === 2) return String(id);
+  for (let i = 0; i < 40 && id > 0n; i++, id--) {
+    const book = await chain.read<{ status: number; boughtAt: bigint }>('getBook', [id]);
+    if (book.status === 2 && Number(book.boughtAt) * 1000 <= seenAt) return String(id);
+  }
   return null;
 }
 
@@ -142,7 +154,7 @@ async function receipt(tunnel: Tunnel, seat: Seat, hash: Hex): Promise<Seat['out
 
 function verdict(seat: Seat): HTMLElement {
   const book = loadBook()!;
-  if (seat.guess === null) return notice('No guess to show.', 'The newest book could not be read when you got on.');
+  if (seat.guess === null) return notice('No guess to show.', 'The newest book could not be read from the chain just now. Press the button again.');
   const help = 'What helps: buy ahead, wait until 20 new buyers came after you, and start new wallets on different days. The local client tells you when.';
   const later = Number(seat.guess) - Number(book.id);
   if (later === 0) return notice('It found you.', `The simplest guess a node can make is the newest book when a new wallet gets on. That was book ${seat.guess}, and it is yours. An empty bus hides nobody. ${help}`);
@@ -152,6 +164,18 @@ function verdict(seat: Seat): HTMLElement {
 
 function epilogue(tunnel: Tunnel, seat: Seat): void {
   const answer = el('div', {});
+  // Asked now that the ride is over, on the same tunnel: by the time somebody presses the button it is usually here.
+  let asked: Promise<void> | null = null;
+  const guess = () =>
+    (asked ??= newestBook(tunnel, seat.seenAt ?? seat.startedAt)
+      .then((id) => {
+        seat.guess = id;
+        saveSeat(seatNumber, seat);
+      })
+      .catch(() => {
+        asked = null;
+      }));
+  if (seat.guess === null) void guess();
   const second = seatNumber === 1 && !loadSeat(2) ? act('/ride?seat=2', 'Ride again as a second wallet', 'line') : null;
   const both = loadSeat(1) && loadSeat(2);
   after.replaceChildren(
@@ -159,7 +183,11 @@ function epilogue(tunnel: Tunnel, seat: Seat): void {
       'div',
       { class: 'acts' },
       act('/#lever', 'Try to link them', 'ticket'),
-      button('Now try it on me', () => {
+      button('Now try it on me', async () => {
+        if (seat.guess === null) {
+          answer.replaceChildren(el('p', {}, 'Looking up which book was the newest when your wallet was first seen…'));
+          await guess();
+        }
         answer.replaceChildren(verdict(seat));
         if (both && Math.abs(loadSeat(1)!.startedAt - loadSeat(2)!.startedAt) < 120_000)
           answer.append(el('p', {}, 'And your two wallets were first seen within two minutes of each other. A node that watches for that would tie them together. In real use the client starts them days apart.'));
@@ -212,10 +240,8 @@ async function run(): Promise<void> {
   fact('counter', 'Exit at the counter', book.counterExit);
   steps.done('tunnel', same ? 'Still an exit our gateway has seen from you. It can join the two.' : `Our gateway sees ${tunnel.exitIp} now; at the counter it saw ${book.counterExit}`);
   seat.exits = [...new Set([...(seat.exits ?? []), tunnel.exitIp])];
-  for (const header of seat.used) void row(tunnel, header);
-  void others(tunnel);
+  for (const header of seat.used) void row(tunnel, seat, header);
 
-  if (!seat.guess && seat.used.length === 0) seat.guess = await newestBook(new Chain(tunnel, nodes, BOOKS)).catch(() => null);
   saveSeat(seatNumber, seat);
 
   if (!seat.dripped) {
@@ -231,6 +257,7 @@ async function run(): Promise<void> {
     saveSeat(seatNumber, seat);
   }
   steps.done('drip');
+  void others(tunnel);
   steps.run('balance');
   if (!seat.done && !seat.sent && (await balanceOf(tunnel, seat, account.address)) === 0n) throw new Error('the test gas has not arrived yet');
   steps.done('balance');

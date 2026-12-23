@@ -36,8 +36,10 @@ export interface Seat {
   outcome?: 'confirmed' | 'reverted';
   /** The headers this wallet's rides spent, to read the node's rows back. */
   used: string[];
-  /** The newest issued book at the moment of getting on: the simplest timing guess. */
+  /** The newest issued book when this wallet was first seen: the simplest timing guess. Read after the ride. */
   guess: string | null;
+  /** When the gateway first saw this wallet, by its own clock. */
+  seenAt?: number;
   startedAt: number;
   /** Every exit this wallet rode from. */
   exits?: string[];

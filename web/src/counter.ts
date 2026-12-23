@@ -176,8 +176,18 @@ async function run(): Promise<void> {
   steps.done('exit');
   steps.done('call', `The other end sees exit ${tunnel.exitIp}`);
 
-  void firstAnswer(tunnel).catch(() => {});
+  // The first request to a host is the slow one, so the gateway and both public nodes are asked at the same moment. Three contract
+  // reads in one question to each node: what the gateway published about itself, the epoch, and the key of the epoch it should be.
+  const chain = new Chain(tunnel, nodes, BOOKS);
+  const guess = epochAt(Date.now());
+  const reads = chain.readMany([
+    { functionName: 'tokenURI', args: [AGENT_ID], to: REGISTRY },
+    { functionName: 'currentEpoch' },
+    { functionName: 'epochKey', args: [guess] },
+  ]) as Promise<[string, number, Hex]>;
+  reads.catch(() => {}); // awaited below; a counter that turns out to be closed never gets there
   const health = await json<{ onSale?: boolean; funded?: boolean; left?: { books: { hour: number; total: number; nextInMinutes: number } } }>(tunnel, `${gateway}/api/health`);
+  void firstAnswer(tunnel).catch(() => {});
   if (health.status !== 200) return lookAround(tunnel, 'The gateway did not answer properly.', `It said ${health.status} instead of whether books are on sale. Try again in a minute.`);
   if (!waiting && !health.body.onSale) {
     return lookAround(
@@ -192,7 +202,6 @@ async function run(): Promise<void> {
   if (left.hour === 0 && !pass) return lookAround(tunnel, 'Test books are used up for this hour.', `${BOOKS_AN_HOUR} books were handed out this hour. Next one in ${left.nextInMinutes} minutes.`);
 
   turn('open');
-  const chain = new Chain(tunnel, nodes, BOOKS);
   if (waiting && !waiting.id) {
     const found = await findBook(chain, waiting);
     if (found) {
@@ -207,15 +216,9 @@ async function run(): Promise<void> {
       return;
     }
   }
-  // One question to each of two public nodes: what the gateway published about itself, the epoch, and the key of the epoch it should be.
   steps.run('record');
   steps.run('key');
-  const guess = epochAt(Date.now());
-  const [uri, current, guessed] = (await chain.readMany([
-    { functionName: 'tokenURI', args: [AGENT_ID], to: REGISTRY },
-    { functionName: 'currentEpoch' },
-    { functionName: 'epochKey', args: [guess] },
-  ])) as [string, number, Hex];
+  const [uri, current, guessed] = await reads;
   // Throws when the record names another contract or another host: then nothing is ordered.
   const record = checkRecord(uri);
   steps.done('record', `agent ${AGENT_ID}, “${record.name}”: it names this gateway and this contract`);
