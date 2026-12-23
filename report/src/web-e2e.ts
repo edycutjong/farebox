@@ -224,6 +224,30 @@ try {
     await p.context().close();
   }
 
+  // The order arrives and its answer does not: the book is found by its points, and nothing is ordered twice.
+  {
+    const p = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+    p.on('pageerror', (e) => errors.push(e.message));
+    let orders = 0;
+    await p.route('**/api/order', async (route) => {
+      orders++;
+      await route.fetch({ timeout: 90_000 });
+      await route.abort();
+    });
+    await p.goto(`${SITE}/counter`);
+    await p.waitForSelector('text=Look for my book', { timeout: 120_000 });
+    await shot(p, '07-state-order-lost');
+    await p.click('text=Look for my book');
+    let held = false;
+    for (let i = 0; i < 12 && !held; i++) {
+      held = await p.waitForSelector('text=You hold 50 tickets.', { timeout: 10_000 }).then(() => true, () => false);
+      if (!held && (await p.isVisible('text=Look again'))) await p.click('text=Look again');
+    }
+    check(held, 'answer to the order lost: the book is found and opened');
+    check(orders === 1, `answer to the order lost: ${orders} order sent`);
+    await p.context().close();
+  }
+
   await db.query("insert into counters (name, hour, n) values ('book', date_trunc('hour', now()), 20) on conflict (name, hour) do update set n = 20");
   await state('used-up', 'counter', {}, 'text=books were handed out this hour', 'books used up for the hour: says when the next one is');
   await db.query("delete from counters where name = 'book'");

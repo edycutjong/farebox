@@ -7,10 +7,10 @@ import { Chain } from '@farebox/client/chain';
 import { decodeHeader } from '@farebox/client/tickets';
 import { gatewayHead, gatewayRpc, rpcRequest, type RpcAnswer } from '@farebox/client/wire';
 import type { Call } from '@farebox/client/names';
-import { BOOKS, CHAIN_ID, EXPLORER, gateway, nodes } from './config.ts';
+import { BOOKS, CHAIN_ID, gateway, nodes } from './config.ts';
 import { connect } from './connect.ts';
 import { MixnetDown, type Tunnel } from './door.ts';
-import { $, el, link, short, sleep, Steps } from './dom.ts';
+import { $, el, short, sleep, Steps, explorer } from './dom.ts';
 import { attempts, untouched } from './guard.ts';
 import { act, button, lostAnswer, notice, recorded } from './notices.ts';
 import { replay } from './replay.ts';
@@ -105,7 +105,7 @@ async function others(tunnel: Tunnel): Promise<void> {
   const { rows } = JSON.parse(res.body) as { rows: { minute: string; chain: number; method: string }[] };
   $('#others').replaceChildren(
     ...rows.slice(0, 12).map((r) => el('li', {}, el('span', {}, r.minute.slice(11, 16)), el('strong', {}, r.method), el('span', {}, `chain ${r.chain}`))),
-    el('li', {}, el('span', {}, ''), el('span', {}, `${rows.length} rows in the last day`), el('span', {}, '')),
+    el('li', {}, el('span', {}, ''), el('span', {}, rows.length >= 500 ? 'the latest 500 rows of the last day' : `${rows.length} rows in the last day`), el('span', {}, '')),
   );
 }
 
@@ -240,7 +240,7 @@ async function run(): Promise<void> {
     seat.done = true;
     saveSeat(seatNumber, seat);
     const said = { confirmed: 'confirmed', reverted: 'in a block, and refused by the chain', unknown: 'sent, not yet in a block' }[seat.outcome ?? 'unknown'];
-    steps.done('send', link(`${EXPLORER}/tx/${hash}`, `${said}: ${short(hash, 8)}`));
+    steps.done('send', explorer(hash, `${said}: ${short(hash, 8)}`));
     settled('dead-exit');
     epilogue(tunnel, seat);
   };
@@ -304,7 +304,15 @@ $('#cheat').addEventListener('click', () => {
   const say = (text: string) => out.append(el('span', { style: 'display:block' }, text));
   document.addEventListener('securitypolicyviolation', (e) => say(`The browser refused it: its security policy (${e.effectiveDirective}) blocked a direct request to ${e.blockedURI}.`), { once: true });
   // The planted request. It goes past our own guard on purpose, so that the browser is the one that stops it.
-  untouched.fetch(`${gateway}/api/health`).catch(() => say('Nothing left this tab.'));
+  let blocked = false;
+  document.addEventListener('securitypolicyviolation', () => (blocked = true), { once: true });
+  untouched.fetch(`${gateway}/api/health`, { cache: 'no-store' }).then(
+    () => say('LEAK: that request left this tab outside the mixnet.'),
+    async () => {
+      await sleep(150); // the browser reports the violation a moment after it refuses
+      say(blocked ? 'Nothing left this tab.' : 'It failed, but not by the security policy: it may have left this tab.');
+    },
+  );
   try {
     // eslint-disable-next-line no-restricted-globals -- planted on purpose, to show the guard stopping it
     new WebSocket('wss://example.invalid');

@@ -7,11 +7,11 @@ import { ABI, Chain } from '@farebox/client/chain';
 import { ORDER_DOMAIN, ORDER_TYPES } from '@farebox/client/order';
 import { decodeG1, encodeG1, encodeG2, encodeHeader, openTicket, sealTicket, TICKETS_PER_BOOK, type Domain, type SealedTicket } from '@farebox/client/tickets';
 import { gatewayHead } from '@farebox/client/wire';
-import { BOOKS, BOOKS_AN_HOUR, CHAIN_ID, EXPLORER, gateway, nodes, REPO } from './config.ts';
+import { BOOKS, BOOKS_AN_HOUR, CHAIN_ID, gateway, nodes, REPO } from './config.ts';
 import { connect } from './connect.ts';
 import { MixnetDown, type Tunnel } from './door.ts';
-import { $, breathe, el, link, short, sleep, Steps } from './dom.ts';
-import { act, button, lostAnswer, mixnetDown, notice, recorded } from './notices.ts';
+import { $, breathe, el, explorer, short, sleep, Steps } from './dom.ts';
+import { act, button, mixnetDown, notice, recorded } from './notices.ts';
 import { replay } from './replay.ts';
 import { again, forgetPending, forgetSeats, loadBook, loadPending, saveBook, savePending, settled, type Pending } from './session.ts';
 import { DIE, slip } from './slip.ts';
@@ -65,6 +65,14 @@ let ordered = false;
 /** The purchase, once it is on the chain. */
 let bought: Pending | null = null;
 
+/** The book an unanswered order bought, if it bought one: the chain knows it by the hash of the blinded points. */
+async function findBook(chain: Chain, pointsHash: Hex): Promise<string | null> {
+  let id = await chain.read<bigint>('lastBookId');
+  for (let i = 0; i < 20 && id > 0n; i++, id--)
+    if ((await chain.read<{ pointsHash: Hex }>('getBook', [id])).pointsHash.toLowerCase() === pointsHash.toLowerCase()) return String(id);
+  return null;
+}
+
 async function run(): Promise<void> {
   // A visit or a refresh must not buy a second book over one that still has tickets.
   const held = loadBook();
@@ -74,7 +82,7 @@ async function run(): Promise<void> {
   bought = waiting;
   if (!waiting && held && held.next < held.headers.length && !another) {
     after.replaceChildren(
-      notice(`You already hold ${held.headers.length - held.next} tickets.`, 'This tab has a book. Ride with it, or buy another one.', act('/ride', 'Board the bus', 'ticket'), act('/counter?another', 'Buy another book', 'line')),
+      notice(`You already hold ${held.headers.length - held.next} tickets.`, 'This tab has a book. Ride with it, or buy another one.', act('/ride', 'Board the bus', 'ticket'), act('/counter?another', `Buy a new book (drops these ${held.headers.length - held.next})`, 'line')),
     );
     return;
   }
@@ -102,6 +110,20 @@ async function run(): Promise<void> {
   if (left.hour === 0) return lookAround(tunnel, 'Test books are used up for this hour.', `${BOOKS_AN_HOUR} books were handed out this hour. Next one in ${left.nextInMinutes} minutes.`);
 
   const chain = new Chain(tunnel, nodes, BOOKS);
+  if (waiting && !waiting.id) {
+    const found = await findBook(chain, waiting.pointsHash);
+    if (found) {
+      waiting.id = found;
+      savePending(waiting);
+    } else if (Date.now() / 1000 < waiting.deadline + 120) {
+      after.replaceChildren(notice('Your order may still land.', 'It left this tab and the chain does not show a book for it yet. Nothing new is ordered meanwhile.', button('Look again', () => location.reload()), act('/counter?another', 'Order another book', 'line'), recorded()));
+      return;
+    } else {
+      forgetPending();
+      location.reload();
+      return;
+    }
+  }
   steps.run('key');
   const epoch = waiting?.epoch ?? (await chain.read<number>('currentEpoch'));
   const key = await chain.epochKey(epoch);
@@ -130,6 +152,9 @@ async function run(): Promise<void> {
     const signature = await buyer.signTypedData({ domain: ORDER_DOMAIN(BOOKS), types: ORDER_TYPES, primaryType: 'BookOrder', message });
     steps.run('order');
     steps.run('bought');
+    waiting = { epoch, pointsHash: message.pointsHash, deadline: Number(message.deadline), issueTx: null, counterExit: tunnel.exitIp, sealed: sealed.map((x) => ({ serial: bytesToHex(x.serial), r: x.r.toString() })) };
+    savePending(waiting);
+    history.replaceState(null, '', '/counter');
     ordered = true;
     const order = await json<{ id?: string; buyTx?: Hex; error?: string }>(
       tunnel,
@@ -139,29 +164,29 @@ async function run(): Promise<void> {
     );
     if (order.status !== 200 || !order.body.id) {
       steps.fail(order.body.error ?? `the gateway answered ${order.status}`);
+      // A clear no from the gateway bought nothing. A broken answer may have, so the numbers are kept and looked up.
+      if ([400, 409, 429, 503].includes(order.status)) forgetPending();
       after.replaceChildren(notice('No book this time.', order.body.error ?? `The gateway answered ${order.status}.`, button('Try again', () => location.reload()), recorded()));
       return;
     }
     const { id, buyTx } = order.body as { id: string; buyTx: Hex };
     steps.done('order', `by throwaway wallet ${short(buyer.address)}; our test relay pays`);
-    waiting = { id, epoch, buyTx, issueTx: null, counterExit: tunnel.exitIp, sealed: sealed.map((x) => ({ serial: bytesToHex(x.serial), r: x.r.toString() })) };
-    // Only now does the new purchase replace an older unfinished one, and a reload no longer means "buy another".
+    Object.assign(waiting, { id, buyTx });
     savePending(waiting);
-    history.replaceState(null, '', '/counter');
   } else {
     stage.dataset.at = 'sealed';
     for (const k of ['numbers', 'sealed', 'order'] as const) steps.done(k, 'before this reload');
   }
   const { id, buyTx } = waiting!;
   bought = waiting!;
-  steps.done('bought', link(`${EXPLORER}/tx/${buyTx}`, `book ${id}: ${short(buyTx, 8)}`));
+  steps.done('bought', buyTx ? explorer(buyTx, `book ${id}: ${short(buyTx, 8)}`) : `book ${id}, found on the chain`);
 
   steps.run('punched');
   let issueTx: Hex | null = bought.issueTx;
   for (let i = 0; i < 40 && !issueTx; i++) {
     const res = await json<{ tx?: Hex; error?: string }>(tunnel, `${gateway}/api/issue/${id}`, { method: 'POST' });
     if (res.status === 200 && res.body.tx) issueTx = res.body.tx;
-    else if (res.status !== 425 && res.status !== 502) {
+    else if (res.status !== 425 && res.status !== 502 && res.status !== 503) {
       // Refunded, too old, or a point that must not be signed: this one can never be finished.
       if ([409, 410, 422].includes(res.status)) forgetPending();
       throw new Error(res.body.error ?? `the operator answered ${res.status}`);
@@ -184,7 +209,7 @@ async function run(): Promise<void> {
   stage.dataset.at = 'punched';
   // The die has come down: the hole is in the slip from here on.
   setTimeout(() => stage.querySelector('.slip .hole')?.setAttribute('opacity', '1'), 200);
-  steps.done('punched', link(`${EXPLORER}/tx/${issueTx}`, `${short(issueTx, 8)}: the contract paid the operator only after its own check`));
+  steps.done('punched', explorer(issueTx, `${short(issueTx, 8)}: the contract paid the operator only after its own check`));
 
   steps.run('opened');
   const raw = hexToBytes(signatures);
@@ -196,7 +221,7 @@ async function run(): Promise<void> {
   }
   forgetSeats();
   settled('dead-exit');
-  saveBook({ headers, next: 0, id, epoch, buyTx, issueTx, counterExit: bought.counterExit });
+  saveBook({ headers, next: 0, id: id!, epoch, buyTx: buyTx ?? issueTx, issueTx, counterExit: bought.counterExit });
   forgetPending();
   stage.dataset.at = 'open';
   steps.done('opened', `${headers.length} of ${TICKETS_PER_BOOK} good. The operator has never seen these numbers next to your order.`);
@@ -204,7 +229,7 @@ async function run(): Promise<void> {
   const board = act('/ride', 'Board the bus', 'ticket');
   after.replaceChildren(
     notice('You hold 50 tickets.', 'Board the bus. It loads a new page on purpose: a new tunnel and a new exit, so the counter and the bus see different addresses.', board),
-    el('p', { class: 'small' }, 'Riding straight after buying can be matched by time. The local client waits until 20 new buyers came after you; this demo does not wait, and will tell you whether the node found you.'),
+    el('p', { class: 'small' }, 'Riding straight after buying can be matched by time. The local client waits until 20 new buyers came after you; this demo does not wait, and will tell you whether the node found you. An operator that buys books itself could still count itself among those buyers.'),
   );
 }
 
@@ -218,7 +243,7 @@ run().catch(async (e: unknown) => {
     return;
   }
   settled('dead-exit');
-  if (bought) {
+  if (bought?.id) {
     const finishable = loadPending() !== null;
     after.replaceChildren(
       notice(
@@ -229,15 +254,21 @@ run().catch(async (e: unknown) => {
             ? `${why}. The book is bought and the contract holds the money; the operator may or may not have issued it. Finishing asks again. If it was never issued, our test relay can take the money back after an hour.`
             : `${why}. If the book was not issued, the contract holds the money and our test relay, which paid, can take it back after an hour.`,
         finishable ? button('Finish this book', () => location.reload()) : null,
-        link(`${EXPLORER}/tx/${bought.issueTx ?? bought.buyTx}`, bought.issueTx ? 'The issue on the explorer' : 'The purchase on the explorer'),
+        bought.issueTx || bought.buyTx ? explorer((bought.issueTx ?? bought.buyTx)!, bought.issueTx ? 'The issue on the explorer' : 'The purchase on the explorer') : null,
         act('/counter?another', 'Buy another book', 'line'),
         recorded(),
       ),
     );
     return;
   }
+  if (loadPending()) {
+    after.replaceChildren(
+      notice('The answer to your order did not arrive.', `${why}. The order may have. This tab kept your numbers: it looks for that book before anything new is ordered.`, button('Look for my book', () => location.reload()), recorded()),
+    );
+    return;
+  }
   if (e instanceof MixnetDown) {
-    after.replaceChildren(ordered ? lostAnswer('Your order had left and may have arrived. Trying again orders a second test book.', button('Order again', () => location.reload())) : mixnetDown());
+    after.replaceChildren(mixnetDown());
     return;
   }
   after.replaceChildren(notice('The counter stopped.', why, button('Try again', () => location.reload()), recorded()));

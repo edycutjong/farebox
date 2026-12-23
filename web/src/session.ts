@@ -13,9 +13,13 @@ export interface Book {
 }
 /** A purchase that is on the chain and not yet a book here: enough to finish it after a reload. The blinding numbers stay in this tab. */
 export interface Pending {
-  id: string;
+  /** Unknown while the answer to the order has not arrived: the book is then looked up by the hash of its points. */
+  id?: string;
   epoch: number;
-  buyTx: Hex;
+  buyTx?: Hex;
+  pointsHash: Hex;
+  /** The order's own deadline, in seconds: after it (and a margin) an order that bought nothing never will. */
+  deadline: number;
   /** Set once the operator has said it issued. */
   issueTx: Hex | null;
   counterExit: string;

@@ -105,7 +105,8 @@ export class Issuer {
   }
 
   #queue: Promise<unknown> = Promise.resolve();
-  /** One account pays for every issue. In this process they take turns; another instance shows up as a used nonce. */
+  /** One account pays for every issue. In this process they take turns; another instance shows up as a used nonce.
+   * "Already known" is not retried: the node has these bytes, and signing again with the next nonce would pay twice. */
   send(to: Hex, data: Hex, value?: bigint): Promise<Hex> {
     const turn = this.#queue.then(async () => {
       for (let attempt = 1; ; attempt++) {
@@ -113,7 +114,7 @@ export class Issuer {
           const nonce = await this.#o.chain.getTransactionCount({ address: this.#o.account.address, blockTag: 'pending' });
           return await this.#o.wallet.sendTransaction({ account: this.#o.account, chain: this.#o.wallet.chain, to, data, nonce, ...(value ? { value } : {}) });
         } catch (e) {
-          if (attempt === 6 || !/nonce|underpriced|already known/i.test(e instanceof Error ? e.message : '')) throw e;
+          if (attempt === 6 || !/nonce|underpriced/i.test(e instanceof Error ? e.message : '')) throw e;
           await new Promise((r) => setTimeout(r, 200 * attempt * (1 + Math.random())));
         }
       }

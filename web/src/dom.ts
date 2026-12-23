@@ -1,4 +1,5 @@
 /** Small helpers. Text from outside only ever goes in through textContent. */
+import { EXPLORER } from './config.ts';
 type Child = Node | string | number | null | undefined | false;
 export function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, ...children: Child[]): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
@@ -13,6 +14,8 @@ export const $ = <T extends Element = HTMLElement>(selector: string): T => {
 };
 export const short = (hex: string, n = 4): string => `${hex.slice(0, 2 + n)}…${hex.slice(-n)}`;
 export const link = (href: string, text: string) => el('a', { href, target: '_blank', rel: 'noreferrer noopener' }, text);
+/** The explorer is an ordinary web page: following the link leaves from the visitor's own address, so it says so. */
+export const explorer = (tx: string, text: string) => link(`${EXPLORER}/tx/${tx}`, `${text} (opens outside the mixnet)`);
 export const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 /** Lets the browser paint between pieces of curve work. */
 export const breathe = () => new Promise<void>((r) => requestAnimationFrame(() => setTimeout(r, 0)));
