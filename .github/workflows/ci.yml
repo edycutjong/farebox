@@ -9,6 +9,19 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  # Every commit ever pushed, not only the tip.
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { fetch-depth: 0 }
+      - name: gitleaks 8.30.1, checked against its published SHA-256
+        run: |
+          curl -sSfLo gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf gitleaks.tar.gz -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git --log-opts=--all --redact --no-banner .
   typescript:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -17,6 +30,7 @@ jobs:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with: { node-version: 22, cache: npm }
       - run: npm ci
+      - run: npm audit --audit-level=high
       - run: npx eslint .
       - run: npm run typecheck
       - run: npm test
@@ -33,6 +47,10 @@ jobs:
       - run: npm ci
       - run: npm run lint -w @farebox/contracts
       - run: npm run test:contracts
+      # Fails on any medium or high finding; what stays is triaged in docs/SECURITY-REVIEW.md.
+      - run: pipx install slither-analyzer==0.11.5
+      - run: slither . --filter-paths 'node_modules|test|script' --fail-medium
+        working-directory: contracts
   # The flows through the mixnet pass behind a firewall that knows only Nym's API and one entry gateway; a planted direct call does not.
   bypass-firewall:
     runs-on: ubuntu-latest

@@ -81,7 +81,7 @@ interface Sent {
 /** A dying tunnel can hold requests for minutes, which blurs the moments the attacker looks for. Fixed before the freeze. */
 const LATE_MS = 30_000;
 /** Equal keys stay equal, and nobody can ride with them. */
-const pseudonym = (key: string) => `key-${createHash('sha256').update(key).digest('hex').slice(0, 12)}`;
+const pseudonym = (key: string) => `key-${keys.indexOf(key).toString(16).padStart(12, '0')}`;
 
 /** True when the run counts. */
 async function play(seed: string, mode: Mode, seedIndex: number): Promise<boolean> {

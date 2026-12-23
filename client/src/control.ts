@@ -12,7 +12,7 @@ export function serveControl(path: string, commands: Record<string, (args: Recor
         if (!Object.hasOwn(commands, command)) throw new Error(`no such command: ${command}`);
         res.end(JSON.stringify({ ok: await commands[command]!(args) }));
       } catch (e) {
-        res.end(JSON.stringify({ error: e instanceof Error ? e.message : String(e) }));
+        res.end(JSON.stringify({ error: e instanceof Error ? e.message : 'the command failed' }));
       }
     })();
   });
