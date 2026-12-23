@@ -1,14 +1,25 @@
 /** The one page that may talk directly, and only to show the visitor their own address. No leak guard here, by design. */
-import './styles.css';
-import { $ } from './dom.ts';
+import './counter.css';
+import { $, el } from './dom.ts';
+
+const card = $('#card');
+const say = (who: string, key: string, ...from: (Node | string)[]) => {
+  card.querySelector('.who')!.textContent = who;
+  card.querySelector('.key')!.textContent = key;
+  card.querySelector('.from')!.replaceChildren(...from);
+};
 
 $('#show').addEventListener('click', async () => {
-  const out = $('#address');
-  out.textContent = 'Asking…';
+  say('WHO IS ASKING?', 'asking directly…');
+  const [at, started] = [new Date(), performance.now()];
   try {
     const res = await fetch('https://api.ipify.org', { signal: AbortSignal.timeout(15_000) });
-    out.textContent = `A server you call directly sees ${(await res.text()).trim()}. Through the mixnet it sees an exit's address instead.`;
+    const address = (await res.text()).trim();
+    if (!res.ok) throw new Error(String(res.status));
+    say('YOUR ADDRESS', 'no mixnet', 'from ', el('strong', {}, address), '. Any server you call directly sees it.');
+    $('#asked').prepend(el('li', {}, el('span', {}, `${at.toISOString().slice(11, 19)} UTC`), el('strong', {}, 'who am I'), el('span', {}, `${((performance.now() - started) / 1000).toFixed(1)} s`)));
+    $('#asked').lastElementChild!.remove();
   } catch {
-    out.textContent = 'The echo service did not answer. Nothing else was sent.';
+    say('WHO IS ASKING?', 'no answer', 'The echo service did not answer. Nothing else was sent.');
   }
 });

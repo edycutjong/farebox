@@ -31,7 +31,8 @@ const direct = report.bypass.main.connections + report.bypass.workers.reduce((n,
 const ready = report.tunnels.map((t) => t.readyMs);
 const ci = firewallRun(wall);
 
-$('#when').textContent = `Two measurements, one machine: the local client on Node ${report.node}, ${report.at.slice(0, 10)}, and this page in ${tab.browser.replace(', headless', '')}, ${tab.at.slice(0, 10)}. Every number comes from a file in the repository.`;
+const day = (at: string) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+$('#when').textContent = `Two measurements, one machine: the local client on Node ${report.node}, ${day(report.at)}, and this page in ${tab.browser.replace(', headless', '')}, ${day(tab.at)}. Every number comes from a file in the repository.`;
 $('#report').append(
   part(
     1,

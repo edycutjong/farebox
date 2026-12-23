@@ -173,7 +173,7 @@ async function run(): Promise<void> {
   const book = loadBook();
   if (!book) {
     $('#title').textContent = 'No ticket, no ride.';
-    $('#intro').textContent = 'The bus takes punched tickets only. Books of test tickets are free at the counter.';
+    $('#intro').textContent = `The bus takes punched tickets only. ${$('#intro').dataset.counter === 'closed' ? 'Test books are not on sale yet. One ride at the counter is free: the latest block.' : 'Books of test tickets are free at the counter.'}`;
     after.replaceChildren(el('div', { class: 'acts' }, act('/counter', 'Go to the counter', 'ticket'), recorded()));
     return;
   }

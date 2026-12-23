@@ -17,9 +17,16 @@
 <a class="skip" href="#main">Skip to the content</a>
 <!--bar-->
 <main id="main">
-<section class="side"><h1>Without the mixnet.</h1><p>This page alone may call an address echo service directly. Press the button to see what any server you talk to sees. It is shown to you and sent nowhere else.</p>
-  <div class="acts"><button class="btn" id="show">Show my direct address</button></div><p class="verdict" id="address" aria-live="polite"></p>
+<div class="split">
+<section class="side"><h1>Without the mixnet.</h1><p>This page alone may call a server directly. Press the button to see what any server you talk to can write down. It is shown to you and sent nowhere else.</p>
+  <div class="acts"><button class="btn" id="show">Show my direct address</button><a class="btn line" href="/counter">Now through the mixnet</a></div>
   <p class="small">The echo service (api.ipify.org) necessarily sees your address when you press. Nothing is stored here.</p></section>
+<section class="side">
+  <div class="ours" id="card" aria-live="polite">
+    <header><b class="who">WHO IS ASKING?</b><p class="key"></p><p class="from"></p></header>
+    <ul id="asked"><li></li><li></li><li></li></ul>
+  </div></section>
+</div>
 </main>
 <noscript><div class="side"><p>This page needs JavaScript to show your address. How it is used is in the <a href="https://github.com/edycutjong/farebox">repository</a>.</p></div></noscript>
 <script type="module" src="/src/baseline.ts"></script>
