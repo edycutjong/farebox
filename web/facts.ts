@@ -3,6 +3,7 @@
  * `{{name}}`; a name that is not here stops the build, so a figure cannot outlive the file it came from.
  */
 import { readFileSync } from 'node:fs';
+import { firewallRun } from '../report/src/firewall.ts';
 
 const read = (name: string) => readFileSync(new URL(`../evidence/${name}`, import.meta.url), 'utf8');
 const json = <T>(name: string) => JSON.parse(read(name)) as T;
@@ -11,7 +12,7 @@ interface Count { named: number; right: number; truePairs: number; precision: nu
 export interface Score { mode: string; hour: 'busy' | 'quiet'; label: string | null; strongest: 'regression' | 'ratios'; regression: Count; ratios: Count; rulesOnly?: { named: number; right: number } }
 interface Timed { flow: string; ms: number[] }
 
-const median = (list: number[]): number => {
+export const median = (list: number[]): number => {
   const s = [...list].sort((a, b) => a - b);
   return s.length % 2 ? s[(s.length - 1) / 2]! : (s[s.length / 2 - 1]! + s[s.length / 2]!) / 2;
 };
@@ -31,7 +32,7 @@ export function facts(): Record<string, string> {
   const [mixnet, direct] = [medians(report.timed), medians(report.baseline.timed)];
   const spent = json<{ rounds: { sentAtOnce: number; statuses: Record<string, number> }[] }>('double-spend.json').rounds;
   if (spent.some((r) => r.sentAtOnce !== 20 || r.statuses['200'] !== 1)) throw new Error('double-spend.json changed: the page says 1 of 20');
-  const { profiles, browserNetworkLog: net } = json<{ profiles: number; browserNetworkLog: { requests: Record<string, number> } }>('browser-report.json');
+  const { profiles, runs: tabs, browserNetworkLog: net } = json<{ profiles: number; runs: { measured: { planted: { guard: string; policy: string | null; leaked: boolean } } }[]; browserNetworkLog: { requests: Record<string, number> } }>('browser-report.json');
   const direct_ = Object.keys(net.requests).filter((u) => !/^https:\/\/(farebox-bnb\.vercel\.app|validator\.nymtech\.net)$|^wss:/.test(u));
   const chips = json<{ chainsWithout: { asExpected: boolean }[] }>('precompiles.json').chainsWithout;
   if (chips.length !== 2 || !chips.every((c) => c.asExpected)) throw new Error('precompiles.json: opBNB answers at the precompile addresses, and the pages say that it has none');
@@ -43,6 +44,7 @@ export function facts(): Record<string, string> {
   const run = json<{ windowMs: number }>('linking/final-1/run-tickets-own-clock.json');
   const planted = json<{ planted: { verdict: string }[]; allCaught: boolean }>('planted.json');
   if (!planted.allCaught || planted.planted.some((p) => !p.verdict.startsWith('FAIL'))) throw new Error('planted.json: a planted leak was not caught');
+  if (!firewallRun(read('firewall-ci.txt')) || !tabs.every(({ measured: { planted: p } }) => p.guard && p.policy && !p.leaked)) throw new Error('a leak planted in CI or in the page got out');
   // The gateway decides when the page runs; this is how the page stands before it has asked. The local test build has a counter that sells.
   const closed = !process.env.VITE_DIRECT && json<{ note: string }>('erc8004.json').note.includes('open: false');
   return {
@@ -51,7 +53,8 @@ export function facts(): Record<string, string> {
     'ride.none': closed ? '' : ' hidden',
     'ride.aboard': closed ? ' hidden' : '',
     'ride.books': closed ? 'Test books are not on sale yet. A look at the latest block is free at the counter.' : 'Books of test tickets are free at the counter.',
-    'planted': String(planted.planted.length),
+    // Those of the local client, one in CI behind a firewall, two in the page. /report lists them.
+    'planted': String(planted.planted.length + 3),
     // report/src/linking/plan.ts: the clock's mean is a fifth of the window.
     'window': String(run.windowMs / 1000), 'clock.run': String(run.windowMs / 5000),
     'key.right': count(key.right), 'pairs': count(busy.truePairs),

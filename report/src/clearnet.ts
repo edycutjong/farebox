@@ -21,5 +21,5 @@ export const pageClearnet = (entries: string): Clear[] => [
   { flow: 'Mixnet packets', host: `entry gateways over WebSocket, in these runs ${entries}`, why: 'Belongs to the tunnel. The gateway is picked from the network’s list at run time, so the policy has to allow `wss:` in general' },
   { flow: 'DNS lookups for the rows above', host: 'the browser’s resolver', why: 'Names of the page’s host and of the tunnel’s own hosts only' },
   { flow: '“Your address” page', host: '`api.ipify.org`', why: 'On purpose and only on a click, on a page of its own (`/baseline`), to show what a direct call gives away' },
-  { flow: 'Links to an explorer or the repository', host: '`testnet.bscscan.com`, `github.com`', why: 'Only if a person opens them. The explorer links say so' },
+  { flow: 'Links to an explorer or the repository', host: '`testnet.bscscan.com`, `github.com`', why: 'Only if a person opens them. On the counter and the bus an explorer link says so' },
 ];

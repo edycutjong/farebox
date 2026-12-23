@@ -7,6 +7,7 @@ import tab from '../evidence/browser-report.json' with { type: 'json' };
 import wrote from '../evidence/live-write.json' with { type: 'json' };
 import { nodeClearnet, pageClearnet, type Clear } from '../report/src/clearnet.ts';
 import { firewallRun } from '../report/src/firewall.ts';
+import { facts, median } from './facts.ts';
 import { text } from './html.ts';
 
 /** A finished piece of HTML. Everything else is escaped on its way in. */
@@ -19,13 +20,12 @@ const put = (c: Cell) => (typeof c === 'object' ? c.html : text(c));
 const words = (s: string): Html => ({ html: s.split('`').map((part, i) => (i % 2 ? `<code>${text(part)}</code>` : text(part))).join('') });
 const names = (list: string[]) => list.map((h) => `\`${h}\``).join(', ');
 const s1 = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
-const median = (list: number[]) => [...list].sort((a, b) => a - b)[list.length >> 1]!;
 const day = (at: string) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 const p = (...body: Cell[]) => `<p>${body.map(put).join('')}</p>`;
 const link = (href: string, label: string): Html => ({ html: `<a href="${text(href)}" target="_blank" rel="noreferrer noopener">${text(label)}</a>` });
-const verdict = (ok: boolean): Html => ({ html: `<strong class="${ok ? 'pass' : 'fail'}">${ok ? 'PASS' : 'FAIL'}</strong>` });
-const part = (n: number, title: string, ...body: string[]) => `<section class="part"><h2><span class="n">${n}</span>${text(title)}</h2>${body.join('')}</section>`;
+const caught = (ok: boolean, word = 'CAUGHT'): Html => ({ html: `<strong class="${ok ? 'pass' : 'fail'}">${ok ? word : 'MISSED'}</strong>` });
+const part = (n: number, title: string, ...body: string[]) => `<section class="part" id="part-${n}"><h2><span class="n">${n}</span>${text(title)}</h2>${body.join('')}</section>`;
 /** A table that scrolls sideways on its own when the screen is narrow, with the keyboard too. */
 const table = (caption: string, head: string[], rows: Cell[][]) =>
   `<div class="scroll" tabindex="0" role="region" aria-label="${text(caption)}"><table><caption>${text(caption)}</caption><thead><tr>${head.map((h) => `<th scope="col">${text(h)}</th>`).join('')}</tr></thead><tbody>${rows
@@ -35,17 +35,42 @@ const clear = (caption: string, rows: Clear[]) => table(caption, ['Flow', 'Host'
 
 /** When and with what it was measured. */
 export const measured = () =>
-  `Two measurements, one machine: the local client on Node ${report.node}, ${day(report.at)}, and this page in ${tab.browser.replace(', headless', '')}, ${day(tab.at)}. Every number comes from a file in the repository.`;
+  `Two measurements, one machine: the local client on Node ${report.node}, ${day(report.at)}, and this page in ${tab.browser.replace(', headless', '')}, ${day(tab.at)}. The tickets in both were ours, bought on a local fork of BSC testnet: the contract is not on the live testnet yet. Every number comes from a file in the repository.`;
+
+const runs = tab.runs.map((r) => r.measured);
+const ci = firewallRun(readFileSync(new URL('../evidence/firewall-ci.txt', import.meta.url), 'utf8'))!;
+const leaks: Cell[][] = [
+  ...planted.planted.map((x) => [`local client, ${x.where}`, x.planted, `Bypass check printed: ${x.verdict}`, caught(x.caught.length > 0)]),
+  ['local client, CI container behind a firewall', ci.planted, `Firewall: ${ci.stopped}. Bypass check printed: ${ci.caught}`, caught(true)],
+  ['this page, its own code', 'new WebSocket()', runs[0]!.planted.guard, caught(runs.every((r) => r.planted.guard !== ''), 'BLOCKED')],
+  ['this page, past its own guard', 'fetch() to a BSC node', runs[0]!.planted.policy ?? 'not blocked', caught(runs.every((r) => !r.planted.leaked), 'BLOCKED')],
+];
+
+/** The answers first. The tables further down are the proof. */
+export function inShort(): string {
+  const known = facts();
+  if (known['planted'] !== String(leaks.length)) throw new Error('the deck and the report count the planted leaks differently');
+  const checks = 1 + runs.length;
+  const row = (question: string, answer: string) => `<div><dt>${question}</dt><dd>${answer}</dd></div>`;
+  return `<dl class="short">${[
+    row('Through the mixnet', `<p>Every question to a node and to our gateway: all ${report.rows.length} requests of the client’s run and all ${runs[0]!.timed.length + 1} kinds this page makes. <a href="#part-1">One by one</a></p>`),
+    row(
+      'Outside it, and why',
+      `<ul><li><b>The tunnel itself.</b> Nym’s list of nodes, the entry gateways, and the name lookups for them.</li><li><b>This page.</b> Its own files and a check for a newer version: a page has to come from somewhere.</li><li><b>Only if you click.</b> The check on “Your address”, and links to other sites.</li><li><b>Your wallet app.</b> The hosts it calls by itself, ${known['wallet.hosts']} for MetaMask in ${known['wallet.minutes']} minutes. Farebox cannot hide those.</li><li><b>Us, on purpose.</b> Installing farebox, and the direct timings below, to have something to compare with.</li></ul><p><a href="#direct">Host by host</a></p>`,
+    ),
+    row('What a server sees', `<p>The address of an exit, in ${checks} of ${checks} checks. <a href="#part-2">The addresses</a></p>`),
+    row('Leaks we planted', `<p>${leaks.length} of ${leaks.length} caught or blocked. <a href="#part-3">What we tried</a></p>`),
+    row('What it costs', `<p>About a second a request: medians from ${known['mixnet.low']} to ${known['mixnet.high']} ms in the client, ${known['direct.low']} to ${known['direct.high']} ms direct. <a href="#part-4">The timings</a></p>`),
+  ].join('')}</dl>`;
+}
 
 export function reportPage(): string {
-  const runs = tab.runs.map((r) => r.measured);
   const pageHosts = Object.keys(tab.browserNetworkLog.requests);
   const pageEntries = pageHosts.filter((h) => h.startsWith('wss:')).map((h) => h.replace('wss://', ''));
   const strangers = pageHosts.filter((h) => !h.startsWith('wss:') && h !== tab.site && h !== 'https://validator.nymtech.net');
   const entries = [...new Set(report.bypass.workers.flatMap((w) => w.tunnelHosts))].filter((h) => !h.startsWith('validator.')).sort();
   const direct = report.bypass.main.connections + report.bypass.workers.reduce((n, w) => n + w.bypass.length, 0);
   const ready = report.tunnels.map((t) => t.readyMs);
-  const ci = firewallRun(readFileSync(new URL('../evidence/firewall-ci.txt', import.meta.url), 'utf8'));
   return [
     part(
       1,
@@ -53,9 +78,10 @@ export function reportPage(): string {
       table('Through the mixnet, local client', ['Flow', 'Host', 'Exit', 'Status', 'Answer'], report.rows.map((r) => [r.flow, r.host, r.exit ?? 'none', r.status ?? 'none', r.answer])),
       table(`Through the mixnet, this page. ${runs.length} clean profiles`, ['Flow', 'Host', 'Answer'], [...runs[0]!.timed.map((t) => [t.flow, t.host, t.answer]), ['echo check', runs[0]!.echo.service.replace('https://', ''), 'answered with the exit’s address']]),
       p('The two broadcasts above are refused on purpose: their wallets hold no gas. One that went through, sponsored by MegaFuel and not a ticket purchase: ', link(wrote.explorer, `block ${wrote.block.toLocaleString('en-US')} on BSC testnet`), `, sent by a throwaway wallet through exit ${wrote.exit}. The link opens outside the mixnet.`),
+      '<div id="direct"></div>',
       clear('Direct, local client', nodeClearnet(names(entries), names([...new Set(report.baseline.connections.map((c) => c.replace(/^\w+ /, '')))]))),
       clear('Direct, this page', pageClearnet(names(pageEntries))),
-      p(`Chromium’s own network log ${strangers.length ? `names hosts that are not in this table: ${strangers.join(', ')}` : `agrees. In all ${runs.length} profiles together the whole browser asked ${pageHosts.length} hosts for something, over ${tab.browserNetworkLog.tcpConnections} connections: our web host, Nym’s API and ${pageEntries.length} entry gateways. No BSC node and no echo service is among them; those requests left inside the tunnel`}.`),
+      p(`Chromium’s own network log ${strangers.length ? `names hosts that are not in this table: ${strangers.join(', ')}` : `agrees. In all ${runs.length} profiles together the whole browser asked ${pageHosts.length} hosts for something, over ${tab.browserNetworkLog.tcpConnections} connections: our web host, Nym’s API and ${pageEntries.length} entry gateways. No BSC node and no echo service is among them; those requests left inside the tunnel. The gateway’s API has the same host name as the page, so this log cannot tell the two apart; there the page’s own policy is the proof, because it refuses a direct call`}.`),
     ),
     part(
       2,
@@ -69,14 +95,9 @@ export function reportPage(): string {
     part(
       3,
       'Trying to get around the mixnet',
-      table('Direct requests planted on purpose. Each has to be caught', ['Where', 'Planted', 'What happened', 'Verdict'], [
-        ...planted.planted.map((x) => [`local client, ${x.where}`, x.planted, `Bypass check printed: ${x.verdict}`, verdict(x.caught.length > 0)]),
-        ...(ci ? [['local client, CI container behind a firewall', ci.planted, `Firewall: ${ci.stopped}. Bypass check printed: ${ci.caught}`, verdict(true)]] : []),
-        ['this page, its own code', 'new WebSocket()', runs[0]!.planted.guard, verdict(runs.every((r) => r.planted.guard !== ''))],
-        ['this page, past its own guard', 'fetch() to a BSC node', runs[0]!.planted.policy ?? 'not blocked', verdict(runs.every((r) => !r.planted.leaked))],
-      ]),
+      table('Direct requests planted on purpose. Each has to be caught', ['Where', 'Planted', 'What happened', 'Caught?'], leaks),
       p(`And without anything planted: the local client opened ${direct} direct connections, in the main process and every worker. The page’s leak guard recorded ${runs.reduce((n, r) => n + r.leakGuardBeforeThePlantedOnes.length, 0)}.`),
-      p(`When the mixnet is gone, farebox does not fall back. We killed every tunnel: the endpoint answered “${closed.answers[0]!.message}” after ${closed.secondsUntilAnswer} s, and ${closed.connectionsOfTheMainProcess.length} direct connections were opened.`),
+      p(`When the mixnet is gone, farebox does not fall back. We killed every tunnel and let no new one start: the endpoint answered “${closed.answers[0]!.message}” after ${closed.secondsUntilAnswer} s, and the main process opened ${closed.connectionsOfTheMainProcess.length} direct connections. The test cut the start of a tunnel to 6 s; the product waits up to 60 s, four times.`),
       '<p class="small">Limits: in Node the check reports a direct connection, it does not stop one; the firewall in CI does. In a page the policy stops it, except a WebSocket opened past our guard: gateway names are only known at run time, so the policy has to allow wss.</p>',
     ),
     part(

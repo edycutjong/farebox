@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Farebox — routing report</title>
-<meta name="description" content="Every outbound flow, mixnet or clearnet, with the source address and the latency.">
+<meta name="description" content="Which connections skip the mixnet and why, what the other end sees, which leaks we planted, and what it costs in time.">
 <meta property="og:title" content="Farebox — routing report">
-<meta property="og:description" content="Every outbound flow, mixnet or clearnet, with the source address and the latency.">
+<meta property="og:description" content="Which connections skip the mixnet and why, what the other end sees, which leaks we planted, and what it costs in time.">
 <meta property="og:site_name" content="Farebox">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://farebox-bnb.vercel.app/report">
@@ -27,13 +27,17 @@
   <div class="side"><h1>Routing report.</h1><p>Which connections farebox opens, which of them skip the mixnet and why, and what the server at the other end sees. Do not take our word for it: measure it from where you sit.</p></div>
   <div class="side" id="measure" aria-live="polite"><div class="acts"><button class="btn" id="go" type="button">Measure it in this tab</button></div><p class="small">About a minute. No wallet, nothing to install.</p><noscript><p>The button needs JavaScript and WebAssembly. The report below needs neither.</p></noscript></div>
 </section>
+<section class="side"><h2>In short</h2>
+  <!--in-short-->
+</section>
 <section class="side"><h2>What we measured</h2><p><!--measured--></p>
   <div id="report"><!--report--></div>
-  <h3>Run it yourself</h3><p class="mono">git clone https://github.com/edycutjong/farebox &amp;&amp; cd farebox &amp;&amp; npm ci &amp;&amp; npm run report -- BOOKFILE</p>
+  <h3>Run it yourself</h3><p class="mono">git clone https://github.com/edycutjong/farebox &amp;&amp; cd farebox &amp;&amp; npm ci &amp;&amp; npm run report</p>
+  <p>That writes the report again from the evidence in the repository. With a book of tickets, <code>npm run report -- BOOKFILE</code> measures everything again; nobody outside can buy a book yet.</p>
   <p><a href="https://github.com/edycutjong/farebox/blob/main/docs/ROUTING-REPORT.md" target="_blank" rel="noreferrer noopener">The full report, with every flow and every clearnet exception</a></p>
 </section>
 <section class="side" id="longlog"><h2>A longer log, simulated</h2>
-  <p>The linking runs on the front page last {{window}} seconds. This one draws their delays again over days, with the shipped 30-minute clock. Read it as a warning, not a measurement: a clock of its own helps a wallet only while the client stays on. At 45 minutes a day nearly everybody is linked again after ten days.</p>
+  <p>The linking runs on the front page last {{window}} seconds. This one draws their delays again over days, with the shipped 30-minute clock. Read it as a warning, not a measurement: a clock of its own helps a wallet only while the client stays on. At 45 minutes a day nearly everybody is linked again after ten days. A second simulation, built the same way, failed our own check: it expected less linking than we then measured in the quiet runs. So these rows may be too kind to Farebox, too.</p>
   <div class="scroll" tabindex="0" role="region" aria-label="Simulated results"><!--longlog--></div>
 </section>
 </main>

@@ -33,7 +33,7 @@ a:hover { text-decoration-thickness: 3px; background: #14231d1a; }
 .btn { display: inline-block; font: 400 28px/1 var(--display); letter-spacing: 0.3px; background: var(--ink); color: var(--card); border: 0; border-radius: 3px; padding: 17px 24px 15px; cursor: pointer; text-decoration: none; min-height: 48px; box-shadow: 0 3px 0 #0006; transition: translate 0.09s ease-out, box-shadow 0.09s ease-out, filter 0.15s; }
 .btn:hover { translate: 0 -2px; box-shadow: 0 5px 0 #0006; filter: brightness(1.18); background: var(--ink); }
 .btn:active { translate: 0 3px; box-shadow: 0 0 0 #0006; }
-.btn:disabled { opacity: 0.45; cursor: default; translate: 0 0; filter: none; }
+.btn:is(:disabled, [aria-disabled='true']) { opacity: 0.45; cursor: default; translate: 0 0; filter: none; }
 .btn.ticket { background: var(--slip); color: var(--ink); } .btn.ticket:hover { background: var(--slip); filter: brightness(1.05); }
 .btn.line { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
 .btn.line:hover { background: var(--card); box-shadow: inset 0 0 0 2px var(--ink), 0 4px 0 #0003; }
@@ -151,6 +151,12 @@ tbody tr { transition: background-color 0.12s; } tbody tr.now { background: var(
 .part .n { background: var(--ink); color: var(--bg); padding: 4px 14px 0; }
 .part th, .part td, .measure th, .measure td { text-align: left; }
 .pass { color: var(--after); } .fail { color: var(--before); }
+/* The report's answers, before its tables. */
+.short { margin: 0; border-top: 3px double var(--ink); }
+.short div { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 0 40px; padding: 17px 0 15px; border-bottom: 1px solid var(--rule); }
+.short dt { font: 400 31px/1.1 var(--display); } .short dd { margin: 0; } .short :is(p, li) { margin: 0; max-width: 56em; }
+.short a { white-space: nowrap; } .short ul { margin: 0 0 6px; padding: 0; list-style: none; } .short li { padding: 0 0 6px; }
+@media (max-width: 860px) { .short div { grid-template-columns: 1fr; gap: 6px; } }
 @media (scripting: none) { #go { display: none; } }
 code { font: 500 max(15px, 0.95em) var(--data); overflow-wrap: anywhere; }
 details pre { max-height: 360px; overflow: auto; background: var(--card); padding: 12px; font: 500 15px/1.4 var(--data); }
