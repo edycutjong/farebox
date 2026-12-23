@@ -1,0 +1,204 @@
+{
+ "what": "What the demo video shows, where each picture comes from, and what was changed, cut or sped up for it.",
+ "at": "2026-12-24",
+ "film": {
+  "seconds": 178.6,
+  "picture": "2560 x 1440, 60 frames a second",
+  "voice": "synthetic (ElevenLabs)",
+  "musicAndEffects": "music and most effects were generated for this film (ElevenLabs); the air, pen and low thump sounds come from a script of ours"
+ },
+ "ours": "Every wallet and every buyer in the film is a test wallet of ours. 57 books had been sold when it was finished, all to us: evidence/live-books.json.",
+ "limits": "Requests about the same address still look related to each other. A purchase and a transfer are public. We run the only gateway. The linking test used simulated customers.",
+ "drawnByTheFilm": "The signs at the top and their fine print, highlighter strokes, rings, stamps, plates with text, large words, the pointer, the clock, and the soft focus beside a subject. None of them is on the pages. The pages, the terminal, the wallet and the explorer are recordings or stills of the real thing, unless a scene below says otherwise.",
+ "scenes": [
+  {
+   "from": 0,
+   "to": 9.1,
+   "shows": "a wallet's question on a slip; then the page /baseline: the address a server sees when it is called directly, and the two exits of the visit below",
+   "recorded": "2026-12-23 17:19 UTC, the live site, in the browser that had just made the visit",
+   "changed": "the slip is drawn for the film, with the address of the film's test wallet on it. Our own address was replaced with 203.0.113.7, an address reserved for documentation, before the page received it; the film's top line says both. The film uncovers the card's lines with the voice"
+  },
+  {
+   "from": 9.1,
+   "to": 10.5,
+   "shows": "the rows our gateway kept of that visit: exit 88.210.37.199",
+   "recorded": "2026-12-23 17:18 UTC"
+  },
+  {
+   "from": 10.5,
+   "to": 27.5,
+   "shows": "the front page's own machine: four wallets on one API key, then one ticket for each request, then what is left on the card: no customer, no key, 20 tickets from four exits",
+   "recorded": "the live site, its animation filmed frame by frame; the data in it is the page's recording of 22 December 2026",
+   "changed": "the film writes the card line by line, strikes out the key and enlarges the empty card. It covers the card's lower half, where the page prints the attacker's result, and says that result in the fine print of the sign instead: 2 of these 6 pairs, among 42 wrong guesses",
+   "note": "the card is the first of the six customers with four wallets. For the other five the attacker found 3, 2, 4, 4 and 0 of 6 pairs",
+   "evidence": [
+    "linking/front-card.json",
+    "linking/final-1",
+    "linking/scores.json",
+    "linking/per-trace.json"
+   ]
+  },
+  {
+   "from": 27.5,
+   "to": 40.3,
+   "shows": "the blind signature on the front page",
+   "recorded": "the live site, its animation filmed frame by frame",
+   "note": "real arithmetic in the page with a practice key; the key that signs tickets for sale is another one"
+  },
+  {
+   "from": 40.3,
+   "to": 72.6,
+   "shows": "one visit to the live site in a fresh Chrome profile, with Chrome's own Network panel beside it, and at the end the ride page's own list of what stays outside the tunnel",
+   "recorded": "2026-12-23 17:16 to 17:18 UTC",
+   "book": 54,
+   "bookTx": "0x786b29f54d72208623e58e70032c4c1bca0bb034a4dbcbf9391113983ec2486b",
+   "issueTx": "0x0c21c803f4b8eff976b1043f879db07a8d89c58b91dceef09ab8b98ef668a5f9",
+   "exits": {
+    "counter": "185.100.84.201",
+    "ride": "88.210.37.199"
+   },
+   "transferTx": "0x8e5da2196dd8b6ada1292d374f7d0564ebf62b8e11e2af9414db5bec85362fff",
+   "secondsFromFirstClickToConfirmed": 113.7,
+   "networkPanel": {
+    "requests": 114,
+    "withBscInTheUrl": 0,
+    "beforeThePurchase": 80,
+    "afterThePurchaseBeforeBoarding": 80,
+    "hosts": {
+     "farebox-bnb.vercel.app": "the page's files",
+     "validator.nymtech.net": "Nym's list of nodes",
+     "nym-exit.ca11.bhsysmx.st": "the Nym entry gateway of the first tunnel",
+     "uzo17.turquoiselab.io": "the Nym entry gateway of the second tunnel"
+    }
+   },
+   "changed": "waits are sped up; the clock over the panel's toolbar shows the time of the visit and the speed, and stops when the page says \"confirmed\". Two filter controls of the panel, drawn without their style in this window, were hidden. The panel was filmed in a window of its own and joined to the page by time. At the change from the front page to the counter, one half-empty frame of the page and one of the panel are left out",
+   "note": "the panel's filter looks for \"bsc\" in the URLs. The panel lists no request to a BNB node: the page does ask one (bsc-testnet-dataseed.bnbchain.org), inside the tunnel. The panel does list two WebSocket rows for each of the two gateways. The hosts were read by machine from pictures of the panel, the counts are the panel's own"
+  },
+  {
+   "from": 72.6,
+   "to": 77.4,
+   "shows": "the routing report",
+   "evidence": [
+    "routing-report.json"
+   ],
+   "note": "the report is a separate run, made with our local client, not the visit before it; the film says so. Its table has 18 rows, one for each kind of request and host. Repeats and the calls made only to measure time have no row of their own; the film says that, too",
+   "picture": "a still of the live page, taken 2026-12-23 21:44 UTC"
+  },
+  {
+   "from": 77.4,
+   "to": 82.2,
+   "shows": "two direct requests planted in the page by the visitor's click: the browser's policy refuses one, our guard stops the other",
+   "recorded": "the same visit, 11 s after the transfer",
+   "evidence": [
+    "browser-report.json",
+    "clean-browser.json"
+   ]
+  },
+  {
+   "from": 82.2,
+   "to": 85.8,
+   "shows": "seven planted leaks: five caught, two blocked",
+   "changed": "the film stamps the words of the table's last column over it",
+   "evidence": [
+    "planted.json",
+    "firewall-ci.txt",
+    "browser-report.json"
+   ]
+  },
+  {
+   "from": 85.8,
+   "to": 92.5,
+   "shows": "medians of 7 runs, through the mixnet and direct",
+   "changed": "drawn for the film; the bars grow in real time",
+   "evidence": [
+    "routing-report.json"
+   ],
+   "note": "the local client. A first call takes about 6 s with it. In our browser visits, where a tab opens several at once, the slowest took 37 s: docs/ROUTING-REPORT.md, part 4 and the web page's visits in part 1"
+  },
+  {
+   "from": 92.5,
+   "to": 106.6,
+   "shows": "our attacker on trace 1 of our own log: 42 of 42 guesses right with an API key, 19 of 201 with tickets and a clock for each wallet",
+   "recorded": "the live site, its animation filmed frame by frame",
+   "changed": "the film adds the legend for right and wrong lines. The page writes \"The node named 42 pairs.\" before it draws the first line; the film covers that sentence until the first line",
+   "note": "48 wallets of simulated customers, runs of 90 s, clocks of 18 s on average. The shipped setting, 30 minutes, was not measured",
+   "evidence": [
+    "linking/scores.json",
+    "linking/per-trace.json"
+   ]
+  },
+  {
+   "from": 106.6,
+   "to": 112.1,
+   "shows": "the table under it, all runs: 41 of 126 pairs found over three traces, and 59 of 84 with only 14 wallets",
+   "recorded": "a still of the front page",
+   "evidence": [
+    "linking/scores.json"
+   ]
+  },
+  {
+   "from": 112.1,
+   "to": 115.8,
+   "shows": "the result in words: tickets reduced linking, they did not stop it",
+   "changed": "drawn for the film"
+  },
+  {
+   "from": 115.8,
+   "to": 138.0,
+   "shows": "MetaMask 13.61.1 with farebox as its network; then its transfer on the explorer, and beside it the row our gateway kept of the wallet's question for the receipt",
+   "recorded": "2026-12-23 17:43 to 17:53 UTC",
+   "transferTx": "0x10deca1f3c145a8af5e17cc0a5593fa599ceccd5cf70b7b00f4bfb407152b931",
+   "block": 150195028,
+   "exit": "38.45.82.84",
+   "ticketsWhenConfirmWasPressed": 65,
+   "ticketsAtTheEnd": 59,
+   "secondsFromConfirmToConfirmed": 12.9,
+   "changed": "waits before Confirm are cut, the wait after it is sped up, with a clock in the corner that stops when MetaMask says \"confirmed\"; the wallet's own adverts are out of focus, and the film says so. The gateway's row was shown by the live ride page later the same evening (20:23 UTC). That page shows a visitor the rows of their own spent tickets; our script put three spent tickets of this wallet into the page's session, so that it showed the wallet's rows. 22 lines in the middle of the row are left out, and the film says so. Its end is cut off, too: the time stamp, the serial and the signature of the spent ticket. The stamps on it are the film's",
+   "note": "The shell is a real one. Its lower pane is farebox's own status, asked for every second and laid out by a small script. MetaMask was loaded as an unpacked extension, so farebox was started with --allow-origin and its extension id. An earlier start, whose first tunnel failed, was discarded. In this one the first tunnel of the wallet timed out after 60 s and the second try took 15.7 s; both lines are on the screen. In an earlier take MetaMask said \"Unavailable network connection\"; opening the network and pressing Save cleared it, and the film shows the take after that. No picture of that message was kept. MetaMask keeps calling its own services directly: evidence/wallet-session.json. All 20 rows of this session about the wallet or its transfer came from the wallet's own exit: evidence/demo-wallet-rows.json",
+   "metamask": {
+    "version": "13.61.1",
+    "modified": false,
+    "howChecked": "every file of the extension used for filming (730) is identical to the one in the official release, metamask-chrome-13.61.1.zip",
+    "releaseSha256": "8ca334c5d086f2b269c7f7f820b90ce631282d1074780127b0a06c673f3b3d1c"
+   },
+   "evidence": [
+    "demo-wallet-rows.json",
+    "wallet-session.json"
+   ]
+  },
+  {
+   "from": 138.0,
+   "to": 160.2,
+   "shows": "the contract: 50 signatures checked in one transaction (book 1, 1,214,169 gas), the refund of book 3, two paid rides on two chains, and the gateway's ERC-8004 record, agent 3332",
+   "issueTx": "0x9df0fc503a557d80ae314134ba026b3f7a22dce6fc3dd1bbdc8175da18ea2fca",
+   "refundTx": "0x04e16afa9249d003881f75b6c42be472ce5cd32ae44d0a15f1d885901151af63",
+   "changed": "the film uncovers the 50 holes one by one, counts them, and drops the slips and the record card into place; the holes, slips and card are the page's own pictures. The contract checks the 50 signatures together, in one pairing. The box beside the first one is faded out. The labels about the test dollar are the film's",
+   "note": "book 3 was ordered so that the issuer could not sign it; the refund opened an hour later. The explorer pages (BSCTrace) were photographed later the same evening",
+   "evidence": [
+    "live-books.json",
+    "erc8004.json",
+    "routing-report.json"
+   ]
+  },
+  {
+   "from": 160.2,
+   "to": 167.1,
+   "shows": "the page tries to guess the visitor's purchase, and is right: book 57",
+   "recorded": "2026-12-23 17:33 to 17:36 UTC, another visit to the live site",
+   "book": 57,
+   "bookTx": "0x55da106f86bf30082c9ed70a66f80077c87247fea7873b00b007efb51c89feae",
+   "transferTx": "0x8ecb2a09f50bfe1b72af6354aef5e0bf96cde5404d40affa62f85c35f126ac9d",
+   "exits": {
+    "counter": "128.127.180.247",
+    "ride": "81.27.110.207"
+   },
+   "changed": "a wait of 6 s is cut"
+  },
+  {
+   "from": 167.1,
+   "to": 178.6,
+   "shows": "the address of the site, the empty card of the page /baseline, the front page's own button and a ticket",
+   "changed": "put together for the film; the ticket is drawn"
+  }
+ ]
+}
