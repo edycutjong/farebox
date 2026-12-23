@@ -1,4 +1,5 @@
 /** Proof that the bypass check works: direct requests planted on purpose, each of which has to be caught. Writes evidence/planted.json. */
+import { resolve4 } from 'node:dns/promises';
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createPublicClient, custom, encodeErrorResult, parseAbi } from 'viem';
@@ -14,7 +15,14 @@ const verdict = (list: string[]) => (list.length ? `FAIL, direct connections to 
 await fetch('https://bsc-testnet-rpc.publicnode.com', { method: 'POST' }).catch(() => {});
 results.push({ where: 'main process', planted: 'fetch() to bsc-testnet-rpc.publicnode.com', caught: caught(), verdict: verdict(caught()) });
 
-// 2. In a lane worker, after its tunnel is up.
+// 2. Only a question to a name server, no connection: it still tells somebody which node you are about to use.
+const tcp = check.connections.length;
+await resolve4('bsc-testnet-dataseed.bnbchain.org').catch(() => {});
+const names = check.result().bypass.filter((b) => b.startsWith('name lookup'));
+results.push({ where: 'main process', planted: "dns.resolve4('bsc-testnet-dataseed.bnbchain.org')", caught: names, verdict: names.length ? `FAIL, ${names.join(', ')}` : 'PASS' });
+if (check.connections.length !== tcp) throw new Error('the lookup was meant to open no connection');
+
+// 3. In a lane worker, after its tunnel is up.
 let worker;
 for (let attempt = 0; attempt < 4 && !worker; attempt++) {
   const lane = new Lane(60_000, new URL('./planted-worker.ts', import.meta.url));
@@ -29,7 +37,7 @@ for (let attempt = 0; attempt < 4 && !worker; attempt++) {
 if (!worker) throw new Error('no tunnel for the worker test');
 results.push({ where: 'lane worker', planted: 'fetch() to bsc-testnet-dataseed.bnbchain.org', caught: worker.bypass, verdict: verdict(worker.bypass) });
 
-// 3. A contract that answers "look it up at this web address" (ERC-3668). viem follows that by itself unless told not to.
+// 4. A contract that answers "look it up at this web address" (ERC-3668). viem follows that by itself unless told not to.
 const abi = parseAbi(['error OffchainLookup(address sender, string[] urls, bytes callData, bytes4 callbackFunction, bytes extraData)', 'function balanceOf(address) view returns (uint256)']);
 const to = `0x${'cc'.repeat(20)}` as const;
 const revert = encodeErrorResult({ abi, errorName: 'OffchainLookup', args: [to, ['https://icanhazip.com/{sender}/{data}'], '0x', '0x00000000', '0x'] });

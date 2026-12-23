@@ -64,7 +64,7 @@ export function rig(o: { declared?: Hex[]; tickets?: number; known?: Record<Hex,
         if (silent.has(exit)) throw new Error('silent');
         return exit;
       },
-      bypass: async () => ({ tunnelHosts: [], bypass: [], connections: [] }),
+      bypass: async () => ({ tunnelHosts: [], bypass: [], connections: [], lookups: [] }),
       close: () => void alive.delete(exit),
     };
   };

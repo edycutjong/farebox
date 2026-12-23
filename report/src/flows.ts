@@ -156,7 +156,8 @@ const out = {
   hostsInsideTheTunnels: [...new Set(workers.flatMap((w) => w.tunnelled ?? []))].sort(),
   timed,
   bypass: {
-    main: { connections: main.connections.length },
+    main: { connections: main.connections.length, lookups: main.lookups.length },
+    lookups: [...new Set(workers.flatMap((w) => w.lookups).map((l) => l.name))].sort(),
     workers: workers.map((w) => ({ tunnelHosts: w.tunnelHosts, afterStart: [...new Set(w.connections.filter((c) => c.phase === 'app').map((c) => `${c.host}:${c.port}`))], bypass: w.bypass })),
   },
 };

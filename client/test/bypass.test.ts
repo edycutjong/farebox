@@ -1,4 +1,5 @@
 import { createSocket } from 'node:dgram';
+import { lookup, Resolver } from 'node:dns/promises';
 import { createServer, type AddressInfo } from 'node:net';
 import { afterEach, expect, test } from 'vitest';
 import { BypassCheck, supportsBypassCheck } from '../src/bypass.ts';
@@ -53,6 +54,19 @@ test('an attempt that is refused still counts', async () => {
   check = new BypassCheck('app');
   await fetch('http://127.0.0.1:59999').catch(() => {});
   expect(check.result().bypass).toContain('127.0.0.1:59999');
+});
+
+test('a name lookup without a connection is caught: through the system, and past it with a query of its own', async () => {
+  check = new BypassCheck();
+  await lookup('tunnel.invalid').catch(() => {});
+  check.phase = 'app';
+  await lookup('tunnel.invalid').catch(() => {}); // the tunnel looks its own hosts up again when it reconnects
+  await lookup('wallet.invalid').catch(() => {});
+  const resolver = new Resolver({ timeout: 50, tries: 1 });
+  resolver.setServers(['127.0.0.1:59998']); // nobody listens there: the attempt is what counts
+  await resolver.resolve4('tunnel.invalid').catch(() => {});
+  expect(check.result().bypass).toEqual(['name lookup of wallet.invalid', 'name lookup of tunnel.invalid']);
+  expect(check.result().lookups.map((l) => l.by)).toEqual(['system', 'system', 'system', 'query']);
 });
 
 test('knows which Node versions hide sockets', () => {
