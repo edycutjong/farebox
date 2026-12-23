@@ -1,106 +1,107 @@
 {
   "site": "https://farebox-bnb.vercel.app",
-  "date": "2026-12-23T00:20:18.357Z",
+  "date": "2026-12-23T00:44:38.131Z",
   "browser": "headless Chromium, fresh profile each run",
   "runs": [
     {
       "run": 1,
-      "counterOpenedS": 3.9,
-      "counterS": 29.4,
+      "counterOpenedS": 0.8,
+      "counterS": 23.8,
       "counter": "Test books are not on sale yet.",
-      "counterExit": "91.226.227.50",
-      "blockThroughMixnet": 150054624,
+      "counterExit": "185.254.197.121",
+      "blockThroughMixnet": 150057833,
       "outcome": "not on sale: tunnel and a BSC read through the mixnet worked",
-      "plantedDirectRequest": "blocked by the leak guard: WebSocket. Recorded attempts: WebSocket.Nothing left this tab.The browser refused it: its security policy (connect-src) blocked a direct request to https://farebox-bnb.vercel.app/api/health.",
+      "plantedDirectRequest": "blocked by the leak guard: WebSocket. Recorded attempts: WebSocket.The browser refused it: its security policy (connect-src) blocked a direct request to https://farebox-bnb.vercel.app/api/health.Nothing left this tab.",
       "httpHosts": [
         "",
         "farebox-bnb.vercel.app",
         "validator.nymtech.net"
       ],
       "websocketHosts": [
-        "nym-exit.node2.vinlexnodes.xyz:9001"
+        "nym-exit.hcloud.ltd:9001"
       ],
       "pageErrors": []
     },
     {
       "run": 2,
-      "counterOpenedS": 1,
-      "counterS": 27.4,
+      "counterOpenedS": 0.8,
+      "counterS": 19.3,
       "counter": "Test books are not on sale yet.",
-      "counterExit": "152.53.122.46",
-      "blockThroughMixnet": 150054690,
+      "counterExit": "185.254.197.165",
+      "blockThroughMixnet": 150057879,
       "outcome": "not on sale: tunnel and a BSC read through the mixnet worked",
-      "plantedDirectRequest": "blocked by the leak guard: WebSocket. Recorded attempts: WebSocket.Nothing left this tab.The browser refused it: its security policy (connect-src) blocked a direct request to https://farebox-bnb.vercel.app/api/health.",
+      "plantedDirectRequest": "blocked by the leak guard: WebSocket. Recorded attempts: WebSocket.The browser refused it: its security policy (connect-src) blocked a direct request to https://farebox-bnb.vercel.app/api/health.Nothing left this tab.",
       "httpHosts": [
         "",
         "farebox-bnb.vercel.app",
         "validator.nymtech.net"
       ],
       "websocketHosts": [
-        "gateway17.petroff-staking.space:9001"
+        "stake-10.turquoiselab.io:9001"
       ],
       "pageErrors": []
     },
     {
       "run": 3,
-      "counterOpenedS": 0.9,
-      "counterS": 25.9,
+      "counterOpenedS": 0.7,
+      "counterS": 33.3,
       "counter": "Test books are not on sale yet.",
-      "counterExit": "152.53.104.204",
-      "blockThroughMixnet": 150054750,
+      "counterExit": "185.100.86.129",
+      "blockThroughMixnet": 150057956,
       "outcome": "not on sale: tunnel and a BSC read through the mixnet worked",
-      "plantedDirectRequest": "blocked by the leak guard: WebSocket. Recorded attempts: WebSocket.Nothing left this tab.The browser refused it: its security policy (connect-src) blocked a direct request to https://farebox-bnb.vercel.app/api/health.",
+      "plantedDirectRequest": "blocked by the leak guard: WebSocket. Recorded attempts: WebSocket.The browser refused it: its security policy (connect-src) blocked a direct request to https://farebox-bnb.vercel.app/api/health.Nothing left this tab.",
       "httpHosts": [
         "",
         "farebox-bnb.vercel.app",
         "validator.nymtech.net"
       ],
       "websocketHosts": [
-        "nym-gateway-06.swisscryptonodes.ch:9001"
+        "nym-exit.tca-node2.nym-node.top:9001"
       ],
       "pageErrors": []
     },
     {
       "run": 4,
       "counterOpenedS": 0.8,
-      "counterS": 25.3,
+      "counterS": 57.4,
       "counter": "Test books are not on sale yet.",
-      "counterExit": "38.180.185.82",
-      "blockThroughMixnet": 150054809,
+      "counterExit": "152.53.1.203",
+      "blockThroughMixnet": 150058086,
       "outcome": "not on sale: tunnel and a BSC read through the mixnet worked",
-      "plantedDirectRequest": "blocked by the leak guard: WebSocket. Recorded attempts: WebSocket.Nothing left this tab.The browser refused it: its security policy (connect-src) blocked a direct request to https://farebox-bnb.vercel.app/api/health.",
+      "plantedDirectRequest": "blocked by the leak guard: WebSocket. Recorded attempts: WebSocket.The browser refused it: its security policy (connect-src) blocked a direct request to https://farebox-bnb.vercel.app/api/health.Nothing left this tab.",
       "httpHosts": [
         "",
         "farebox-bnb.vercel.app",
         "validator.nymtech.net"
       ],
       "websocketHosts": [
-        "stake-02.turquoiselab.io:9001"
+        "nym-exit-3.openstake.net:9001",
+        "nym-gateway-02.swisscryptonodes.ch:9001"
       ],
       "pageErrors": []
     },
     {
       "run": 5,
       "counterOpenedS": 0.8,
-      "counterS": 36.9,
+      "counterS": 20.7,
       "counter": "Test books are not on sale yet.",
-      "counterExit": "152.53.168.181",
-      "blockThroughMixnet": 150054894,
+      "counterExit": "89.36.161.170",
+      "blockThroughMixnet": 150058134,
       "outcome": "not on sale: tunnel and a BSC read through the mixnet worked",
-      "plantedDirectRequest": "blocked by the leak guard: WebSocket. Recorded attempts: WebSocket.Nothing left this tab.The browser refused it: its security policy (connect-src) blocked a direct request to https://farebox-bnb.vercel.app/api/health.",
+      "plantedDirectRequest": "blocked by the leak guard: WebSocket. Recorded attempts: WebSocket.The browser refused it: its security policy (connect-src) blocked a direct request to https://farebox-bnb.vercel.app/api/health.Nothing left this tab.",
       "httpHosts": [
         "",
         "farebox-bnb.vercel.app",
         "validator.nymtech.net"
       ],
       "websocketHosts": [
-        "exits-nl-23.aurorasky.org:9001"
+        "gateway1.lunardao.net:9001"
       ],
       "pageErrors": []
     }
   ],
   "mixnetDown": {
-    "refusedAfterS": 7.1,
+    "refusedAfterS": 7,
     "saysSo": true,
     "recordedRun": "Recorded run, not live: 22 Dec 2026, 20:36 UTC"
   }

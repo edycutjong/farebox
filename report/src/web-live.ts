@@ -60,6 +60,7 @@ async function once(n: number) {
     await page.goto(`${site}/ride`);
     await page.click('#cheat');
     await page.waitForSelector('text=security policy', { timeout: 15_000 });
+    await page.waitForSelector('text=Nothing left this tab', { timeout: 15_000 });
     result.plantedDirectRequest = (await page.locator('#cheated').innerText()).replace(/\s+/g, ' ');
   } catch (e) {
     result.outcome = `failed: ${(e as Error).message.split('\n')[0]}`;
