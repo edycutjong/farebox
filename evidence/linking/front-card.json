@@ -1,0 +1,91 @@
+{
+ "note": "Trace 1 of 3, 48 wallets, frozen attacker. For each customer with four wallets: how many of the 6 pairs it named, and how many wrong pairs it named that touch one of the four. The front page and the demo video show the first customer.",
+ "mode": "tickets-own-clock",
+ "attacker": "ratios",
+ "customers": [
+  {
+   "key": "key-a84b78454c96",
+   "wallets": [
+    "0xa78ca5954eb74510411a112b7c200d09d895f405",
+    "0xf7a2425a7a9afac7584e4ccd42db832d5003725b",
+    "0x120351d03280b87e2597ca2914047f7c71543fbb",
+    "0x21d593bf2f04119487ae05b00c950ad56759be46"
+   ],
+   "pairs": 6,
+   "found": 2,
+   "wrongGuesses": 42,
+   "tickets": 20,
+   "exits": 4
+  },
+  {
+   "key": "key-05288c7aba69",
+   "wallets": [
+    "0x97dba6f0d4064009df67d6769b75863fdaaa80b9",
+    "0x561a1be75eb7b6f562bb24f92670d9f8cdb940ad",
+    "0x9956b74276809778f93dda8ea556f1cf73b4940f",
+    "0x6075bdee0b20990a787523527d54b5f74716473d"
+   ],
+   "pairs": 6,
+   "found": 3,
+   "wrongGuesses": 47,
+   "tickets": 20,
+   "exits": 4
+  },
+  {
+   "key": "key-0b04adae7f8d",
+   "wallets": [
+    "0x6562e08f8dbb655a8cdb40d481fe458ed287195f",
+    "0x72ab7593ffc67cf477c546ec2020a0d779092e04",
+    "0x3e64bd08219c3f5201bf8b3b7b634271660db25d",
+    "0x94c8841a7ffe598e20c3f843123d2294ada6a62d"
+   ],
+   "pairs": 6,
+   "found": 2,
+   "wrongGuesses": 33,
+   "tickets": 20,
+   "exits": 4
+  },
+  {
+   "key": "key-fc9ba73793b9",
+   "wallets": [
+    "0x2a46503d99192f7a0dd9488457b454ecc173a6c5",
+    "0x934c2b89610a7d10a142fbb224f8886d64e017fe",
+    "0xdfe6879350414308fdd8c00303faca6db15fed67",
+    "0xeee638320c85bde969499ae9ef4fe7f3d472f1b0"
+   ],
+   "pairs": 6,
+   "found": 4,
+   "wrongGuesses": 37,
+   "tickets": 20,
+   "exits": 4
+  },
+  {
+   "key": "key-3fe91c3dce4d",
+   "wallets": [
+    "0x8f9681d2a0fffc368ecf55d6ebecb4843bbbd2b3",
+    "0xd5fe1dc9abdd1aa251e710b1b93f5151563f51cf",
+    "0x4274316a11af3553382b070f7b23504666b119ab",
+    "0x9fd31b38c3fe7adee7a9a3b1790aeb85e8abf6a7"
+   ],
+   "pairs": 6,
+   "found": 4,
+   "wrongGuesses": 39,
+   "tickets": 20,
+   "exits": 4
+  },
+  {
+   "key": "key-d4811e30002d",
+   "wallets": [
+    "0xb2cf374eaf218879aed6d84c1a2751b6480280d3",
+    "0xdb873ce5d9cd178fc54bf61f85dc02b048beb289",
+    "0x6fb3d9a9dab18660f9e77a10bebcefd175418dbb",
+    "0x015ddf5bde2eba910a8bd0b0003fd2af39c39168"
+   ],
+   "pairs": 6,
+   "found": 0,
+   "wrongGuesses": 39,
+   "tickets": 20,
+   "exits": 4
+  }
+ ]
+}
