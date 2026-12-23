@@ -85,7 +85,7 @@ async function lookAround(tunnel: Tunnel, title: string, why: string): Promise<v
 
 const said = (text: string) => ($('#said').textContent = text);
 /** While it waits, the drums' own line says what is going on: on a phone the list of steps is below the fold. */
-steps.tick = (label, seconds) => said(`${label}… ${seconds}. In all it can take a minute.`);
+steps.tick = (label, seconds) => said(`${label}… ${seconds}. It can take more than a minute.`);
 /** The free ride. The gateway answers with the block and with its own row about this request (`?seen`), and with nothing about anybody else. */
 async function free(tunnel: Tunnel): Promise<string> {
   const { status, body, ms } = await tunnel.fetch(`${gatewayHead(gateway, CHAIN_ID)}?seen=1`);
