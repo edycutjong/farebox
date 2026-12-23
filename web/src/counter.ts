@@ -72,6 +72,8 @@ async function findBook(chain: Chain, { pointsHash, deadline }: Pending): Promis
 }
 
 async function run(): Promise<void> {
+  // First: the pass must be kept even by a visit that stops right here.
+  const pass = judgePass();
   // A visit or a refresh must not buy a second book over one that still has tickets.
   const held = loadBook();
   const another = new URLSearchParams(location.search).has('another');
@@ -102,7 +104,6 @@ async function run(): Promise<void> {
       'The ticket contract is not on BSC testnet yet: its deployer is waiting for free test BNB. Nothing is faked in the meantime.',
     );
   }
-  const pass = judgePass();
   if (!waiting && health.body.funded === false) return lookAround(tunnel, 'The test wallet that pays for you is empty.', 'Our test relay has run out of free test BNB, so nobody can be given a book right now.');
   const left = waiting ? { total: 1, hour: 1, nextInMinutes: 0 } : health.body.left!.books;
   if (left.total === 0 && !pass) return lookAround(tunnel, 'All test books are handed out.', 'The test relay has a fixed number, so that nobody can drain it.');

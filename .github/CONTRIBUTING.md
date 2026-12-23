@@ -1,7 +1,7 @@
 # Contributing
 
 ```bash
-npm ci                                  # Node 22.18 or newer
+npm ci                                  # Node 22 from 22.18, 24 from 24.2, or 26 and later
 npm run typecheck && npx eslint .
 npm test                                # TypeScript
 npm run test:contracts                  # needs Foundry 1.8.3

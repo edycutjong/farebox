@@ -189,7 +189,7 @@ The counter on the page sells no book until the contract is live; it shows a BSC
 1. **Tickets reduced linking, they did not stop it.** The table above is the measurement, not a promise.
 2. **Requests about the same address still look related.** The mixnet hides where a request comes from, not what it asks.
 3. **The purchase is public**, and timing can point to the buyer. Pay from a separate wallet, and wait. Simulated: time alone matches a first ride to its purchase 6 to 10% of the time if you wait for enough new buyers, and up to 100% if you only wait 10 to 60 minutes. The advice in `farebox status` is not a lock.
-4. **We run the only gateway**, and the web host. We decide when a book is issued, could buy books ourselves to make the crowd look larger, and could match a page visit by time to what follows.
+4. **We run the only gateway**, and the web host. We sign the tickets ourselves and decide when a book is issued (and can refuse service after being paid), could buy books ourselves to make the crowd look larger, and could match a page visit by time to what follows.
 5. **The demo buyers are our own wallets**, and the test traffic came from our own rig with simulated people.
 6. **Leave the client on.** Our simulation says a client that runs 45 minutes a day is linked almost completely after ten days. A second simulation missed our accuracy check, so read this as a warning, not a measurement.
 7. **A missed pair is not a hidden pair.** Two rules of our client are public: wallets of one person never share an exit, and only people with several wallets are on a clock. Using only these, someone names all 126 pairs among 1,554 guesses (8.1% right); with 14 wallets awake, 24.6% are right.
