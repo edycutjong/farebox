@@ -1,0 +1,34 @@
+{
+ "what": "Sponsored, not a ticket purchase: a throwaway wallet registered itself in the ERC-8004 registry on the live BSC testnet. Signed here, sent and confirmed through one Nym tunnel, gas paid by MegaFuel.",
+ "at": "2026-12-23T01:35:29.653Z",
+ "transaction": "0x958857ecb839d2c2049617bdd1d44ab17d7f00a33b2da7bb4d4ec1c3beff06be",
+ "explorer": "https://testnet.bscscan.com/tx/0x958857ecb839d2c2049617bdd1d44ab17d7f00a33b2da7bb4d4ec1c3beff06be",
+ "from": "0xD16Cb1bAF52231a86F585eF6B6Ac34Bb890BBC6f",
+ "to": "0x8004a818bfb912233c491871b3d84c89a494bd9e",
+ "status": "0x1",
+ "block": 150064898,
+ "gasUsed": 246828,
+ "exit": "185.254.197.117",
+ "calls": [
+  {
+   "host": "bsc-megafuel-testnet.nodereal.io",
+   "method": "pm_isSponsorable",
+   "ms": 19517
+  },
+  {
+   "host": "bsc-megafuel-testnet.nodereal.io",
+   "method": "eth_sendRawTransaction",
+   "ms": 1034
+  },
+  {
+   "host": "bsc-testnet-dataseed.bnbchain.org",
+   "method": "eth_getTransactionReceipt",
+   "ms": 11223
+  }
+ ],
+ "directConnections": {
+  "mainProcess": 0,
+  "lane": []
+ },
+ "pass": true
+}

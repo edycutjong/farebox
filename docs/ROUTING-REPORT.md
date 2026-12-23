@@ -7,7 +7,7 @@ npm run report               # write this file again from the evidence
 npm run web:report           # let the live page measure itself again, about a minute
 ```
 
-**What was not live.** The FareboxBooks contract is not on BSC testnet yet, because the deployer holds no test BNB. The purchase below is broadcast to the live node by a wallet without funds, and the node refuses it: that shows the route, not a sale. Whole purchases ran on a local fork of BSC testnet (`evidence/book.json`). The check that the contract makes on chain was asked of live nodes without it, see part 8.
+**What was not live.** The FareboxBooks contract is not on BSC testnet yet, because the deployer holds no test BNB. The purchase below is broadcast to the live node by a wallet without funds, and the node refuses it: that shows the route, not a sale. A transaction that did go through, sponsored and not a purchase, is in part 8. Whole purchases ran on a local fork of BSC testnet (`evidence/book.json`). The check that the contract makes on chain was asked of live nodes without it, see part 8.
 
 ## 1. Every connection
 **Through the mixnet.** Each row was run once for this report. "Lane" is a tunnel of its own.
@@ -192,7 +192,16 @@ We gave the node's whole log to an attacker and asked which wallets belong to th
 
 **A simpler attacker finds all pairs, at about the same precision.** Two wallets of one customer never share an exit, and only customers with several wallets are on a clock. Someone who knows these two rules and looks at nothing else, no times, no tokens, names 1554 pairs with 48 wallets awake, among them all 126 of the 126 true ones (8.1% right, F1 0.15), and names 342 pairs with 14 wallets awake, among them all 84 of the 84 true ones (24.6% right, F1 0.39). So a pair that our attackers missed is not a hidden pair: it is one among many candidates, and the share of right names is the number to look at. We added this comparison after seeing the results; it does not change the wording above.
 
-The other of our two attackers scores a lower F1 on farebox, and ranks its pairs with an AUC of 0.61 (0.58 to 0.65) with 48 wallets and 0.54 (0.47 to 0.60) with 14 wallets.
+**Added after the freeze: an attacker that has read our source.** It throws out every pair that breaks one of those two rules, then weighs times, tokens and habits of the rest. It learned from the tuning logs only and was scored on the same final logs, but we wrote it with the results above known, so it is no blind test and changes no verdict.
+
+| How the node is paid | Pairs named | Right | True pairs found | F1 (95%) | AUC (95%) | Sure pairs | Whole customers |
+|---|---|---|---|---|---|---|---|
+| 48 wallets awake | 517 | 7.7% | 40 of 126 | 0.12 (0.10 to 0.17) | 0.58 (0.54 to 0.62) | 0 | 8 of 36 |
+| Quiet runs, 14 wallets | 194 | 28.9% | 56 of 84 | 0.40 (0.37 to 0.53) | 0.63 (0.55 to 0.68) | 1 | 9 of 24 |
+
+Knowing the rules did not make it stronger than the frozen attackers: F1 0.12 against 0.13 with 48 wallets awake, 0.40 against 0.42 with 14 wallets awake. The frozen ones were already given both facts as features ([`rules-attacker.json`](../evidence/linking/rules-attacker.json)).
+
+The other of our two frozen attackers scores a lower F1 on farebox, and ranks its pairs with an AUC of 0.61 (0.58 to 0.65) with 48 wallets and 0.54 (0.47 to 0.60) with 14 wallets.
 
 Asked for its single best guess about a wallet that has a sibling, the attacker is right for 10.2% with 48 wallets, where a blind guess is right 5.0% of the time, and 22.2% with 14 wallets, where a blind guess is right 17.9% of the time.
 
@@ -258,6 +267,8 @@ The gateway stores one row per ride, timetable or issue request, with these fiel
 On a **local fork of BSC testnet (anvil, hardfork prague), not the live testnet**: 72 books bought blind, checked by the contract and issued, for 24 test buyers of ours, and 3600 tickets that verify. These transactions open in no explorer.
 
 **On the live chain**, without our contract: the BLS12-381 precompiles that check a book were asked with `eth_call` on 2026-12-23. BSC testnet (97): G1ADD correct, G1MSM over 50 points correct, pairing over 50 blind signatures accepted, the same with one forged refused. BSC mainnet (56), read only: G1ADD correct, G1MSM over 50 points correct, pairing over 50 blind signatures accepted, the same with one forged refused. Inputs are new at every run, the answers are in [`precompiles.json`](../evidence/precompiles.json); again with `node report/src/precompiles.ts`.
+
+**One real transaction through the mixnet**, sponsored, not a ticket purchase: a throwaway wallet registered itself in the ERC-8004 registry on live BSC testnet, block 150064898, [`0x958857ec…`](https://testnet.bscscan.com/tx/0x958857ecb839d2c2049617bdd1d44ab17d7f00a33b2da7bb4d4ec1c3beff06be). It was signed here, sent to MegaFuel, which paid the gas, and confirmed at `bsc-testnet-dataseed.bnbchain.org`, all through one tunnel with exit `185.254.197.117`; the process opened 0 direct connections. This is a script of its own (`node report/src/live-write.ts`), the client does not use MegaFuel ([`live-write.json`](../evidence/live-write.json)).
 
 ## Limits
 One machine, one day, one place. The mixnet hides where a request comes from; it does not hide what is asked, and the node sees every wallet address you ask about. Transactions and purchases are public on chain, sender included. **We run the only gateway.** It decides when a book is issued, and it can buy books itself, so the number of new buyers can look larger than the crowd really is. The first-ride table above assumes that it does not. Hiding in a crowd needs a crowd: with one user, the node knows who it is.

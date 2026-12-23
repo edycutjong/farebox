@@ -5,10 +5,11 @@ import closed from '../../evidence/fail-closed.json' with { type: 'json' };
 import planted from '../../evidence/planted.json' with { type: 'json' };
 import report from '../../evidence/routing-report.json' with { type: 'json' };
 import tab from '../../evidence/browser-report.json' with { type: 'json' };
+import wrote from '../../evidence/live-write.json' with { type: 'json' };
 import { nodeClearnet, pageClearnet, type Clear } from '../../report/src/clearnet.ts';
 import { firewallRun } from '../../report/src/firewall.ts';
 import wall from '../../evidence/firewall-ci.txt?raw';
-import { $, el } from './dom.ts';
+import { $, el, link } from './dom.ts';
 import { median, offer, run } from './measure.ts';
 import { tried } from './session.ts';
 import { table } from './table.ts';
@@ -37,6 +38,7 @@ $('#report').append(
     'Every connection',
     table('Through the mixnet, local client', ['Flow', 'Host', 'Exit', 'Status', 'Answer'], report.rows.map((r) => [r.flow, r.host, r.exit ?? 'none', r.status ?? 'none', r.answer])),
     table(`Through the mixnet, this page. ${runs.length} clean profiles`, ['Flow', 'Host', 'Answer'], [...runs[0]!.timed.map((t) => [t.flow, t.host, t.answer]), ['echo check', runs[0]!.echo.service.replace('https://', ''), 'answered with the exit’s address']]),
+    el('p', {}, 'The two broadcasts above are refused on purpose: their wallets hold no gas. One that went through, sponsored by MegaFuel and not a ticket purchase: ', link(wrote.explorer, `block ${wrote.block.toLocaleString('en-US')} on BSC testnet`), `, sent by a throwaway wallet through exit ${wrote.exit}. The link opens outside the mixnet.`),
     clear('Direct, local client', nodeClearnet(names(entries), names([...new Set(report.baseline.connections.map((c) => c.replace(/^\w+ /, '')))]))),
     clear('Direct, this page', pageClearnet(names(pageEntries))),
     el('p', {}, `Chromium’s own network log ${strangers.length ? `names hosts that are not in this table: ${strangers.join(', ')}` : `agrees. In all ${runs.length} profiles together the whole browser asked ${pageHosts.length} hosts for something, over ${tab.browserNetworkLog.tcpConnections} connections: our web host, Nym’s API and ${pageEntries.length} entry gateways. No BSC node and no echo service is among them; those requests left inside the tunnel`}.`),

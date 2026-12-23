@@ -148,7 +148,7 @@ export function createGateway(env: Env): (req: Request) => Promise<Response> {
       if (issue && req.method === 'POST') {
         row.method = 'issue';
         row.chain = CONTRACT_CHAIN;
-        if (!env.issuer) throw new Refused(503, 'the contract is not on this chain yet');
+        if (!env.issuer || (env.relay && !(await env.relay.onSale()))) throw new Refused(503, 'the contract is not on this chain yet');
         const { status, ...body } = await env.issuer.issue(BigInt(issue[1]!));
         return await answer(status, body);
       }

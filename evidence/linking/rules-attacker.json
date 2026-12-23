@@ -1,0 +1,128 @@
+{
+ "what": "An attacker added after the freeze: the two rules of our client that anybody can read, plus times, tokens and habits. Trained on the tuning logs only, scored on the final logs. Written with the final results known.",
+ "command": "npm run attack",
+ "results": [
+  {
+   "mode": "tickets-own-clock",
+   "hour": "busy",
+   "strongest": "ratios",
+   "regression": {
+    "pairs": 3384,
+    "truePairs": 126,
+    "named": 73,
+    "right": 3,
+    "precision": 0.0411,
+    "recall": 0.0238,
+    "f1": 0.0302,
+    "f1Interval": [
+     0,
+     0.0583
+    ],
+    "surePairs": 0,
+    "surePairsShare": 0,
+    "wholeCustomers": 0,
+    "customersWithSeveral": 36,
+    "auc": 0.6138,
+    "aucInterval": [
+     0.5756,
+     0.6517
+    ],
+    "averagePrecision": 0.0924,
+    "aucAllPairs": 0.7909,
+    "siblingHit": 0.0833,
+    "siblingChance": 0.0496,
+    "baseRate": 0.0372,
+    "f1NamingEveryPair": 0.0718
+   },
+   "ratios": {
+    "pairs": 3384,
+    "truePairs": 126,
+    "named": 517,
+    "right": 40,
+    "precision": 0.0774,
+    "recall": 0.3175,
+    "f1": 0.1244,
+    "f1Interval": [
+     0.099,
+     0.1725
+    ],
+    "surePairs": 0,
+    "surePairsShare": 0,
+    "wholeCustomers": 8,
+    "customersWithSeveral": 36,
+    "auc": 0.58,
+    "aucInterval": [
+     0.5423,
+     0.6187
+    ],
+    "averagePrecision": 0.082,
+    "aucAllPairs": 0.7726,
+    "siblingHit": 0.0833,
+    "siblingChance": 0.0496,
+    "baseRate": 0.0372,
+    "f1NamingEveryPair": 0.0718
+   }
+  },
+  {
+   "mode": "tickets-own-clock",
+   "hour": "quiet",
+   "strongest": "regression",
+   "regression": {
+    "pairs": 546,
+    "truePairs": 84,
+    "named": 194,
+    "right": 56,
+    "precision": 0.2887,
+    "recall": 0.6667,
+    "f1": 0.4029,
+    "f1Interval": [
+     0.3698,
+     0.5333
+    ],
+    "surePairs": 1,
+    "surePairsShare": 0.0119,
+    "wholeCustomers": 9,
+    "customersWithSeveral": 24,
+    "auc": 0.6316,
+    "aucInterval": [
+     0.552,
+     0.6768
+    ],
+    "averagePrecision": 0.3139,
+    "aucAllPairs": 0.7512,
+    "siblingHit": 0.2639,
+    "siblingChance": 0.1795,
+    "baseRate": 0.1538,
+    "f1NamingEveryPair": 0.2667
+   },
+   "ratios": {
+    "pairs": 546,
+    "truePairs": 84,
+    "named": 152,
+    "right": 35,
+    "precision": 0.2303,
+    "recall": 0.4167,
+    "f1": 0.2966,
+    "f1Interval": [
+     0.2513,
+     0.4194
+    ],
+    "surePairs": 0,
+    "surePairsShare": 0,
+    "wholeCustomers": 3,
+    "customersWithSeveral": 24,
+    "auc": 0.5822,
+    "aucInterval": [
+     0.5045,
+     0.634
+    ],
+    "averagePrecision": 0.3075,
+    "aucAllPairs": 0.7178,
+    "siblingHit": 0.2778,
+    "siblingChance": 0.1795,
+    "baseRate": 0.1538,
+    "f1NamingEveryPair": 0.2667
+   }
+  }
+ ]
+}

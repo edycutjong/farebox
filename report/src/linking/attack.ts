@@ -13,6 +13,7 @@ import { parseArgs } from 'node:util';
 import { guess, pairs, train, view, type Trained } from './attacker.ts';
 import { parseLog, type Attack, type Guess, type LogRow, type Tags } from './log.ts';
 import type { Mode } from './plan.ts';
+import { guessWithRules, trainWithRules, type Marked } from './rules-attacker.ts';
 import { parseTruth, score, type Score } from './score.ts';
 import { makeTrace, sha256, truthCsv } from './trace.ts';
 
@@ -75,6 +76,27 @@ function rulesOnly(seeds: string[], mode: RowMode) {
     );
   }
   return { named, right, f1: (2 * right) / (named + all) };
+}
+
+const mark = (seed: string, mode: RowMode): Marked[] => {
+  const { rows, tags } = load(seed, mode);
+  const v = view(rows, tags);
+  const by = new Map(v.wallets.map((w) => [w.address, w]));
+  return pairs(v).map((pair) => {
+    const [a, b] = [by.get(pair.a)!, by.get(pair.b)!];
+    return { pair, possible: a.batched && b.batched && ![...a.exits.keys()].some((e) => b.exits.has(e)) };
+  });
+};
+/** The attacker added after the freeze, on farebox's own mode. Trained on the tuning logs, scored on the final ones. */
+function afterTheFreeze(seed: string) {
+  return (['busy', 'quiet'] as const).map((hour) => {
+    const mode = 'tickets-own-clock';
+    const model = trainWithRules(tuneOf(mode, hour).map((s) => ({ marked: mark(s, mode), same: ((t) => (a, b) => t.get(a) === t.get(b))(truth(s)) })));
+    const g = (hour === 'busy' ? BUSY : QUIET).map((s) => ({ g: guessWithRules(mark(s, mode), model), truth: truth(s) }));
+    const of = (which: 'regression' | 'ratios') => score(g.map((x) => ({ guesses: x.g[which], truth: x.truth })), seed);
+    const [regression, ratios] = [of('regression'), of('ratios')];
+    return { mode, hour, strongest: ratios.f1 > regression.f1 || (ratios.f1 === regression.f1 && ratios.auc > regression.auc) ? ('ratios' as const) : ('regression' as const), regression, ratios };
+  });
 }
 
 export interface Freeze {
@@ -164,5 +186,10 @@ if (values.freeze) {
     });
     for (const r of results) for (const which of ['regression', 'ratios'] as const) table(`${r.mode} ${r.hour} ${which}${r.strongest === which ? ' *' : ''}`, r[which]);
     if (!values.mode) writeFileSync(`${dir}scores.json`, JSON.stringify({ attackerSha256: freeze.attackerSha256, bootstrapSeed: freeze.bootstrapSeed, command: 'npm run attack', results }, null, 1) + '\n');
+    if (!values.mode) {
+      const added = afterTheFreeze(freeze.bootstrapSeed);
+      for (const r of added) for (const which of ['regression', 'ratios'] as const) table(`added later: ${r.hour} ${which}${r.strongest === which ? ' *' : ''}`, r[which]);
+      writeFileSync(`${dir}rules-attacker.json`, JSON.stringify({ what: 'An attacker added after the freeze: the two rules of our client that anybody can read, plus times, tokens and habits. Trained on the tuning logs only, scored on the final logs. Written with the final results known.', command: 'npm run attack', results: added }, null, 1) + '\n');
+    }
   }
 }
