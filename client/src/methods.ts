@@ -1,6 +1,6 @@
 /** The closed list. A method that is not on it is refused: one we cannot read could carry two of your wallets. */
 export const LOCAL = new Set(['eth_chainId', 'net_version', 'web3_clientVersion', 'eth_syncing', 'net_listening', 'eth_accounts']);
-/** Answered from the free timetable. `eth_getBlockByNumber` joins them for the latest block without transactions. */
+/** Answered from the free timetable. `eth_getBlockByNumber` joins them for the latest block with its transaction hashes. */
 export const TIMETABLE = new Set(['eth_blockNumber', 'eth_gasPrice', 'eth_maxPriorityFeePerGas', 'eth_feeHistory']);
 export const HASHES = new Set(['eth_getTransactionReceipt', 'eth_getTransactionByHash']);
 /** Mainnets are served for reading only. */

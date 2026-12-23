@@ -314,7 +314,9 @@ export class Farebox {
         return `0x${(tip > 0n ? tip : 0n).toString(16)}`;
       }
       case 'eth_getBlockByNumber':
-        return { ...block, transactions: [] };
+        // An app counts the list. An empty one in its place would be a wrong answer.
+        if (!Array.isArray(block.transactions)) throw new RpcError(CODES.noAnswerYet, 'the gateway sent this block without its transactions');
+        return block;
       default: {
         const [n, newest, wanted = []] = call.params as [Hex | number, string, number[] | undefined];
         const count = Number(n);

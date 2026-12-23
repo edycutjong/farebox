@@ -142,7 +142,9 @@ test('the timetable is the same for everyone and asked once for three seconds', 
   const g = createGateway(env());
   const get = () => g(new Request('http://x/api/head/97'));
   const [a, b] = await Promise.all([get(), get()]);
-  expect(await a.json()).toEqual(await b.json());
+  const first = (await a.json()) as { block: { transactions: string[] } };
+  expect(first).toEqual(await b.json());
+  expect(first.block.transactions).toEqual(['0x1']);
   expect(asked.filter((m) => m === 'eth_gasPrice')).toHaveLength(1);
   now += 3001;
   await get();

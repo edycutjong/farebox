@@ -7,6 +7,7 @@ import { keccak256, type Hex } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { describe, expect, test } from 'vitest';
 import { Books } from '../src/books.ts';
+import { CODES } from '../src/rules.ts';
 import { BypassCheck } from '../src/bypass.ts';
 import { createEndpoint } from '../src/endpoint.ts';
 import type { Call } from '../src/names.ts';
@@ -40,6 +41,14 @@ describe('one wallet, no clock', () => {
     expect(out.map((a) => a.id)).toEqual([0, 1, 2, 3, 4, 5]);
     expect(r.rides()).toHaveLength(1);
     expect(r.books.left()).toBe(4);
+  });
+  test('the latest block keeps its transaction hashes; without them there is no answer, never an empty list', async () => {
+    const latest: Call = { method: 'eth_getBlockByNumber', params: ['latest', false] };
+    const [block] = await rig({ declared: [A] }).ask(latest);
+    expect(block!.result).toMatchObject({ number: '0x100000', transactions: ['0xaa', '0xbb'] });
+    const [refused] = await rig({ declared: [A], block: { transactions: undefined } }).ask(latest);
+    expect(refused!.result).toBeUndefined();
+    expect(code(refused)).toBe(CODES.noAnswerYet);
   });
   test('the nonce is never cached; a send clears the cache of its wallet', async () => {
     const r = rig({ declared: [S] });

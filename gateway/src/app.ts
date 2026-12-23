@@ -85,9 +85,7 @@ export function createGateway(env: Env): (req: Request) => Promise<Response> {
     ].map(([method, params], id) => ({ id, method, params }) as Call & { id: unknown });
     const body = env.forward(chain, calls).then(([block, gasPrice, feeHistory]) => {
       if (block!.error || gasPrice!.error) throw new Error('head failed');
-      const header = { ...(block!.result as Record<string, unknown>) };
-      delete header.transactions;
-      return { chain, block: header, gasPrice: gasPrice!.result, feeHistory: feeHistory!.result ?? null };
+      return { chain, block: block!.result, gasPrice: gasPrice!.result, feeHistory: feeHistory!.result ?? null };
     });
     heads.set(chain, { at: env.now(), body });
     body.catch(() => heads.delete(chain));
