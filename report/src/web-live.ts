@@ -27,8 +27,8 @@ async function once(n: number) {
   page.on('request', (r) => hosts.add(new URL(r.url()).host));
   page.on('websocket', (w) => sockets.add(new URL(w.url()).host));
   page.on('pageerror', (e) => errors.push(e.message));
-  // Another way in, or another exit, is another load of the counter.
-  page.on('framenavigated', (f) => void (f === page.mainFrame() && new URL(f.url()).pathname === '/counter' && waysIn++));
+  // Another way in, or another exit, is another load of the counter. The page also rewrites its own address once an order has left: no load.
+  page.on('domcontentloaded', (p) => void (new URL(p.url()).pathname === '/counter' && waysIn++));
   const result: Record<string, unknown> = { run: n };
   const started = Date.now();
   const at = () => Math.round((Date.now() - started) / 100) / 10;
@@ -46,7 +46,7 @@ async function once(n: number) {
     const text = await page.locator('#after .notice p').last().innerText();
     result.counterExit = exitIn(await page.locator('.steps').innerText());
     if (shots) await page.screenshot({ path: `${shots}/live-${n}-counter.png`, fullPage: true });
-    if (title === 'Test books are not on sale yet.') {
+    if (title === 'Test books are not on sale right now.') {
       // The free ride: the block on the drums, and the gateway's own row about this request.
       await page.waitForSelector('#asked li:not(:empty)', { timeout: 200_000 });
       result.blockS = at();

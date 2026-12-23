@@ -13,7 +13,7 @@ export const RUNS = 7;
 export const payer = privateKeyToAccount(generatePrivateKey());
 export const WALLET = payer.address.toLowerCase() as Hex;
 
-/** A transfer the node refuses for lack of gas: the whole way there and back, without a funded key. */
+/** A transfer of nothing to itself. The gateway's drip of test gas pays for nine of them. */
 export const signedTransfer = (nonce: number) => payer.signTransaction({ to: WALLET, value: 0n, gas: 21_000n, gasPrice: 100_000_000n, nonce, chainId: CHAIN_ID, type: 'legacy' });
 
 export interface Flow {
@@ -21,7 +21,8 @@ export interface Flow {
   host: string;
   request: (run: number) => Promise<{ url: string; init: LaneInit; read: (body: string) => { result?: unknown; error?: { message: string } }[] }>;
 }
-export function flows(books: Books): Flow[] {
+export const askForGas: Call = { method: 'farebox_drip', params: [WALLET] };
+export function flows(books: Books, firstNonce = 0): Flow[] {
   const ticketed = (name: string, call: (run: number) => Promise<Call> | Call): Flow => ({
     name,
     host: new URL(GATEWAY).host,
@@ -36,7 +37,7 @@ export function flows(books: Books): Flow[] {
     ticketed('eth_blockNumber', () => ({ method: 'eth_blockNumber', params: [] })),
     ticketed('eth_getBalance', () => ({ method: 'eth_getBalance', params: [WALLET, 'latest'] })),
     ticketed('eth_call balanceOf', () => balanceOfCall(COMMON_TOKENS[97]![1]!, WALLET)),
-    ticketed('eth_sendRawTransaction', async (run) => ({ method: 'eth_sendRawTransaction', params: [await signedTransfer(run)] })),
+    ticketed('eth_sendRawTransaction', async (run) => ({ method: 'eth_sendRawTransaction', params: [await signedTransfer(firstNonce + run)] })),
     {
       name: 'ERC-8004 record read',
       host: new URL(PUBLIC_NODES[0]).host,

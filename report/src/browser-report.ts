@@ -43,7 +43,7 @@ try {
     try {
       await page.goto(`${site}/report`, { timeout: 60_000 });
       if (books) {
-        // A few tickets of ours, so that a paid question can be timed too. They were bought on a local fork; the live gateway takes them.
+        // A few tickets of ours, so that a paid question can be timed too.
         const headers = Array.from({ length: RUNS + 4 }, spend);
         await page.evaluate((h) => sessionStorage.setItem('farebox.book', JSON.stringify({ headers: h, next: 0, id: '0', epoch: 0, buyTx: '0x', issueTx: '0x', counterExit: '' })), headers);
         await page.reload();
@@ -110,7 +110,7 @@ try {
   text =
     JSON.stringify(
       {
-        what: 'The page at /report measured itself over the live mixnet, in clean profiles side by side. Tickets, where used, were ours, bought on a local fork of BSC testnet.',
+        what: 'The page at /report measured itself over the live mixnet, in clean profiles side by side. Tickets, where used, were ours, bought on BSC testnet.',
         at: new Date().toISOString(),
         site,
         browser: `Chromium ${version}, headless`,

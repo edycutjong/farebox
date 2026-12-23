@@ -15,7 +15,7 @@ const direct = () =>
     (e: Error & { cause?: { code?: string } }) => `stopped (${e.cause?.code ?? e.name})`,
   );
 /**
- * Tickets for the paid flows, from a secret of the repository: `{ "firstRun": n, "headers": [...] }`, bought on a local fork with our own keys.
+ * Tickets for the paid flows, from a secret of the repository: `{ "firstRun": n, "headers": [...] }`, bought with our own keys.
  * A ticket works once and CI keeps nothing between runs, so each run takes the slot of its own number. No slot left, or no secret: NOT RUN, never PASS.
  */
 const SLOT = 6;
@@ -63,7 +63,7 @@ await flow('echo', 'https://api.ipify.org', { method: 'GET' }, (b) => b.trim() =
 // The purchase route: a wallet without funds, so the node refuses the transaction. That it answers is the point here.
 const tx = await payer.signTransaction({ to: BOOKS, value: 0n, gas: 80_000n, gasPrice: 100_000_000n, nonce: 0, chainId: CHAIN_ID, type: 'legacy' });
 await flow('purchase broadcast, refused for lack of funds', PUBLIC_NODES[0], rpcRequest([{ method: 'eth_sendRawTransaction', params: [tx] }]).init, (b) => b.includes('insufficient funds'));
-await flow('request to issue a book, refused: no contract yet', `${GATEWAY}/api/issue/1`, { method: 'POST' }, (b) => b.includes('"error"'), 503);
+await flow('request to issue a book (book 1 is issued, so it answers with that transaction)', `${GATEWAY}/api/issue/1`, { method: 'POST' }, (b) => b.includes('"tx":"0x'));
 
 const workers = [await lane.bypass()];
 if (tickets.length < SLOT) console.log(`NOT RUN  ticketed rides: ${why}`);

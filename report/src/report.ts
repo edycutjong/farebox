@@ -1,5 +1,6 @@
 /**
- * npm run report -- BOOKFILE     measures everything again (about six minutes, live) and writes docs/ROUTING-REPORT.md
+ * npm run report -- BOOKFILE [KEYFILE]   measures everything again (about six minutes, live) and writes docs/ROUTING-REPORT.md
+ *                                With the key of a wallet that holds test BNB and test dollars, the purchase in it is a real one.
  * npm run report                 writes the document again from the evidence that is here; no network
  * The direct baseline runs last, in a process of its own. Your own address is replaced before anything is written.
  */
@@ -25,12 +26,12 @@ interface Direct {
   connections: string[];
 }
 
-const book = process.argv[2] && resolve(process.env.INIT_CWD ?? '.', process.argv[2]);
+const [book, key] = process.argv.slice(2).map((f) => resolve(process.env.INIT_CWD ?? '.', f));
 if (book) {
   const temp = mkdtempSync(join(tmpdir(), 'farebox-'));
   try {
     // Six tunnels at most: these two together use five, the next one five.
-    await Promise.all([run('./flows.ts', book, join(temp, 'flows.json')), run('./planted.ts')]);
+    await Promise.all([run('./flows.ts', book, join(temp, 'flows.json'), ...(key ? [key] : [])), run('./planted.ts')]);
     await run('./client-run.ts', book);
     const flows = JSON.parse(readFileSync(join(temp, 'flows.json'), 'utf8')) as { echo: { service: string; viaMixnet: string } };
     const direct = await new Promise<Direct>((ok, bad) => {

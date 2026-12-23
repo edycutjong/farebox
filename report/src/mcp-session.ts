@@ -90,7 +90,7 @@ try {
     fileURLToPath(new URL('../../evidence/mcp-session.json', import.meta.url)),
     JSON.stringify(
       {
-        what: '@bnb-chain/mcp 1.6.0, one line patched to take its node address from the environment, pointed at two local farebox endpoints. Live gateway, live mixnet; tickets from books our test buyer bought on a local copy of BSC testnet.',
+        what: '@bnb-chain/mcp 1.6.0, one line patched to take its node address from the environment, pointed at two local farebox endpoints. Live gateway, live mixnet; tickets from books our test buyer bought on BSC testnet.',
         at: new Date().toISOString(),
         server: hello.result.serverInfo,
         firstReads,
