@@ -90,7 +90,9 @@ async function free(tunnel: Tunnel): Promise<string> {
   const where = seen.country && new Intl.DisplayNames(['en'], { type: 'region' }).of(seen.country);
   card.querySelector('.who')!.textContent = seen.api_key ? 'ONE CUSTOMER' : 'NO CUSTOMER';
   card.querySelector('.key')!.textContent = seen.api_key ?? 'no key, no ticket, no name';
-  card.querySelector('.from')!.replaceChildren(...(seen.src_ip ? ['from ', el('strong', {}, seen.src_ip), seen.is_exit ? `, a Nym exit${where ? ` (${where})` : ''}. Not you.` : ''] : []));
+  // This tab asked an echo service for its exit before; the gateway's own list of exits may still be loading.
+  const whose = seen.src_ip === tunnel.exitIp ? 'your tunnel’s exit' : seen.is_exit ? 'a Nym exit' : null;
+  card.querySelector('.from')!.replaceChildren(...(seen.src_ip ? ['from ', el('strong', {}, seen.src_ip), whose ? `, ${whose}${where ? ` (${where})` : ''}. Not you.` : ''] : []));
   const line = el('li', {}, el('span', {}, `${new Date(seen.t_ms).toISOString().slice(11, 19)} UTC`), el('strong', {}, 'latest block'), el('span', {}, seconds));
   $('#asked').prepend(line);
   $('#asked').lastElementChild!.remove();
