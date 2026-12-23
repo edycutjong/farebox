@@ -13,6 +13,11 @@ const NODES = [
   { chain: 'BSC testnet (97)', url: 'https://bsc-testnet-dataseed.bnbchain.org' },
   { chain: 'BSC mainnet (56), read only', url: 'https://bsc-dataseed.bnbchain.org' },
 ];
+/** Where the page says that they are missing. A chain without a precompile answers `0x`: nothing lives at that address. */
+const WITHOUT = [
+  { chain: 'opBNB testnet (5611)', url: 'https://opbnb-testnet-rpc.bnbchain.org' },
+  { chain: 'opBNB mainnet (204), read only', url: 'https://opbnb-mainnet-rpc.bnbchain.org' },
+];
 const AT = { G1ADD: '0x000000000000000000000000000000000000000b', G1MSM: '0x000000000000000000000000000000000000000c', PAIRING: '0x000000000000000000000000000000000000000f' } as const;
 const TICKETS = 50;
 const { G1, G2 } = bls12_381;
@@ -58,12 +63,19 @@ const results = await Promise.all(
     };
   }),
 );
-const allAsExpected = results.every((r) => r.G1ADD.asExpected && r.G1MSM.asExpected && r.PAIRING.allGenuine.asExpected && r.PAIRING.oneForged.asExpected);
+const missing = await Promise.all(
+  WITHOUT.map(async ({ chain, url }) => {
+    const [add, pair] = await Promise.all([ask(url, AT.G1ADD, concat([g1(tickets[0]!.blinded), g1(tickets[1]!.blinded)])), ask(url, AT.PAIRING, pairing(tickets))]);
+    return { chain, node: url, G1ADD: { address: AT.G1ADD, returned: add }, PAIRING: { address: AT.PAIRING, returned: pair }, asExpected: add === '0x' && pair === '0x' };
+  }),
+);
+const allAsExpected = missing.every((m) => m.asExpected) && results.every((r) => r.G1ADD.asExpected && r.G1MSM.asExpected && r.PAIRING.allGenuine.asExpected && r.PAIRING.oneForged.asExpected);
 const opened = openTicket(domain, tickets[0]!.sealed, tickets[0]!.signature, pk);
 const out = {
   what: `eth_call to the EIP-2537 precompiles on live nodes: ${TICKETS} blind signatures checked in one pairing with 128-bit weights, then the same with one forged. This is the check FareboxBooks makes; the contract itself is not on testnet yet. Each run uses a new random key.`,
   at: new Date().toISOString(),
   results,
+  chainsWithout: missing,
   aTicketOpenedByTheBuyerVerifies: verifyTicket(domain, opened, pk),
   allAsExpected,
 };

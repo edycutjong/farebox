@@ -33,11 +33,13 @@ export function facts(): Record<string, string> {
   if (spent.some((r) => r.sentAtOnce !== 20 || r.statuses['200'] !== 1)) throw new Error('double-spend.json changed: the page says 1 of 20');
   const { profiles, browserNetworkLog: net } = json<{ profiles: number; browserNetworkLog: { requests: Record<string, number> } }>('browser-report.json');
   const direct_ = Object.keys(net.requests).filter((u) => !/^https:\/\/(farebox-bnb\.vercel\.app|validator\.nymtech\.net)$|^wss:/.test(u));
+  const chips = json<{ chainsWithout: { asExpected: boolean }[] }>('precompiles.json').chainsWithout;
+  if (chips.length !== 2 || !chips.every((c) => c.asExpected)) throw new Error('precompiles.json: opBNB answers at the precompile addresses, and the pages say that it has none');
   const curve = json<{ results: { PAIRING: { signatures: number; allGenuine: { asExpected: boolean }; oneForged: { asExpected: boolean } } }[] }>('precompiles.json').results;
   if (!curve.every((c) => c.PAIRING.allGenuine.asExpected && c.PAIRING.oneForged.asExpected)) throw new Error('precompiles.json has a check that did not go as expected');
   const gas = json<{ runs: { tickets: number; firstBook: { buy: number; issue: number } }[] }>('gas.json').runs.find((r) => r.tickets === 50)!.firstBook;
   const dead = json<{ connectionsOfTheMainProcess: string[]; answers: { code: number }[] }>('fail-closed.json');
-  const wallet = json<{ minutes: number; ticketsUsed: number }>('wallet-session.json');
+  const wallet = json<{ minutes: number; ticketsUsed: number; hostsTheWalletContactedItself: Record<string, number> }>('wallet-session.json');
   const run = json<{ windowMs: number }>('linking/final-1/run-tickets-own-clock.json');
   const planted = json<{ planted: { verdict: string }[]; allCaught: boolean }>('planted.json');
   if (!planted.allCaught || planted.planted.some((p) => !p.verdict.startsWith('FAIL'))) throw new Error('planted.json: a planted leak was not caught');
@@ -59,6 +61,6 @@ export function facts(): Record<string, string> {
     'signatures': String(curve[0]!.PAIRING.signatures), 'gas.buy': count(gas.buy), 'gas.issue': count(gas.issue),
     'dead.code': String(dead.answers[0]!.code), 'dead.connections': String(dead.connectionsOfTheMainProcess.length),
     'version': `v${(JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }).version}`,
-    'wallet.minutes': String(wallet.minutes), 'wallet.tickets': String(wallet.ticketsUsed),
+    'wallet.minutes': String(wallet.minutes), 'wallet.hosts': String(Object.keys(wallet.hostsTheWalletContactedItself).length), 'wallet.tickets': String(wallet.ticketsUsed),
   };
 }
