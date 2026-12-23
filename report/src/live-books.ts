@@ -5,62 +5,85 @@
  *                                        so that the client does not count them as a crowd.
  * It asks public nodes directly, not through the mixnet: it reads public events and names no wallet of the reader.
  */
-import { writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { createPublicClient, fallback, http, parseAbiItem, type Hex } from 'viem';
+import { createPublicClient, http, keccak256, toBytes, toHex, type Hex } from 'viem';
 import { bscTestnet } from 'viem/chains';
+import { ABI } from '@farebox/client/chain';
 import { BOOKS, PUBLIC_NODES, TOKEN } from '@farebox/client/pinned';
 
 const DEPLOY = { token: '0x622a9db7de57278b0418f7e9f6689f5ef184747877f95650934fab62f26f414f', books: '0xe6e46807fd7d565edb41e2e468d1f1b9a4ec989c617770ea5ff96fc6a7c81196' } as const;
-const STEP = 5_000n;
 const file = fileURLToPath(new URL('../../evidence/live-books.json', import.meta.url));
-// The first of the two refuses wide log searches, the second forgets old receipts: together they answer both.
-const [dataseed, publicnode] = PUBLIC_NODES;
-const receipts = createPublicClient({ chain: bscTestnet, transport: fallback([http(dataseed), http(publicnode)]) });
-const logs = createPublicClient({ chain: bscTestnet, transport: http(publicnode) });
+interface Tx { tx: Hex; explorer: string; gas: number; block: number }
+interface Book { id: number; buyer: Hex; paidBy: string; outcome: string; buy: Tx; issue?: Tx; refund?: Tx; secondsBetween?: number }
+/**
+ * Public nodes forget events after a few hours and keep receipts longer. So the contract says which books exist and when each was
+ * bought, the block of that second holds the purchase, and every transaction counts only if its receipt carries the event of that
+ * book. Transactions found by an earlier run are taken from the file and checked the same way.
+ */
+const chain = createPublicClient({ chain: bscTestnet, transport: http(PUBLIC_NODES[0], { retryCount: 6 }) });
+const known = new Map((existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as { books: Book[] }).books : []).map((b) => [b.id, b]));
+const TOPICS = { buy: 'BookBought(uint256,address,uint32,bytes)', issue: 'BookIssued(uint256,bytes)', refund: 'BookRefunded(uint256)' } as const;
+type Event = keyof typeof TOPICS;
+interface Raw { transactionHash: Hex; blockNumber: Hex; status: Hex; gasUsed: Hex; from: Hex; logs: { address: Hex; topics: Hex[] }[] }
+const holds = (r: Raw, event: Event, id: number) =>
+  r.logs.some((l) => l.address.toLowerCase() === BOOKS && l.topics[0] === keccak256(toBytes(TOPICS[event])) && BigInt(l.topics[1]!) === BigInt(id));
 const explorer = (tx: Hex) => `https://testnet.bscscan.com/tx/${tx}`;
-const receipt = async (hash: Hex) => {
-  const r = await receipts.getTransactionReceipt({ hash });
-  return { tx: hash, explorer: explorer(hash), block: Number(r.blockNumber), status: r.status, gas: Number(r.gasUsed), from: r.from };
+const receipt = async (hash: Hex) => (await chain.request({ method: 'eth_getTransactionReceipt', params: [hash] })) as unknown as Raw | null;
+const plain = (r: Raw) => ({ tx: r.transactionHash, explorer: explorer(r.transactionHash), block: Number(r.blockNumber), status: r.status === '0x1' ? 'success' : 'reverted', gas: Number(r.gasUsed), from: r.from });
+const time = async (block: number) => Number((await chain.getBlock({ blockNumber: BigInt(block) })).timestamp);
+
+/** The transaction with this event of this book, in the blocks from `from` on. */
+async function find(event: Event, id: number, from: number, blocks: number): Promise<Raw> {
+  for (let at = from; at < from + blocks; at += 8) {
+    const some = await Promise.all(Array.from({ length: 8 }, (_, i) => chain.request({ method: 'eth_getBlockReceipts' as never, params: [toHex(at + i)] as never }) as Promise<Raw[] | null>));
+    const hit = some.flatMap((r) => r ?? []).find((r) => holds(r, event, id));
+    if (hit) return hit;
+  }
+  throw new Error(`book ${id}: no ${event} in ${blocks} blocks from ${from}`);
+}
+/** The first block of a second. */
+async function blockAt(second: number, low: number, high: number): Promise<number> {
+  while (low < high) {
+    const mid = (low + high) >> 1;
+    if ((await time(mid)) < second) low = mid + 1;
+    else high = mid;
+  }
+  return low;
+}
+const proven = async (event: Event, id: number, tx: Hex | undefined, search: () => Promise<Raw>) => {
+  if (!tx) return search();
+  const r = await receipt(tx);
+  if (!r || !holds(r, event, id)) throw new Error(`book ${id}: ${tx} has no ${event} of it`);
+  return r;
 };
 
-const deploy = { token: { address: TOKEN, ...(await receipt(DEPLOY.token)) }, books: { address: BOOKS, ...(await receipt(DEPLOY.books)) } };
-const head = await logs.getBlockNumber();
-const events = async (event: 'bought' | 'issued' | 'refunded') => {
-  const item = {
-    bought: parseAbiItem('event BookBought(uint256 indexed id, address indexed buyer, uint32 indexed epoch, bytes blinded)'),
-    issued: parseAbiItem('event BookIssued(uint256 indexed id, bytes signatures)'),
-    refunded: parseAbiItem('event BookRefunded(uint256 indexed id)'),
-  }[event];
-  const out: { id: string; buyer?: Hex; tx: Hex }[] = [];
-  for (let from = BigInt(deploy.books.block); from <= head; from += STEP)
-    for (const l of await logs.getLogs({ address: BOOKS, event: item, fromBlock: from, toBlock: from + STEP - 1n < head ? from + STEP - 1n : head })) {
-      const a = l.args as { id: bigint; buyer?: Hex };
-      out.push({ id: String(a.id), ...(a.buyer ? { buyer: a.buyer } : {}), tx: l.transactionHash });
-    }
-  return out;
-};
-const [bought, issued, refunded] = [await events('bought'), await events('issued'), await events('refunded')];
-const time = async (block: number) => Number((await receipts.getBlock({ blockNumber: BigInt(block) })).timestamp);
-const books: { id: number; buyer: Hex; paidBy: string; outcome: string; buy: object; issue?: object; refund?: object; secondsBetween?: number }[] = [];
-for (const b of bought) {
-  const buy = await receipt(b.tx);
-  const end = [...issued, ...refunded].find((x) => x.id === b.id);
-  const closed = end ? await receipt(end.tx) : null;
+const deploy = { token: { address: TOKEN, ...plain((await receipt(DEPLOY.token))!) }, books: { address: BOOKS, ...plain((await receipt(DEPLOY.books))!) } };
+const head = await chain.getBlockNumber();
+const last = Number(await chain.readContract({ address: BOOKS, abi: ABI, functionName: 'lastBookId' }));
+const books: Book[] = [];
+for (let id = 1; id <= last; id++) {
+  const b = await chain.readContract({ address: BOOKS, abi: ABI, functionName: 'getBook', args: [BigInt(id)] });
+  const had = known.get(id);
+  const buy = await proven('buy', id, had?.buy.tx, async () => find('buy', id, await blockAt(Number(b.boughtAt), deploy.books.block, Number(head)), 16));
+  // 1 bought, 2 issued, 3 refunded. The operator answers within seconds; a refund comes an hour later at the earliest, so its block is not searched for.
+  const how: Event | null = b.status === 2 ? 'issue' : b.status === 3 ? 'refund' : null;
+  const end = how && (await proven(how, id, had?.[how as 'issue' | 'refund']?.tx, () => find(how, id, Number(buy.blockNumber), 2_000)));
+  const short = (r: Raw): Tx => ({ tx: r.transactionHash, explorer: explorer(r.transactionHash), gas: Number(r.gasUsed), block: Number(r.blockNumber) });
   books.push({
-    id: Number(b.id),
-    buyer: b.buyer!,
-    paidBy: buy.from.toLowerCase() === b.buyer!.toLowerCase() ? 'the buyer' : 'our relay, for an order the buyer signed',
-    outcome: !end ? 'waiting' : issued.includes(end) ? 'issued: the contract checked all 50 signatures, then paid the operator' : 'refunded: never issued, the buyer took the money back',
-    buy: { tx: buy.tx, explorer: buy.explorer, gas: buy.gas, block: buy.block },
-    ...(closed ? { [issued.includes(end!) ? 'issue' : 'refund']: { tx: closed.tx, explorer: closed.explorer, gas: closed.gas, block: closed.block }, secondsBetween: (await time(closed.block)) - (await time(buy.block)) } : {}),
+    id,
+    buyer: b.buyer,
+    paidBy: buy.from.toLowerCase() === b.buyer.toLowerCase() ? 'the buyer' : 'our relay, for an order the buyer signed',
+    outcome: !how ? 'waiting' : how === 'issue' ? 'issued: the contract checked all 50 signatures, then paid the operator' : 'refunded: never issued, the buyer took the money back',
+    buy: short(buy),
+    ...(end ? { [how!]: short(end), secondsBetween: (await time(Number(end.blockNumber))) - Number(b.boughtAt) } : {}),
   });
 }
 const ours = process.argv.includes('--ours');
 const buyers = [...new Set(books.map((b) => b.buyer.toLowerCase()))].sort();
 const count = (word: string) => books.filter((b) => b.outcome.startsWith(word)).length;
 const out = {
-  what: 'every book sold by FareboxBooks on live BSC testnet (chain 97), read back from its events',
+  what: 'every book sold by FareboxBooks on live BSC testnet (chain 97), read back from the contract, each proven by the event in its receipt',
   command: 'node report/src/live-books.ts',
   at: new Date().toISOString(),
   upToBlock: Number(head),
