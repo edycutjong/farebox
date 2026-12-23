@@ -10,6 +10,13 @@ paths = ['''^evidence/linking/.*node-log-key-(direct|mixnet)\.jsonl$''']
 regexes = ['''^api_key":"key-[0-9a-f]{12}"$''']
 
 [[allowlists]]
+description = "The same pseudonyms, in the file about the front page's card"
+condition = "AND"
+regexTarget = "match"
+paths = ['''^evidence/linking/front-card\.json$''']
+regexes = ['''^key": "key-[0-9a-f]{12}"$''']
+
+[[allowlists]]
 description = "Public token contract addresses, 20 bytes"
 condition = "AND"
 regexTarget = "match"
