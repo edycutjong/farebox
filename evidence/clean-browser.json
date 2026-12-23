@@ -1,15 +1,15 @@
 {
   "site": "https://farebox-bnb.vercel.app",
-  "date": "2026-12-23T04:56:46.171Z",
+  "date": "2026-12-23T05:15:27.784Z",
   "browser": "headless Chromium, fresh profile each run",
   "runs": [
     {
       "run": 1,
-      "counterOpenedS": 5.9,
-      "counterS": 39.8,
+      "counterOpenedS": 6.4,
+      "counterS": 35.3,
       "counter": "Test books are not on sale yet.",
-      "counterExit": "85.17.239.108",
-      "blockThroughMixnet": 150091315,
+      "counterExit": "31.14.238.220",
+      "blockThroughMixnet": 150093718,
       "outcome": "not on sale: tunnel and a BSC read through the mixnet worked",
       "plantedDirectRequest": "blocked by the leak guard: WebSocket. Recorded attempts: WebSocket. The browser refused it: its security policy (connect-src) blocked a direct request to https://bsc-testnet-dataseed.bnbchain.org/. Nothing left this tab.",
       "httpHosts": [
@@ -18,17 +18,17 @@
         "validator.nymtech.net"
       ],
       "websocketHosts": [
-        "us1.oceanus-nym-vpn-exit.ch:9001"
+        "node-14.privacymeow.fyi:9001"
       ],
       "pageErrors": []
     },
     {
       "run": 2,
-      "counterOpenedS": 3.1,
-      "counterS": 36.6,
+      "counterOpenedS": 8.3,
+      "counterS": 42.1,
       "counter": "Test books are not on sale yet.",
-      "counterExit": "85.17.239.178",
-      "blockThroughMixnet": 150091401,
+      "counterExit": "213.210.21.111",
+      "blockThroughMixnet": 150093816,
       "outcome": "not on sale: tunnel and a BSC read through the mixnet worked",
       "plantedDirectRequest": "blocked by the leak guard: WebSocket. Recorded attempts: WebSocket. The browser refused it: its security policy (connect-src) blocked a direct request to https://bsc-testnet-dataseed.bnbchain.org/. Nothing left this tab.",
       "httpHosts": [
@@ -37,17 +37,17 @@
         "validator.nymtech.net"
       ],
       "websocketHosts": [
-        "platohedrito.noisk8.xyz:9001"
+        "pulse1.nymgateway.com:9001"
       ],
       "pageErrors": []
     },
     {
       "run": 3,
-      "counterOpenedS": 2.6,
-      "counterS": 30.9,
+      "counterOpenedS": 2.8,
+      "counterS": 44.3,
       "counter": "Test books are not on sale yet.",
-      "counterExit": "89.36.161.232",
-      "blockThroughMixnet": 150091473,
+      "counterExit": "152.53.82.11",
+      "blockThroughMixnet": 150093919,
       "outcome": "not on sale: tunnel and a BSC read through the mixnet worked",
       "plantedDirectRequest": "blocked by the leak guard: WebSocket. Recorded attempts: WebSocket. The browser refused it: its security policy (connect-src) blocked a direct request to https://bsc-testnet-dataseed.bnbchain.org/. Nothing left this tab.",
       "httpHosts": [
@@ -56,17 +56,17 @@
         "validator.nymtech.net"
       ],
       "websocketHosts": [
-        "uzo06.turquoiselab.io:9001"
+        "exit-node.finland-2.nym.cat:9001"
       ],
       "pageErrors": []
     },
     {
       "run": 4,
-      "counterOpenedS": 2.8,
-      "counterS": 63,
+      "counterOpenedS": 3,
+      "counterS": 69.4,
       "counter": "Test books are not on sale yet.",
-      "counterExit": "185.175.58.224",
-      "blockThroughMixnet": 150091617,
+      "counterExit": "37.221.208.171",
+      "blockThroughMixnet": 150094077,
       "outcome": "not on sale: tunnel and a BSC read through the mixnet worked",
       "plantedDirectRequest": "blocked by the leak guard: WebSocket. Recorded attempts: WebSocket. The browser refused it: its security policy (connect-src) blocked a direct request to https://bsc-testnet-dataseed.bnbchain.org/. Nothing left this tab.",
       "httpHosts": [
@@ -75,18 +75,18 @@
         "validator.nymtech.net"
       ],
       "websocketHosts": [
-        "ae1.oceanus-nym-vpn-exit.ch:9001",
-        "nym-exit.node2.vinlexnodes.xyz:9001"
+        "nym-exit-de01.hermes-stakepool.de:9001",
+        "nym-exit.ua22.bhsysmx.st:9001"
       ],
       "pageErrors": []
     },
     {
       "run": 5,
-      "counterOpenedS": 4.3,
-      "counterS": 32.6,
+      "counterOpenedS": 2.7,
+      "counterS": 38.5,
       "counter": "Test books are not on sale yet.",
-      "counterExit": "217.60.194.67",
-      "blockThroughMixnet": 150091694,
+      "counterExit": "185.246.188.212",
+      "blockThroughMixnet": 150094174,
       "outcome": "not on sale: tunnel and a BSC read through the mixnet worked",
       "plantedDirectRequest": "blocked by the leak guard: WebSocket. Recorded attempts: WebSocket. The browser refused it: its security policy (connect-src) blocked a direct request to https://bsc-testnet-dataseed.bnbchain.org/. Nothing left this tab.",
       "httpHosts": [
@@ -95,13 +95,13 @@
         "validator.nymtech.net"
       ],
       "websocketHosts": [
-        "nym-exit.ch-5.spectredao.net:9001"
+        "gateway24.petroff-staking.space:9001"
       ],
       "pageErrors": []
     }
   ],
   "mixnetDown": {
-    "refusedAfterS": 11.9,
+    "refusedAfterS": 13.1,
     "saysSo": true,
     "recordedRun": "Recorded run, not live: 22 Dec 2026, 20:36 UTC"
   }
