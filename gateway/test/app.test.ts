@@ -169,3 +169,12 @@ test('caps count per hour and in total; a book is claimed once', async () => {
   await s.finishBook(1n, { bad: true });
   expect(await s.claimBook(1n, now + 9_999_000)).toMatchObject({ mine: false, bad: true });
 });
+
+test('a log that will not write does not turn an answer into "the node did not answer"', async () => {
+  const e = env();
+  const broken = Object.create(e.store, { log: { value: () => Promise.reject(new Error('database gone')) } }) as typeof e.store;
+  // Methods of the store read a private field: bind them to the real one.
+  for (const name of ['burn', 'isSpent'] as const) Object.assign(broken, { [name]: e.store[name].bind(e.store) });
+  const res = await ride(createGateway({ ...e, store: broken }), ticket());
+  expect(res.status).toBe(200);
+});

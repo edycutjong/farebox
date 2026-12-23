@@ -127,7 +127,8 @@ export function createGateway(env: Env): (req: Request) => Promise<Response> {
     const answer = async (status: number, body: unknown) => {
       row.status = status;
       row.is_exit ??= env.isExit(ip); // the list may have arrived meanwhile
-      await env.store.log(row);
+      // The answer exists by now: a log that will not write must not be reported as a node that did not answer.
+      await env.store.log(row).catch((e: unknown) => console.error(ref, 'log write failed', e instanceof Error ? e.message : e));
       return json(status, body, { 'x-request-id': ref });
     };
 

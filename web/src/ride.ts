@@ -144,7 +144,7 @@ function verdict(seat: Seat): HTMLElement {
   const help = 'What helps: buy ahead, wait until 20 new buyers came after you, and start new wallets on different days. The local client does this.';
   const later = Number(seat.guess) - Number(book.id);
   if (later === 0) return notice('It found you.', `The simplest guess a node can make is the newest book when a new wallet gets on. That was book ${seat.guess}, and it is yours. An empty bus hides nobody. ${help}`);
-  const why = later < 0 ? `the newest it could see was older than yours, number ${book.id}.` : `Yours is number ${book.id}, ${later === 1 ? '1 book was' : `${later} books were`} issued after yours.`;
+  const why = later < 0 ? `the newest it could see was older than yours, number ${book.id}.` : `Yours is number ${book.id}: somebody else bought after you.`;
   return notice('It picked another buyer.', `It guessed the newest book when you got on, number ${seat.guess}: ${why} ${help}`);
 }
 
