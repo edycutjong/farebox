@@ -60,13 +60,15 @@ a:hover { text-decoration-thickness: 6px; }
 .f-idea { background: repeating-linear-gradient(90deg, #0000 0 158px, #0a453766 158px 162px), linear-gradient(#17654f, #0b4a3b); }
 .f-idea h2 { font-size: 146px; }
 .props { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; margin: 16px 0 18px; background: linear-gradient(#6db39f, #0a4537) 0 546px / 100% 9px no-repeat; }
-.prop { position: relative; height: 546px; overflow: hidden; }
+/* Cut off at the ledge only: the pliers may reach over the gap. */
+.prop { position: relative; height: 546px; clip-path: inset(-40px -60px 0 -20px); }
 .prop .slip { position: absolute; left: 88px; top: 6px; width: 236px; max-width: none; }
 .prop .env { position: absolute; left: 34px; top: 124px; width: 344px; filter: drop-shadow(0 -1px 1px #14231d55) drop-shadow(0 12px 12px #14231d66); } .env svg { display: block; width: 100%; }
-.prop.hit .env, .prop.out .env { top: 76px; } .prop.hit .hole, .prop.out .hole { opacity: 1; }
+.prop.seal .slip { top: 22px; } .prop.seal .env { top: 104px; } .prop.seal .fore { top: 257px; }
+.prop.hit .env { top: 76px; } .prop.hit .hole { opacity: 1; }
 /* The pliers have let go and are on their way out, so that the hole shows. */
-.prop.hit .die { position: absolute; width: 285px; left: 197px; top: -52px; filter: drop-shadow(-4px 12px 8px #14231d73); } .die .up { rotate: 4deg; } .die .low { rotate: -4deg; }
-.prop.out .env { top: 318px; } .prop.out .slip { top: 8px; rotate: -3deg; }
+.prop.hit .die { position: absolute; width: 240px; left: 206px; top: 12px; filter: drop-shadow(-4px 12px 8px #14231d73); } .die .up { rotate: 4deg; } .die .low { rotate: -4deg; }
+.prop.out .slip { left: 26px; top: -4px; width: 359px; }
 .prop.pay .slot { position: absolute; left: 0; right: 0; top: 0; height: 372px; overflow: hidden; } .prop.pay .slot .slip { top: 24px; }
 .prop .top { position: absolute; left: 0; right: 0; top: 352px; height: 40px; background: linear-gradient(#4c9f8a, #37907a); clip-path: polygon(26px 0, calc(100% - 26px) 0, 100% 100%, 0 100%); z-index: -1; }
 .prop.pay { z-index: 0; } .prop .top::after { content: ''; position: absolute; left: 66px; right: 66px; bottom: 9px; height: 18px; background: #051c16; clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 100%, 0 100%); }
@@ -75,7 +77,9 @@ a:hover { text-decoration-thickness: 6px; }
 .props p { margin-top: 20px; font: 400 44px/1.04 var(--display); padding-right: 20px; text-wrap: balance; }
 .f-idea .lead { max-width: 1640px; font-size: 34px; }
 .now .prop.hit .die { animation: strike 1s cubic-bezier(0.3, 0.7, 0.3, 1) 0.4s backwards; } .now .die .up { animation: squeeze 1s 0.4s; } .now .die .low { animation: squeeze-low 1s 0.4s; } .now .prop.hit .hole { animation: shown 0.01s linear 0.83s backwards; }
-@keyframes strike { 0% { translate: 40px -130px; } 34%, 60% { translate: -22px 69px; } }
+/* One after the other: in it goes, the pliers close, out it comes, and the farebox takes it. */
+.now .prop.seal .slip { animation: enter 0.8s cubic-bezier(0.3, 0.7, 0.2, 1) backwards; } .now .prop.out .lift:nth-of-type(2) { animation: lift 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 1.3s backwards; } .now .prop.pay .slot .slip { animation: enter 0.8s cubic-bezier(0.3, 0.7, 0.2, 1) 2s backwards; }
+@keyframes enter { from { translate: 0 -150px; } } @keyframes strike { 0% { translate: 40px -130px; } 34%, 60% { translate: -20px 62px; } }
 @keyframes squeeze { 0%, 34% { rotate: 4deg; } 41%, 50% { rotate: 0deg; } 60%, 100% { rotate: 4deg; } } @keyframes squeeze-low { 0%, 34% { rotate: -4deg; } 41%, 50% { rotate: 0deg; } 60%, 100% { rotate: -4deg; } } @keyframes shown { from { opacity: 0; } }
 
 /* 4 */
@@ -88,11 +92,13 @@ a:hover { text-decoration-thickness: 6px; }
 .nym .view { background-color: var(--ink); background-image: linear-gradient(#4f8b78, #4f8b78); }
 .stops li:nth-child(2) .view { border-top-left-radius: 190px; } .stops li:nth-child(4) .view { border-top-right-radius: 190px; }
 .stops li:nth-child(3) .view::before { content: 'Nym mixnet'; position: absolute; inset: 38px 0 auto; text-align: center; color: var(--panel); font: 400 50px/1 var(--display); }
+/* The last two stops stand in one street, as the three before them lie in one tunnel. */
+.stops li:nth-child(5) .view { margin-right: -4px; padding-right: 21px; z-index: 1; overflow: visible; background-color: var(--panel); } .stops li:nth-child(5) .view::before { content: 'Out of the tunnel'; position: absolute; inset: 38px -100% auto 0; text-align: center; font: 400 50px/1 var(--display); }
 .packet { position: relative; display: grid; grid-template-columns: auto 1fr; gap: 14px 9px; align-items: center; background: #e9d6a9; padding: 28px 11px; box-shadow: inset 0 0 0 3px #b59a60; }
 .packet::after { content: ''; position: absolute; inset: auto 0 -26px; height: 28px; background: radial-gradient(circle 14px at 50px 14px, #2f4a40 96%, transparent), radial-gradient(circle 14px at calc(100% - 50px) 14px, #2f4a40 96%, transparent); } .nym .packet::after { background: radial-gradient(circle 14px at 50px 14px, #7fb5a3 96%, transparent), radial-gradient(circle 14px at calc(100% - 50px) 14px, #7fb5a3 96%, transparent); }
-.packet span { font-size: 25px; line-height: 1; } .packet b { position: relative; justify-self: start; font: 400 47px/1.1 var(--display); padding: 0 7px; white-space: nowrap; }
+.packet span { font-size: 25px; line-height: 1; } .packet b { position: relative; justify-self: start; font: 400 43px/1.2 var(--display); padding: 0 7px; white-space: nowrap; }
 .packet b::after { content: ''; position: absolute; inset: 1px 0; background: var(--ink); transform-origin: 100% 50%; scale: 0 1; } .packet .covered { color: transparent; } .packet .covered::after { scale: 1; }
-.stops h3 { font: 400 45px/1 var(--display); margin: 26px 17px 8px; white-space: nowrap; } .stops .by { font-size: 25px; margin: 0 17px 24px; color: var(--muted); }
+.stops h3 { font: 400 43px/1 var(--display); margin: 26px 17px 8px; white-space: nowrap; } .stops .by { font-size: 25px; margin: 0 17px 24px; color: var(--muted); text-wrap: balance; }
 .now .packet { animation: jolt 0.24s ease-out calc(0.5s + var(--n) * 0.36s); } .now .packet b:not(.covered)::after { animation: bare 0.22s cubic-bezier(0.6, 0, 0.9, 0.5) calc(0.58s + var(--n) * 0.36s) backwards; }
 .stops li:nth-child(1) { --n: 0; } .stops li:nth-child(2) { --n: 1; } .stops li:nth-child(3) { --n: 2; } .stops li:nth-child(4) { --n: 3; } .stops li:nth-child(5) { --n: 4; } .stops li:nth-child(6) { --n: 5; }
 /* Nothing false on the way: every stop starts covered and shows only what it can read. */
@@ -143,7 +149,7 @@ a:hover { text-decoration-thickness: 6px; }
 
 /* 9 */
 .f-bnb { background: var(--panel); } .f-bnb .words { width: 830px; margin-top: 30px; } .f-bnb h2 { font-size: 164px; margin-bottom: 64px; } .f-bnb .fine { max-width: 840px; }
-.books svg { display: block; width: 100%; filter: drop-shadow(0 12px 12px #14231d4d); } .books .stock { fill: var(--slip); } .books .ring { fill: none; stroke: var(--ink); stroke-width: 2.6; } .books figcaption { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 28px; font-size: 32px; line-height: 1.3; } .books figcaption b { display: block; font: 400 46px/1.1 var(--display); }
+.books svg { display: block; width: 100%; filter: drop-shadow(0 12px 12px #14231d4d); } .books .stock { fill: var(--slip); } .books .plate { fill: var(--ink); } .books .ring { fill: none; stroke: var(--ink); stroke-width: 2.6; } .books figcaption { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 28px; font-size: 32px; line-height: 1.3; } .books figcaption b { display: block; font: 400 46px/1.1 var(--display); }
 .parts { position: absolute; left: 1010px; right: 0; top: 62px; bottom: 0; display: grid; grid-auto-rows: 1fr; background: var(--bg); border-left: 4px solid var(--ink); padding-bottom: 92px; }
 .parts li { display: grid; grid-template-columns: 176px 1fr; gap: 24px; align-items: center; padding: 0 40px; border-bottom: 3px solid var(--ink); } .parts .canary { background: var(--slip-2); }
 .parts i { justify-self: start; font: 700 26px/1 var(--body); padding: 11px 14px; background: var(--ink); color: var(--card); } .parts .fork i { background: none; color: var(--ink); outline: 3px dashed var(--ink); outline-offset: -3px; } .parts p { font-size: 29px; line-height: 1.25; } .parts b { display: block; font: 400 48px/1.04 var(--display); }
@@ -153,7 +159,7 @@ a:hover { text-decoration-thickness: 6px; }
 .go { display: flex; align-items: center; gap: 48px; margin: 54px 0 48px; } .qr { width: 296px; padding: 8px; background: var(--card); flex: none; } .qr svg { display: block; width: 100%; } .go a { display: block; font: 400 92px/1.08 var(--display); text-decoration: none; } .go a + a { font: 500 34px/1.6 var(--data); } .go a:hover { text-decoration: underline; text-decoration-thickness: 5px; }
 .next { font-size: 38px; text-wrap: balance; }
 .sink { position: absolute; right: 188px; top: 104px; width: 384px; height: 742px; overflow: hidden; z-index: 1; }
-.lidded { position: absolute; right: 0; bottom: 0; width: 760px; height: 254px; background: linear-gradient(#1d6f5a, var(--after) 55%, #0a4537) 0 44px no-repeat; }
+.lidded { position: absolute; right: 0; bottom: 0; width: 760px; height: 254px; padding: 61px 60px 0 48px; background: linear-gradient(#1d6f5a, var(--after) 55%, #0a4537) 0 44px no-repeat; font: 400 47px/1.04 var(--display); color: #cfe3d8; text-wrap: balance; }
 .lidded::before { content: ''; position: absolute; inset: 0 0 auto; height: 44px; background: linear-gradient(#4c9f8a, #37907a); clip-path: polygon(30px 0, 100% 0, 100% 100%, 0 100%); }
 .lidded::after { content: ''; position: absolute; right: 164px; top: 14px; width: 432px; height: 18px; background: #051c16; clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 100%, 0 100%); } .sink .slip { position: absolute; top: 0; width: 100%; max-width: none; } .now .sink .slip { animation: drop 0.9s cubic-bezier(0.3, 0.75, 0.25, 1) 0.2s backwards; } @keyframes drop { from { translate: 0 -960px; } }
 

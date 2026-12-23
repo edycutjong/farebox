@@ -1,6 +1,6 @@
 /** The drawings of the slides at /pitch, made from the evidence when the page is built. */
 import { readFileSync } from 'node:fs';
-import { envelopeFront, opened, press, slip, stub } from './src/paper.ts';
+import { envelopeFront, envelopeOpen, opened, press, slip, stub } from './src/paper.ts';
 import { readRiders } from './src/riders.ts';
 import { score } from './facts.ts';
 
@@ -13,10 +13,11 @@ const pct = (n: number) => `${(n * 100).toFixed(1).replace('.0', '')}%`;
 /** Sealed, punched, opened, paid: one ticket at four places. */
 const props = () => {
   const ticket = (punched: boolean) => slip({ serial: first.serial, punched });
+  const sleeve = envelopeOpen();
   const parts = [
-    ['seal', `${ticket(false)}<div class="env">${envelopeFront()}</div>`, 'You seal a secret number.'],
+    ['seal', `<div class="env">${sleeve[0]}</div>${ticket(false)}<div class="env fore">${sleeve[1]}</div>`, 'You seal a secret number.'],
     ['hit', `<div class="env">${envelopeFront()}</div>${press()}`, 'The operator punches the envelope.'],
-    ['out', `${ticket(true)}<div class="env">${envelopeFront()}</div>`, 'You open it. The hole is in your ticket.'],
+    ['out', opened(first, true), 'You open it. The hole is in your ticket.'],
     ['pay', `<div class="slot">${ticket(true)}</div><i class="top"></i><i class="front"></i><div class="pane">${stub({ serial: first.serial, wallet: 'PAID', note: '' })}</div>`, 'The gateway checks the hole, not the rider.'],
   ];
   return `<ol class="props">${parts.map(([name, art, words]) => `<li><div class="prop ${name}" aria-hidden="true">${art}</div><p>${words}</p></li>`).join('')}</ol>`;
