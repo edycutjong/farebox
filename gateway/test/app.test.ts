@@ -151,6 +151,18 @@ test('the timetable is the same for everyone and asked once for three seconds', 
   expect(asked.filter((m) => m === 'eth_gasPrice')).toHaveLength(2);
 });
 
+test('who asks for the timetable can see the row the log got about it, and only then', async () => {
+  const g = createGateway(env());
+  const ask = async (query: string) => (await (await g(new Request(`http://x/api/head/97${query}`, { headers: { 'x-real-ip': '198.51.100.8' } }))).json()) as { block: unknown; seen?: Record<string, unknown> };
+  const { block, seen } = await ask('?seen=1');
+  expect(block).toBeTruthy();
+  expect(seen).toMatchObject({ method: 'head', src_ip: '198.51.100.8', is_exit: true, auth: 'none', api_key: null, ticket_serial: null, status: 200 });
+  const { rows } = await db.query<Record<string, unknown>>('select * from log');
+  expect(rows).toHaveLength(1);
+  for (const field of ['ref', 'src_ip', 'is_exit', 'headers', 'method', 'auth', 'status']) expect(seen![field]).toEqual(rows[0]![field]);
+  expect(await ask('')).not.toHaveProperty('seen');
+});
+
 test('caps count per hour and in total; a book is claimed once', async () => {
   const s = new Store(db);
   const take = async (n: number, at: number) => (await Promise.all(Array.from({ length: n }, () => s.take('x', 3, 5, at)))).filter(Boolean).length;

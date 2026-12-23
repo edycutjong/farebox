@@ -138,7 +138,9 @@ export function createGateway(env: Env): (req: Request) => Promise<Response> {
 
       if (headOf && req.method === 'GET') {
         row.method = 'head';
-        return await answer(200, await head(row.chain));
+        const block = (await head(row.chain)) as object;
+        // `?seen`: the caller also gets the row about this very request, the same object that goes into the log.
+        return await answer(200, url.searchParams.has('seen') ? { ...block, seen: row } : block);
       }
       if (rpc && req.method === 'POST') return await ride(req, row, answer);
 
