@@ -14,6 +14,7 @@ const runs = Number(process.argv[2] ?? 5);
 const shots = process.argv[3];
 if (shots) mkdirSync(shots, { recursive: true });
 const out = fileURLToPath(new URL('../../evidence/clean-browser.json', import.meta.url));
+const exitIn = (steps: string) => /exit (\d+\.\d+\.\d+\.\d+)/i.exec(steps)?.[1] ?? null;
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 
 async function once(n: number) {
@@ -22,9 +23,12 @@ async function once(n: number) {
   const hosts = new Set<string>();
   const sockets = new Set<string>();
   const errors: string[] = [];
+  let waysIn = 0;
   page.on('request', (r) => hosts.add(new URL(r.url()).host));
   page.on('websocket', (w) => sockets.add(new URL(w.url()).host));
   page.on('pageerror', (e) => errors.push(e.message));
+  // Another way in, or another exit, is another load of the counter.
+  page.on('framenavigated', (f) => void (f === page.mainFrame() && new URL(f.url()).pathname === '/counter' && waysIn++));
   const result: Record<string, unknown> = { run: n };
   const started = Date.now();
   const at = () => Math.round((Date.now() - started) / 100) / 10;
@@ -33,17 +37,20 @@ async function once(n: number) {
     await page.click('#take');
     await page.waitForURL('**/counter', { timeout: 60_000 });
     result.counterOpenedS = at();
-    // The answer is a notice right under the steps; retry notices sit one level deeper. Three ways in may be tried first.
-    await page.waitForSelector('#after > .notice, #after h3:text("The mixnet did not answer.")', { timeout: 200_000 });
+    // The answer is a notice right under the steps; notices about another way in sit one level deeper. An exit that stops
+    // answering is announced in the same place, but the page goes on by itself, so that one is not the answer yet.
+    await page.waitForSelector('#after > .notice:not(:has(h3:text-is("The exit stopped answering."))), #after h3:text("The mixnet did not answer.")', { timeout: 300_000 });
     result.counterS = at();
     const title = await page.locator('#after > .notice h3, #after h3:text("The mixnet did not answer.")').first().innerText();
     result.counter = title;
     const text = await page.locator('#after .notice p').last().innerText();
-    result.counterExit = /exit (\d+\.\d+\.\d+\.\d+)/i.exec(`${text} ${await page.locator('.steps').innerText()}`)?.[1] ?? null;
+    result.counterExit = exitIn(await page.locator('.steps').innerText());
     if (shots) await page.screenshot({ path: `${shots}/live-${n}-counter.png`, fullPage: true });
     if (title === 'Test books are not on sale yet.') {
       // The free ride: the block on the drums, and the gateway's own row about this request.
-      await page.waitForSelector('#asked li:not(:empty)', { timeout: 90_000 });
+      await page.waitForSelector('#asked li:not(:empty)', { timeout: 200_000 });
+      result.blockS = at();
+      result.counterExit = exitIn(await page.locator('.steps').innerText());
       result.blockThroughMixnet = Number((await page.locator('#block .sr').textContent())!.replaceAll(',', ''));
       const seen = JSON.parse((await page.locator('#card pre').textContent())!) as LogRow;
       result.gatewaySaw = { exit: seen.src_ip, isExit: seen.is_exit, apiKey: seen.api_key, ticket: seen.ticket_serial, headerNames: Object.keys(seen.headers) };
@@ -71,6 +78,7 @@ async function once(n: number) {
     result.outcome = `failed: ${(e as Error).message.split('\n')[0]}`;
     if (shots) await page.screenshot({ path: `${shots}/live-${n}-failed.png`, fullPage: true }).catch(() => {});
   }
+  result.waysIn = waysIn;
   // What the page's own network log shows. Sockets opened by the tunnel's worker may not appear in it.
   result.httpHosts = [...hosts].sort();
   result.websocketHosts = [...sockets].sort();

@@ -9,7 +9,8 @@ import { gatewayHead, gatewayRpc, rpcRequest, type RpcAnswer } from '@farebox/cl
 import type { Call } from '@farebox/client/names';
 import { BOOKS, CHAIN_ID, gateway, nodes } from './config.ts';
 import { connect } from './connect.ts';
-import { MixnetDown, type Tunnel } from './door.ts';
+import { MixnetDown } from './ask.ts';
+import { type Tunnel } from './door.ts';
 import { $, el, short, sleep, Steps, explorer } from './dom.ts';
 import { act, button, lostAnswer, notice, recorded } from './notices.ts';
 import { plant } from './planted.ts';

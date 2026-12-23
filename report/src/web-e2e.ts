@@ -211,7 +211,7 @@ try {
   await state('retry', 'counter', { 'test-mixnet': 'down' }, 'text=Trying another way in: 2 of 3', 'dead way in: a visible retry');
   const down = await state('down', 'counter', { 'test-mixnet': 'down' }, 'text=The mixnet did not answer.', 'mixnet down: refuses and says why');
   check((await down.locator('.replay h3').innerText()).startsWith('Recorded run, not live'), 'mixnet down: the recorded run is on the page, labelled');
-  const died = await state('exit-died', 'counter', { 'test-mixnet': 'die:2' }, 'text=The exit stopped answering.', 'exit dies before the order: the page says it starts again');
+  const died = await state('exit-died', 'counter', { 'test-mixnet': 'die:2' }, 'text=The exit stopped answering.', 'exit dies before the order, with the package’s own error: the page says it starts again');
   check(await died.waitForSelector('text=You hold 50 tickets.', { timeout: 90_000 }).then(() => true, () => false), 'exit died, second try: 50 tickets');
   // Paid, then the answer to "issue" is lost: the same purchase is finished after a reload, never bought again.
   {

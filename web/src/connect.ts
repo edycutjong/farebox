@@ -2,7 +2,8 @@
  * Getting a tunnel, in the open. A page holds one Nym client for as long as it lives, so another way in means loading the page
  * again. Up to three are tried; while one is slow, or when all are gone, a dated recorded run is on the screen.
  */
-import { openTunnel, MixnetDown, type OnStep, type Tunnel } from './door.ts';
+import { MixnetDown } from './ask.ts';
+import { openTunnel, type OnStep, type Tunnel } from './door.ts';
 import { el, sleep, type Steps } from './dom.ts';
 import { mixnetDown, notice } from './notices.ts';
 import { replay } from './replay.ts';
@@ -21,6 +22,9 @@ export async function connect(steps: Steps, after: HTMLElement, onStep: OnStep):
   const before = tried('tunnel');
   if (before > 0) {
     box.append(notice(`Trying another way in: ${before + 1} of ${WAYS}.`, 'The last one did not answer, so nothing went to the node through it.'));
+    record();
+  } else if (tried('dead-exit') > 0) {
+    box.append(notice('Going on through another exit.', 'The last one stopped answering.'));
     record();
   }
   const slow = window.setTimeout(() => {

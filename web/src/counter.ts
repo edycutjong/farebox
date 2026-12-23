@@ -10,7 +10,8 @@ import { gatewayHead } from '@farebox/client/wire';
 import type { LogRow } from '@farebox/gateway/log-row';
 import { BOOKS, BOOKS_AN_HOUR, CHAIN_ID, gateway, nodes, REPO } from './config.ts';
 import { connect } from './connect.ts';
-import { MixnetDown, type Tunnel } from './door.ts';
+import { MixnetDown } from './ask.ts';
+import { type Tunnel } from './door.ts';
 import { $, breathe, el, explorer, short, sleep, Steps } from './dom.ts';
 import { drum } from './drum.ts';
 import { act, button, mixnetDown, notice, recorded } from './notices.ts';
@@ -78,6 +79,7 @@ async function lookAround(tunnel: Tunnel, title: string, why: string): Promise<v
   });
   steps.run('head');
   steps.done('head', `block ${await free(tunnel)}`);
+  settled('dead-exit');
   ready(true);
 }
 
@@ -299,6 +301,7 @@ run().catch(async (e: unknown) => {
   const why = e instanceof Error ? e.message : String(e);
   steps.fail(why);
   if (e instanceof MixnetDown && !ordered && again('dead-exit', 2)) {
+    said('That exit stopped answering. Going on through another one.');
     after.replaceChildren(notice('The exit stopped answering.', bought?.id ? 'Going back to your paid book through another one.' : bought ? 'Looking for your order again through another one.' : 'No order had left yet. Starting the counter again through another one.'), await replay());
     await sleep(2500);
     location.reload();

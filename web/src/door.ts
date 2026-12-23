@@ -1,5 +1,6 @@
 /** The page's only way out: one Nym tunnel for as long as the page lives. No tunnel, no request. */
 import type { LaneInit } from '@farebox/client/lane';
+import { ask, MixnetDown, within } from './ask.ts';
 import { LOCAL_TEST, nodes } from './config.ts';
 import { untouched } from './guard.ts';
 
@@ -17,13 +18,6 @@ export type OnStep = (step: StepName, state: 'run' | 'done', seconds?: number) =
 
 const ECHO = ['https://api.ipify.org', 'https://icanhazip.com'];
 const SLOW_MS = 30_000;
-
-export class MixnetDown extends Error {
-  override name = 'MixnetDown';
-}
-
-const within = <T>(work: Promise<T>, ms: number, what: string): Promise<T> =>
-  Promise.race([work, new Promise<never>((_, reject) => setTimeout(() => reject(new MixnetDown(what)), ms))]);
 
 /** A new page must be a new Nym client: the package keeps its keys between loads, so the old ones go first. */
 async function forgetOldClient(): Promise<void> {
@@ -69,9 +63,9 @@ export async function openTunnel(onStep: OnStep): Promise<Tunnel> {
   onStep('call', 'run');
   const { ip: exitIp, url: echo } = await Promise.any(
     ECHO.map(async (url) => {
-      const res = await within(mixFetch(url), 25_000, 'the exit forwards nothing');
-      const ip = (await res.text()).trim();
-      if (!res.ok || !/^[0-9a-f.:]{7,45}$/i.test(ip)) throw new Error('no address');
+      const { status, body } = await ask(() => mixFetch(url), 25_000);
+      const ip = body.trim();
+      if (status !== 200 || !/^[0-9a-f.:]{7,45}$/i.test(ip)) throw new Error('no address');
       return { ip, url };
     }),
   ).catch(() => {
@@ -83,12 +77,7 @@ export async function openTunnel(onStep: OnStep): Promise<Tunnel> {
     echo,
     setupMs,
     readyMs: Math.round(performance.now() - started),
-    async fetch(url, init = {}, timeoutMs = 30_000) {
-      const t = performance.now();
-      // A time-out rejects here, but the request may still arrive: its ticket counts as spent.
-      const res = await within(mixFetch(url, init), timeoutMs, 'the exit stopped answering');
-      return { status: res.status, body: await res.text(), ms: Math.round(performance.now() - t) };
-    },
+    fetch: (url, init = {}, timeoutMs = 30_000) => ask(() => mixFetch(url, init), timeoutMs),
   };
 }
 
@@ -111,14 +100,12 @@ async function directDoor(onStep: OnStep, seconds: () => number): Promise<Tunnel
     echo: 'none, local test build',
     setupMs: 0,
     readyMs: 0,
-    async fetch(url, init = {}) {
-      if (left-- <= 0) {
+    fetch: (url, init = {}, timeoutMs = 30_000) =>
+      ask(async () => {
+        if (left-- > 0) return untouched.fetch(url, init);
         sessionStorage.removeItem('test-mixnet');
-        throw new MixnetDown('the exit stopped answering');
-      }
-      const t = performance.now();
-      const res = await untouched.fetch(url, init);
-      return { status: res.status, body: await res.text(), ms: Math.round(performance.now() - t) };
-    },
+        // In the package's own words, as seen on the live site: a plain Error.
+        throw new Error('operation timed out');
+      }, timeoutMs),
   };
 }
