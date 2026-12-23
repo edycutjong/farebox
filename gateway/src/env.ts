@@ -16,20 +16,22 @@ const need = (name: string): string => {
   return v;
 };
 
-/** Addresses of Nym exits, from the network's own list. Unknown until the list is there; a request never waits for it. */
-export function exitList(now: () => number): (ip: string) => boolean | null {
+/** Addresses of Nym exits, from the network's own list. Unknown until the list is there; only a visitor who wants to see the row waits for it. */
+export function exitList(now: () => number): Pick<Env, 'isExit' | 'exitsRead'> {
   let list: Set<string> | null = null;
   let asked = -Infinity;
-  return (ip) => {
+  let reading: Promise<unknown> = Promise.resolve();
+  const isExit = (ip: string) => {
     if (now() - asked > 3_600_000) {
       asked = now();
-      fetch('https://validator.nymtech.net/api/v1/nym-nodes/described?per_page=2000', { signal: AbortSignal.timeout(20_000) })
+      reading = fetch('https://validator.nymtech.net/api/v1/nym-nodes/described?per_page=2000', { signal: AbortSignal.timeout(20_000) })
         .then((r) => r.json() as Promise<{ data: { description: { host_information: { ip_address: string[] }; declared_role: { exit_ipr: boolean } } }[] }>)
         .then(({ data }) => (list = new Set(data.filter((n) => n.description.declared_role.exit_ipr).flatMap((n) => n.description.host_information.ip_address))))
         .catch(() => (asked = now() - 3_540_000)); // again in a minute
     }
     return list ? list.has(ip) : null;
   };
+  return { isExit, exitsRead: () => reading };
 }
 
 export function envFromProcess(db: Db = new Pool({ connectionString: need('DATABASE_URL'), max: 5 })): Env {
@@ -57,7 +59,7 @@ export function envFromProcess(db: Db = new Pool({ connectionString: need('DATAB
     apiKeys: new Set((process.env.TEST_API_KEYS ?? '').split(',').filter(Boolean)),
     issuer,
     relay,
-    isExit: exitList(now),
+    ...exitList(now),
     now,
     ...(sweepSecret ? { sweepSecret } : {}),
   };

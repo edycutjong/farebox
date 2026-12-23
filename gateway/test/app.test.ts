@@ -163,6 +163,20 @@ test('who asks for the timetable can see the row the log got about it, and only 
   expect(await ask('')).not.toHaveProperty('seen');
 });
 
+test('the row that is shown waits for the list of exits; a plain question does not', async () => {
+  let list: boolean | null = null;
+  const arrives = () => new Promise<void>((r) => setTimeout(() => ((list = false), r()), 20));
+  const ask = async (query: string) => {
+    list = null;
+    const g = createGateway(env({ isExit: () => list, exitsRead: arrives }));
+    await g(new Request(`http://x/api/head/97${query}`, { headers: { 'x-real-ip': '198.51.100.8' } }));
+    const { rows } = await db.query<{ is_exit: boolean | null }>('select is_exit from log order by id desc limit 1');
+    return rows[0]!.is_exit;
+  };
+  expect(await ask('?seen=1')).toBe(false);
+  expect(await ask('')).toBe(null);
+});
+
 test('caps count per hour and in total; a book is claimed once', async () => {
   const s = new Store(db);
   const take = async (n: number, at: number) => (await Promise.all(Array.from({ length: n }, () => s.take('x', 3, 5, at)))).filter(Boolean).length;

@@ -26,7 +26,7 @@ const keys = JSON.parse(readFileSync(`${homedir()}/.config/farebox/rig-keys.json
 const books = Array.from({ length: 24 }, (_, i) => new Books(`${home}/buyer-${String(i + 1).padStart(2, '0')}.json`));
 const db = new Pool({ connectionString: process.env.DATABASE_URL! });
 const store = new Store(db);
-const isExit = exitList(Date.now);
+const { isExit } = exitList(Date.now);
 isExit('');
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const wait = (t: number) => sleep(Math.max(0, t - Date.now()));

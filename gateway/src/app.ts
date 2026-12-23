@@ -23,6 +23,8 @@ export interface Env {
   /** Pays for visitors with test money. Absent where nothing can be sent. */
   relay?: Relay | null;
   isExit: (ip: string) => boolean | null;
+  /** Settles when the list of exits that is being read has arrived, or has failed to. */
+  exitsRead?: () => Promise<unknown>;
   now: () => number;
   sweepSecret?: string;
 }
@@ -139,8 +141,11 @@ export function createGateway(env: Env): (req: Request) => Promise<Response> {
       if (headOf && req.method === 'GET') {
         row.method = 'head';
         const block = (await head(row.chain)) as object;
-        // `?seen`: the caller also gets the row about this very request, the same object that goes into the log.
-        return await answer(200, url.searchParams.has('seen') ? { ...block, seen: row } : block);
+        if (!url.searchParams.has('seen')) return await answer(200, block);
+        // `?seen`: the caller also gets the row about this very request, the same object that goes into the log. A gateway that has just
+        // started waits for its list of exits first, three seconds at most, or the row would say that it does not know.
+        if (row.is_exit === null && env.exitsRead) await Promise.race([env.exitsRead(), new Promise((r) => setTimeout(r, 3000))]);
+        return await answer(200, { ...block, seen: row });
       }
       if (rpc && req.method === 'POST') return await ride(req, row, answer);
 
