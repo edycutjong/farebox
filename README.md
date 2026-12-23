@@ -12,12 +12,9 @@ Tickets reduced linking, they did not stop it. In our own test, while the client
 
 You point your wallet at `http://127.0.0.1:8545` and tell Farebox which wallets are yours. It sends each of them through its own Nym tunnel. With two or more, each also gets its own random clock. Farebox pays with blind tickets: the node can check that a ticket was bought, and cannot tell which purchase it came from.
 
-```
-your wallet ─► farebox on your machine ─► one Nym tunnel per wallet ─► exit ─► farebox gateway ─► BNB node
-                    │                                                            checks the ticket, burns it
-                    └─► books of 50 tickets, bought from the FareboxBooks contract
-                          (not on the live testnet yet, see below)
-```
+<a href="docs/architecture.png"><img src="docs/architecture.png" width="100%" alt="One request drawn as a railway line through a hill. Your machine puts a question and a ticket into a packet. The entry gateway sees your IP address and not your question. The three mix layers see a sealed packet. The exit gateway sees where it goes. The farebox gateway reads your question, the wallet, the time and the ticket, and gets the IP address of an exit instead of yours. The BNB node reads the question, asked by our gateway. Below run three more lanes: another wallet, questions that name no wallet of yours, and the purchase. Under them are the ticket contract (on a local fork of BSC testnet today), what stays outside the tunnel, and what we can still work out."></a>
+
+The picture as tables, with its connections and the files behind each row: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Try it in the browser
 
