@@ -3,7 +3,7 @@ import './styles.css';
 import { $, el, short } from './dom.ts';
 import { log, truth, attack, scores, STOPS } from './recorded.ts';
 import longlog from '../../evidence/linking/longlog.json' with { type: 'json' };
-import { slip, stub } from './slip.ts';
+import { opened, stub } from './slip.ts';
 
 const NS = 'http://www.w3.org/2000/svg';
 const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
@@ -51,25 +51,28 @@ async function sideBySide(): Promise<void> {
     el('ul', {}, ...shown.map((r) => el('li', {}, el('span', {}, at(r.t)), el('strong', {}, short(r.w)), el('span', {}, r.method.split('+')[0]!)))),
   );
   const pencil = document.createElementNS(NS, 'svg');
-  pencil.setAttribute('width', '30');
-  pencil.setAttribute('height', '330');
+  pencil.setAttribute('viewBox', '0 0 30 330');
+  pencil.setAttribute('preserveAspectRatio', 'none');
   pencil.setAttribute('aria-hidden', 'true');
-  pencil.innerHTML = '<path d="M22 8C2 26 3 96 5 164S6 300 22 318M7 50c8 2 11 1 17 0M5 130c7 2 12 1 19 0M5 210c7 2 12 1 19 0M8 290c5 1 9 1 16-1" fill="none" stroke="#B3231B" stroke-width="3.4" stroke-linecap="round"/>';
+  pencil.innerHTML = '<path d="M22 8C2 26 3 96 5 164S6 300 22 318M7 50c8 2 11 1 17 0M5 130c7 2 12 1 19 0M5 210c7 2 12 1 19 0M8 290c5 1 9 1 16-1" fill="none" stroke="#B3231B" stroke-width="4.2" stroke-linecap="round" vector-effect="non-scaling-stroke"/>';
   $('#card').append(pencil);
 
   const ticketed = await log('tickets-own-clock');
   const stubs: SVGSVGElement[] = [];
+  const serials: string[] = [];
   for (const r of ticketed.rows) {
     const w = wallet(r.calls);
     if (!w || !r.ticket_serial || stubs.length >= 24) continue;
+    serials.push(r.ticket_serial);
     stubs.push(stub({ serial: r.ticket_serial, wallet: short(w), method: r.method.split('+')[0]! }));
   }
   stubs.forEach((s, i) => {
     const row = Math.floor(i / 4);
-    const jitter = (parseInt(s.querySelector('text:last-of-type')!.textContent!.slice(4, 6), 16) || 7) % 9;
-    s.style.left = `${(i % 4) * 22 + jitter - 4 + (row % 2) * 5}%`;
-    s.style.bottom = `${row * 52 - 42 + jitter * 2}px`;
-    s.style.rotate = `${jitter * 5 - 20}deg`;
+    // A heap, not a grid: three numbers from the stub's own serial, so it falls the same way every time.
+    const [x, y, turn] = [0, 2, 4].map((k) => parseInt(serials[i]!.slice(k, k + 2), 16) / 255 - 0.5) as [number, number, number];
+    s.style.left = `${(i % 4) * 21 + x * 17 + (row % 2) * 6 - 1}%`;
+    s.style.bottom = `${row * 46 - 34 + y * 44}px`;
+    s.style.rotate = `${(turn * (row > 3 ? 22 : 44)).toFixed(1)}deg`;
     s.style.animationDelay = `${i * 55}ms`;
   });
   $('#hopper').replaceChildren(...stubs);
@@ -77,7 +80,7 @@ async function sideBySide(): Promise<void> {
   $('#hopper-count').textContent = `${stubs.length} of the ${paid} paid rows of one recorded run drawn here.`;
 
   const first = ticketed.rows.find((r) => r.ticket_serial)!.ticket_serial!;
-  $('#hero-slip').replaceChildren(slip({ serial: first, punched: true }));
+  $('#hero-slip').replaceChildren(opened({ serial: first }));
 }
 
 /** The lever: four ways of asking, the same attacker, the red pencil. */
@@ -163,10 +166,10 @@ const NAMES: Record<string, string> = {
 function table(caption: string, head: string[], rows: (string | number)[][], stops: (string | undefined)[] = []): HTMLTableElement {
   return el(
     'table',
-    {},
+    { role: 'table' },
     el('caption', {}, caption),
     el('thead', {}, el('tr', {}, ...head.map((h) => el('th', { scope: 'col' }, h)))),
-    el('tbody', {}, ...rows.map((r, i) => el('tr', stops[i] ? { 'data-stop': stops[i] } : {}, ...r.map((c) => el('td', {}, c))))),
+    el('tbody', {}, ...rows.map((r, i) => el('tr', { role: 'row', ...(stops[i] ? { 'data-stop': stops[i] } : {}) }, ...r.map((c, j) => el('td', { role: 'cell', 'data-head': head[j]! }, c))))),
   );
 }
 function tables(): void {

@@ -1,19 +1,23 @@
-CI job bypass-firewall, run 51183548210, 23 Dec 2026, commit 9afefb0. Lines printed by ci/firewall.sh in the container.
---- firewall: only DNS, validator.nymtech.net:443 and stake-01.turquoiselab.io:9001
+CI job bypass-firewall, run 51220002781, 23 Dec 2026, commit 868b37b. Lines printed by ci/firewall.sh in the container.
+--- firewall: only DNS, validator.nymtech.net:443 and gw-italy.testnet25.capetown:9001
 -P OUTPUT DROP
 -A OUTPUT -o lo -j ACCEPT
 -A OUTPUT -d 168.63.129.16/32 -p udp -m udp --dport 53 -j ACCEPT
 -A OUTPUT -d 168.63.129.16/32 -p tcp -m tcp --dport 53 -j ACCEPT
 -A OUTPUT -d 92.39.63.14/32 -p tcp -m tcp --dport 443 -j ACCEPT
--A OUTPUT -d 128.127.180.145/32 -p tcp -m tcp --dport 9001 -j ACCEPT
-PASS  gateway health  farebox-bnb.vercel.app  200  5683 ms
-PASS  free timetable  farebox-bnb.vercel.app  200  896 ms
-PASS  contract chain, block number  bsc-testnet-dataseed.bnbchain.org  200  5488 ms
-PASS  contract chain, block number  bsc-testnet-rpc.publicnode.com  200  10291 ms
+-A OUTPUT -d 206.206.78.103/32 -p tcp -m tcp --dport 9001 -j ACCEPT
+PASS  gateway health  farebox-bnb.vercel.app  200  7345 ms
+PASS  free timetable  farebox-bnb.vercel.app  200  1045 ms
+PASS  contract chain, block number  bsc-testnet-dataseed.bnbchain.org  200  7285 ms
+PASS  contract chain, block number  bsc-testnet-rpc.publicnode.com  200  14087 ms
 PASS  ERC-8004 record of the gateway  bsc-testnet-dataseed.bnbchain.org  farebox
 PASS  ERC-8004 record of the gateway  bsc-testnet-rpc.publicnode.com  farebox
-PASS  echo  api.ipify.org  200  959 ms
-PASS  the lane opened connections to validator.nymtech.net:443, stake-01.turquoiselab.io:9001 and nothing else
+PASS  echo  api.ipify.org  200  869 ms
+PASS  purchase broadcast, refused for lack of funds  bsc-testnet-dataseed.bnbchain.org  200  940 ms
+PASS  request to issue a book, refused: no contract yet  farebox-bnb.vercel.app  503  950 ms
+PASS  ticketed read  farebox-bnb.vercel.app  200  15573 ms
+PASS  ticketed transaction broadcast, refused for lack of funds  farebox-bnb.vercel.app  200  1172 ms
+PASS  both lanes opened connections to validator.nymtech.net:443, gw-italy.testnet25.capetown:9001 and nothing else
 PASS  the main process opened 0 connections
 --- planted: a direct call to a BSC node, which has to fail
 PASS  firewall: stopped (TimeoutError)

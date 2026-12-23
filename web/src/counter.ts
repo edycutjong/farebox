@@ -14,7 +14,7 @@ import { $, breathe, el, explorer, short, sleep, Steps } from './dom.ts';
 import { act, button, mixnetDown, notice, recorded } from './notices.ts';
 import { replay } from './replay.ts';
 import { again, forgetPending, forgetSeats, loadBook, loadPending, saveBook, savePending, settled, type Pending } from './session.ts';
-import { DIE, slip } from './slip.ts';
+import { envelopeFront, press, slip } from './slip.ts';
 
 const stage = $('#stage');
 const after = $('#after');
@@ -34,14 +34,8 @@ $('#steps').append(steps.list);
 
 stage.append(slip({ serial: bytesToHex(crypto.getRandomValues(new Uint8Array(32))).slice(2) }));
 const envelope = el('div', { class: 'envelope' });
-envelope.innerHTML = `<svg viewBox="0 0 320 300" preserveAspectRatio="none" aria-hidden="true"><path d="M0,0 L160,72 L320,0" fill="none" stroke="#b9b199" stroke-width="2"/></svg>`;
-envelope.append(el('p', {}, 'The operator sees the envelope, never the number inside.'));
-const die = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-die.setAttribute('class', 'die');
-die.setAttribute('viewBox', '-14 -14 28 28');
-die.setAttribute('aria-hidden', 'true');
-die.innerHTML = `<path d="${DIE}" transform="rotate(45)" fill="#14231d"/>`;
-stage.append(envelope, die);
+envelope.append(envelopeFront(), el('p', {}, 'The operator punches it without seeing the number inside.'));
+stage.append(envelope, press());
 
 async function json<T>(tunnel: Tunnel, url: string, init: { method?: string; body?: string } = {}, timeoutMs = 45_000): Promise<{ status: number; body: T }> {
   const res = await tunnel.fetch(url, { ...init, ...(init.body ? { headers: { 'content-type': 'application/json' } } : {}) }, timeoutMs);
@@ -217,8 +211,7 @@ async function run(): Promise<void> {
   }
   if (!signatures) throw new Error('the issue transaction holds no signatures');
   stage.dataset.at = 'punched';
-  // The die has come down: the hole is in the slip from here on.
-  setTimeout(() => stage.querySelector('.slip .hole')?.setAttribute('opacity', '1'), 200);
+  // The die comes down; styles.css opens the hole in the envelope and the slip as it lands.
   steps.done('punched', explorer(issueTx, `${short(issueTx, 8)}: the contract paid the operator only after its own check`));
 
   steps.run('opened');

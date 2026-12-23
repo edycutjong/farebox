@@ -133,7 +133,7 @@ export async function run(): Promise<void> {
 
 export function offer(): void {
   const book = loadBook();
-  const go = button('Measure it in this tab', () => void run(), 'ticket');
+  const go = button('Measure it in this tab', () => void run());
   go.id = 'go';
   $('#measure').replaceChildren(
     el('div', { class: 'acts' }, go),

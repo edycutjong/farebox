@@ -1,6 +1,14 @@
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/assets/og-image.png">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/readme-hero.png">
+  <img src="docs/assets/readme-hero-animated.svg" width="100%" alt="Farebox. On the left an API key ties four wallets to one customer in red pencil. In the middle a punch goes through a sealed envelope and the ticket inside; the operator cannot see which ticket it is. On the right the paid stub drops into a glass box: it has a hole and no name.">
+</picture>
+
 # Farebox
 
-Pay for BNB node access with one-use tickets, because hiding your IP is pointless while every request carries the same API key.
+**Use a BNB node without an account that ties your wallets together.** Farebox pays for node access with one-use tickets, because hiding your IP is pointless while every request carries the same API key. The node checks the ticket, not the rider. The node you pay is our gateway; the BNB Chain nodes behind it see only the gateway.
+
+Tickets reduced linking, they did not stop it. In our own test, while the client stayed on, our attacker found 41 of 126 pairs of wallets that belong together, against all 126 with an API key. With only 14 wallets awake it found 59 of 84. [All the numbers](#what-the-node-can-still-work-out).
 
 You point your wallet at `http://127.0.0.1:8545` and tell Farebox which wallets are yours. It sends each of them through its own Nym tunnel. With two or more, each also gets its own random clock. Farebox pays with blind tickets: the node can check that a ticket was bought, and cannot tell which purchase it came from.
 
@@ -13,7 +21,7 @@ your wallet ─► farebox on your machine ─► one Nym tunnel per wallet ─�
 
 ## Try it in the browser
 
-**https://farebox-bnb.vercel.app** — no wallet, no funds. The front page replays a recorded run and lets you play the node: move the lever, pull, and watch the frozen attacker draw its links in your tab. **Take a test book** opens a real Nym tunnel in the page.
+**https://farebox-bnb.vercel.app** — no wallet, no funds. The front page replays a recorded run and lets you play the node: move the lever, pull, and watch the frozen attacker draw its links in your tab. **Try it in this tab** opens a real Nym tunnel in the page.
 
 Test books are not on sale there yet, because the ticket contract is waiting for test BNB; the page says so, and shows a BSC block read through your tunnel instead. The whole flow (blind 50 tickets, buy, check on chain, ride with a new tunnel, send a transfer, read the node's own rows) runs today on a local fork: `npm run web:e2e`, with test keys in the environment. That test uses no mixnet and says so on screen.
 
@@ -65,6 +73,6 @@ node contracts/script/deploy-mainnet.ts --price 1   # rehearses a mainnet deploy
 
 Using it with your own wallet or script: [DEMO.md](DEMO.md). With BNB Chain's MCP server, for an AI agent: [docs/MCP.md](docs/MCP.md).
 
-On the web page, **Try to cheat** on the bus makes two direct requests on purpose: the page's content policy (it allows `connect-src wss: https://validator.nymtech.net` and nothing else) refuses the `fetch`, and the leak guard in the page refuses the `WebSocket`. Both events, from five clean browser profiles on the live site, are in [evidence/clean-browser.json](evidence/clean-browser.json). What we learned about Nym and BSC while building: [docs/DX-REPORT.md](docs/DX-REPORT.md).
+On the web page, **Try to cheat** on the bus makes two direct requests on purpose: the page's content policy (it allows `connect-src wss: https://validator.nymtech.net` and nothing else) refuses the `fetch`, and the leak guard in the page refuses the `WebSocket`. Both events, from clean browser profiles on the live site, are in [evidence/clean-browser.json](evidence/clean-browser.json). The report page plants the same pair against a BSC node ([evidence/browser-report.json](evidence/browser-report.json)). What we learned about Nym and BSC while building: [docs/DX-REPORT.md](docs/DX-REPORT.md).
 
 Node 22 (from 22.18), Node 24 (from 24.2) or Node 26 and later; tested on Node 22 only. Testnet software, not audited. Licence: MIT.

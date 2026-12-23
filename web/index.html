@@ -3,10 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Farebox — pay your BNB node with one-use tickets</title>
-<meta name="description" content="One-use tickets instead of an API key, sent through the Nym mixnet. No wallet and no funds needed to try it on BSC testnet.">
-<meta property="og:title" content="Farebox — pay your BNB node with one-use tickets">
-<meta property="og:description" content="One-use tickets instead of an API key, sent through the Nym mixnet. No wallet and no funds needed to try it on BSC testnet.">
+<title>Farebox: use a BNB node without an account that ties your wallets together</title>
+<meta name="description" content="One-use tickets instead of an API key, sent through the Nym mixnet. Open a tunnel in your own tab: no wallet, no funds, BSC testnet.">
+<meta property="og:title" content="Use a BNB node without an account that ties your wallets together">
+<meta property="og:site_name" content="Farebox">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://farebox-bnb.vercel.app/">
+<meta property="og:image" content="https://farebox-bnb.vercel.app/og-image.jpg">
+<meta property="og:image:width" content="2400">
+<meta property="og:image:height" content="1260">
+<meta property="og:image:alt" content="A ticket halfway out of a torn-open envelope. Both have the same flower-shaped hole: the ticket was punched while the envelope was sealed. Headline: Use a BNB node without an account that ties your wallets together.">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:description" content="One-use tickets instead of an API key, sent through the Nym mixnet. Open a tunnel in your own tab: no wallet, no funds, BSC testnet.">
 <meta name="theme-color" content="#BFD3C6">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/sgco.woff2" as="font" type="font/woff2" crossorigin>
@@ -17,13 +25,12 @@
 <main id="main">
 <section class="hero">
   <div>
-    <h1>The node checks the ticket, <em>not the rider.</em></h1>
-    <p class="lead">Your API key is a customer number: it pins every wallet you check to you. Farebox pays a BNB node with <strong>one-use tickets</strong> instead, sent through the Nym mixnet.</p>
-    <p class="small">In our own test this <strong>reduced</strong> the node's ability to link a customer's wallets. It did not stop it. <a href="#numbers">See the numbers</a>.</p>
-    <div class="acts"><button class="btn" id="take">Take a test book</button><span class="small muted aside">No wallet, no funds. BSC testnet.</span></div>
-    <p class="small" id="sale" aria-live="polite"></p>
+    <h1>Use a BNB node <em>without an account</em> that ties your <span class="nw">wallets together.</span></h1>
+    <p class="lead">An API key is a customer number: it pins every wallet you check to you. Farebox pays a BNB node with <strong>one-use tickets</strong> instead, sent through the Nym mixnet. The node checks the ticket, not the rider.</p>
+    <div class="acts"><button class="btn" id="take">Try it in this tab</button><span class="small aside" id="sale">No wallet, no funds, BSC testnet. It opens a Nym tunnel and reads a block through it. Test books are not on sale yet.</span></div>
+    <p class="small" id="odds"><strong>Tickets reduced linking, they did not stop it.</strong> In our own test, while the client stayed on, our attacker found 41 of 126 pairs of wallets that belong together (7.9% of its names were right), down from all 126 with an API key. With only 14 wallets awake it found 59 of 84, 29.8% right. A pair it missed is not hidden: two public rules of our client name all 126, among 1,428 wrong ones. <a href="#numbers">All the numbers</a>.</p>
   </div>
-  <figure class="punched"><div class="paper"></div><div id="hero-slip"></div><figcaption>The operator punches through a sealed envelope. It cannot see which ticket is inside.</figcaption></figure>
+  <figure class="punched"><div id="hero-slip"></div><figcaption>Punched while it was sealed.<br>The operator could not see<br>which ticket was inside.</figcaption></figure>
 </section>
 <section class="split" id="how">
   <div class="side node"><h2>With an API key</h2><p>One card per customer. The mixnet hid the address. The key wrote the name back in.</p><div class="customer" id="card"></div></div>
@@ -32,11 +39,13 @@
 <section class="lever" id="lever" aria-labelledby="lever-title">
   <h2 id="lever-title">Play the node. Try to link them.</h2>
   <p>A recorded run through the real mixnet: 24 test customers of ours, 48 wallets. The attacker was frozen before the run and runs in your tab on the raw log. Move the lever, then pull.</p>
+  <div class="play">
   <div class="track"><input type="range" id="stop" min="0" max="3" step="1" value="0" aria-label="How the customers asked"><ol id="stops"><li>API key, direct</li><li>API key, mixnet</li><li>Tickets, one tunnel</li><li>Tickets, own clock</li></ol></div>
   <div class="acts"><button class="btn ticket" id="pull">Try to link them</button></div>
   <p class="verdict" id="verdict" aria-live="polite"></p>
   <p class="small always" id="always" hidden></p>
   <div id="board"></div>
+  </div>
 </section>
 <section class="side" id="numbers">
   <h2>All the runs, not only the good one</h2>
