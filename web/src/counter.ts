@@ -158,8 +158,8 @@ async function run(): Promise<void> {
   if (!waiting && !health.body.onSale) {
     return lookAround(
       tunnel,
-      'Test books are not on sale yet.',
-      'The ticket contract is not on BSC testnet yet.',
+      'Test books are not on sale right now.',
+      'Our gateway does not find the ticket contract on BSC testnet at the moment.',
     );
   }
   if (!waiting && health.body.funded === false) return lookAround(tunnel, 'The test wallet that pays for you is empty.', 'Our test relay has run out of free test BNB, so nobody can be given a book right now.');

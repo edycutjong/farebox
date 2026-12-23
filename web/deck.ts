@@ -62,15 +62,15 @@ const NAME: Record<string, string> = {
   'free timetable': 'latest block, free',
   'ERC-8004 record of the gateway': 'gateway’s ERC-8004 record',
   'price, epoch, key, crowd': 'current epoch',
-  'purchase broadcast': 'purchase broadcast, stand-in',
+  'purchase broadcast': 'purchase of a book',
   'request to issue a book': 'request to issue the book',
-  'signatures by receipt': 'receipt lookup, made-up hash',
+  'signatures by receipt': 'its signatures, by receipt',
   'ticketed read': 'ticketed read, BSC testnet',
   'echo check and health probe of a lane': 'exit check',
 };
 const why = (answer: string): string => {
   if (answer.startsWith('answered')) return 'answered';
-  const reasons: [RegExp, string][] = [[/contract is not on this chain/, 'no contract yet'], [/insufficient funds/, 'no funds'], [/gives no gas/, 'no gas yet']];
+  const reasons: [RegExp, string][] = [[/insufficient funds/, 'no funds'], [/gives no gas/, 'no gas yet']];
   const found = reasons.find(([r]) => r.test(answer));
   if (!found) throw new Error(`routing-report.json: a refusal the board has no words for: ${answer}`);
   return found[1];
@@ -92,7 +92,7 @@ function board(): string {
   const half = Math.ceil(lines.length / 2);
   const panel = (part: typeof lines) => `<table><thead><tr><th scope="col">Request</th><th scope="col">Left through exit</th><th scope="col">Answer</th></tr></thead><tbody>${part.map(line).join('')}</tbody></table>`;
   const answered = lines.reduce((n, l) => n + (l.said === 'answered' ? l.times : 0), 0);
-  const sum = `<p class="sum"><b class="out">${report.rows.length} through an exit</b><b>${answered} answered</b><b class="no">${report.rows.length - answered} refused</b><span>Refusals use the exit, too.<br>×2: asked at both public nodes.</span></p>`;
+  const sum = `<p class="sum"><b class="out">${report.rows.length} through an exit</b><b>${answered} answered</b>${answered === report.rows.length ? '' : `<b class="no">${report.rows.length - answered} refused</b>`}<span>${answered === report.rows.length ? '' : 'Refusals use the exit, too.<br>'}×2: asked at both public nodes.</span></p>`;
   return `<div class="flaps">${sum}${panel(lines.slice(0, half))}${panel(lines.slice(half))}</div>`;
 }
 
@@ -100,7 +100,8 @@ function board(): string {
 function latency(): string {
   interface Timed { flow: string; ms: number[] }
   const { timed, baseline } = json<{ timed: Timed[]; baseline: { timed: Timed[] } }>('routing-report.json');
-  const [left, right, top, step, max] = [336, 1016, 70, 88, 1300];
+  const slowest = Math.max(...[...timed, ...baseline.timed].flatMap((t) => t.ms));
+  const [left, right, top, step, max] = [336, 1016, 70, 88, Math.max(1300, Math.ceil(slowest / 100) * 100)];
   const x = (ms: number) => left + (ms / max) * (right - left);
   const median = (l: number[]) => [...l].sort((a, b) => a - b)[(l.length - 1) / 2]!;
   if (timed.some((t, i) => t.ms.length !== 7 || baseline.timed[i]!.flow !== t.flow || baseline.timed[i]!.ms.length !== 7)) throw new Error('routing-report.json: the timings changed shape');
@@ -111,9 +112,10 @@ function latency(): string {
     const d = baseline.timed[i]!.ms;
     return `<path class="grid" d="M${left},${y}H${right}"/><text x="${left - 22}" y="${y + 8}" text-anchor="end">${t.flow.replace(' balanceOf', '').replace('ERC-8004 record read', 'ERC-8004 record')}</text>${dots(d, 'direct')}${dots(t.ms, 'nym')}${mid(d, 'mid')}${mid(t.ms, 'mid')}`;
   });
+  const between = (list: Timed[]) => [Math.min, Math.max].map((f) => f(...list.map((t) => median(t.ms))).toLocaleString('en-US')).join(' to ');
   const foot = top + 5 * step;
-  const ticks = [0, 500, 1000].map((v) => `<text x="${x(v)}" y="${foot + 34}" text-anchor="middle">${v ? v.toLocaleString('en-US') : '0'}${v ? '' : ' ms'}</text>`);
-  return `<svg class="latency" viewBox="0 0 1040 ${foot + 44}" role="img" aria-label="Time for one request, five kinds, seven runs each. Direct: medians from 98 to 319 milliseconds. Through the mixnet: from 862 to 1,064."><g class="key"><circle class="direct" cx="${left + 12}" cy="20" r="9"/><text x="${left + 32}" y="28">direct</text><circle class="nym" cx="${left + 172}" cy="20" r="9"/><text x="${left + 192}" y="28">through Nym</text><path class="mid" d="M${left + 402},4V36"/><text x="${left + 418}" y="28">median</text></g>${rows.join('')}<path class="axis" d="M${left},${foot}H${right}"/>${ticks.join('')}</svg>`;
+  const ticks = [0, 500, 1000, 1500, 2000, 2500, 3000].filter((v) => v < max - 100).map((v) => `<text x="${x(v)}" y="${foot + 34}" text-anchor="middle">${v ? v.toLocaleString('en-US') : '0'}${v ? '' : ' ms'}</text>`);
+  return `<svg class="latency" viewBox="0 0 1040 ${foot + 44}" role="img" aria-label="Time for one request, five kinds, seven runs each. Direct: medians from ${between(baseline.timed)} milliseconds. Through the mixnet: from ${between(timed)}."><g class="key"><circle class="direct" cx="${left + 12}" cy="20" r="9"/><text x="${left + 32}" y="28">direct</text><circle class="nym" cx="${left + 172}" cy="20" r="9"/><text x="${left + 192}" y="28">through Nym</text><path class="mid" d="M${left + 402},4V36"/><text x="${left + 418}" y="28">median</text></g>${rows.join('')}<path class="axis" d="M${left},${foot}H${right}"/>${ticks.join('')}</svg>`;
 }
 
 export const deck: Record<string, () => string> = {

@@ -27,7 +27,7 @@ export const score = (mode: string, hour: 'busy' | 'quiet' = 'busy'): Count & { 
 
 export function facts(): Record<string, string> {
   const [key, busy, quiet] = [score('key-mixnet'), score('tickets-own-clock'), score('tickets-own-clock', 'quiet')];
-  const report = json<{ rows: unknown[]; timed: Timed[]; tunnels: { readyMs: number }[]; baseline: { timed: Timed[] } }>('routing-report.json');
+  const report = json<{ at: string; rows: unknown[]; timed: Timed[]; tunnels: { readyMs: number }[]; baseline: { timed: Timed[] } }>('routing-report.json');
   const medians = (t: Timed[]) => t.map((x) => median(x.ms)).sort((a, b) => a - b);
   const [mixnet, direct] = [medians(report.timed), medians(report.baseline.timed)];
   const spent = json<{ rounds: { sentAtOnce: number; statuses: Record<string, number> }[] }>('double-spend.json').rounds;
@@ -38,7 +38,6 @@ export function facts(): Record<string, string> {
   if (chips.length !== 2 || !chips.every((c) => c.asExpected)) throw new Error('precompiles.json: opBNB answers at the precompile addresses, and the pages say that it has none');
   const curve = json<{ results: { PAIRING: { signatures: number; allGenuine: { asExpected: boolean }; oneForged: { asExpected: boolean } } }[] }>('precompiles.json').results;
   if (!curve.every((c) => c.PAIRING.allGenuine.asExpected && c.PAIRING.oneForged.asExpected)) throw new Error('precompiles.json has a check that did not go as expected');
-  const gas = json<{ runs: { tickets: number; firstBook: { buy: number; issue: number } }[] }>('gas.json').runs.find((r) => r.tickets === 50)!.firstBook;
   const dead = json<{ connectionsOfTheMainProcess: string[]; answers: { code: number }[] }>('fail-closed.json');
   const wallet = json<{ minutes: number; ticketsUsed: number; hostsTheWalletContactedItself: Record<string, number> }>('wallet-session.json');
   const run = json<{ windowMs: number }>('linking/final-1/run-tickets-own-clock.json');
@@ -46,13 +45,19 @@ export function facts(): Record<string, string> {
   if (!planted.allCaught || planted.planted.some((p) => !p.verdict.startsWith('FAIL'))) throw new Error('planted.json: a planted leak was not caught');
   if (!firewallRun(read('firewall-ci.txt')) || !tabs.every(({ measured: { planted: p } }) => p.guard && p.policy && !p.leaked)) throw new Error('a leak planted in CI or in the page got out');
   // The gateway decides when the page runs; this is how the page stands before it has asked. The local test build has a counter that sells.
-  const closed = !process.env.VITE_DIRECT && json<{ note: string }>('erc8004.json').note.includes('open: false');
+  const closed = !process.env.VITE_DIRECT && !json<{ open: boolean }>('erc8004.json').open;
+  const live = json<{ note: string; totals: { issued: number }; books: { id: number; outcome: string; buy: { gas: number }; issue?: { gas: number; explorer: string } }[] }>('live-books.json');
+  const first = live.books.find((b) => b.id === 1)!;
+  if (!live.note.startsWith('Every buyer up to this block was a test wallet of ours')) throw new Error('live-books.json: the front page says that every buyer so far was us');
+  const visits = json<{ runs: { outcome: string; transferS?: number }[] }>('clean-browser.json').runs;
+  const rode = visits.filter((v) => v.outcome === 'transfer sent').map((v) => v.transferS!);
+  if (rode.length < 4) throw new Error('clean-browser.json: fewer than four visits got as far as a transfer, and the front page says how long it takes');
   return {
     'counter': closed ? 'closed' : 'open',
     // While no books are on sale nobody holds a ticket, so the bus says that before any script has looked.
     'ride.none': closed ? '' : ' hidden',
     'ride.aboard': closed ? ' hidden' : '',
-    'ride.books': closed ? 'Test books are not on sale yet. A look at the latest block is free at the counter.' : 'Books of test tickets are free at the counter.',
+    'ride.books': closed ? 'Test books are not on sale right now. A look at the latest block is free at the counter.' : 'Books of test tickets are free at the counter.',
     // Those of the local client, one in CI behind a firewall, two in the page. /report lists them.
     'planted': String(planted.planted.length + 3),
     // report/src/linking/plan.ts: the clock's mean is a fifth of the window.
@@ -65,7 +70,10 @@ export function facts(): Record<string, string> {
     'requests': String(report.rows.length),
     'tunnel.start': `${(median(report.tunnels.map((t) => t.readyMs)) / 1000).toFixed(1)} s`,
     'direct.requests': String(direct_.length), 'profiles': String(profiles),
-    'signatures': String(curve[0]!.PAIRING.signatures), 'gas.buy': count(gas.buy), 'gas.issue': count(gas.issue),
+    'signatures': String(curve[0]!.PAIRING.signatures), 'gas.buy': count(first.buy.gas), 'gas.issue': count(first.issue!.gas), 'issue.link': first.issue!.explorer, 'books.issued': count(live.totals.issued),
+    'visits': String(visits.length), 'visits.rode': String(rode.length), 'visit.low': String(Math.floor(Math.min(...rode))), 'visit.high': String(Math.ceil(Math.max(...rode))),
+    'apps.at': `${new Date(json<{ at: string }>('apps.json').at).getUTCDate()} Dec 2026`,
+    'report.at': `${new Date(report.at).getUTCDate()} Dec 2026, ${report.at.slice(11, 16)} UTC`,
     'dead.code': String(dead.answers[0]!.code), 'dead.connections': String(dead.connectionsOfTheMainProcess.length),
     'version': `v${(JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }).version}`,
     'wallet.minutes': String(wallet.minutes), 'wallet.hosts': String(Object.keys(wallet.hostsTheWalletContactedItself).length), 'wallet.tickets': String(wallet.ticketsUsed),

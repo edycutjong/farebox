@@ -33,9 +33,15 @@ const table = (caption: string, head: string[], rows: Cell[][]) =>
     .join('')}</tbody></table></div>`;
 const clear = (caption: string, rows: Clear[]) => table(caption, ['Flow', 'Host', 'Why it is direct'], rows.map((r) => [r.flow, words(r.host), words(r.why)]));
 
+/** A transaction in an answer becomes a link to the explorer. */
+const answered = (answer: string): Cell => {
+  const tx = /0x[0-9a-f]{64}/.exec(answer)?.[0];
+  return tx ? link(`https://testnet.bscscan.com/tx/${tx}`, answer.replace(tx, `${tx.slice(0, 10)}…`)) : answer;
+};
+
 /** When and with what it was measured. */
 export const measured = () =>
-  `Two measurements, one machine: the local client on Node ${report.node}, ${day(report.at)}, and this page in ${tab.browser.replace(', headless', '')}, ${day(tab.at)}. The tickets in both were ours, bought on a local fork of BSC testnet: the contract is not on the live testnet yet. Every number comes from a file in the repository.`;
+  `Two measurements, one machine: the local client on Node ${report.node}, ${day(report.at)}, and this page in ${tab.browser.replace(', headless', '')}, ${day(tab.at)}. The tickets in both were ours, bought on BSC testnet, and one purchase is part of the first. Every number comes from a file in the repository.`;
 
 const runs = tab.runs.map((r) => r.measured);
 const ci = firewallRun(readFileSync(new URL('../evidence/firewall-ci.txt', import.meta.url), 'utf8'))!;
@@ -75,9 +81,9 @@ export function reportPage(): string {
     part(
       1,
       'Every connection',
-      table('Through the mixnet, local client', ['Flow', 'Host', 'Exit', 'Status', 'Answer'], report.rows.map((r) => [r.flow, r.host, r.exit ?? 'none', r.status ?? 'none', r.answer])),
+      table('Through the mixnet, local client', ['Flow', 'Host', 'Exit', 'Status', 'Answer'], report.rows.map((r) => [r.flow, r.host, r.exit ?? 'none', r.status ?? 'none', answered(r.answer)])),
       table(`Through the mixnet, this page. ${runs.length} clean profiles`, ['Flow', 'Host', 'Answer'], [...runs[0]!.timed.map((t) => [t.flow, t.host, t.answer]), ['echo check', runs[0]!.echo.service.replace('https://', ''), 'answered with the exit’s address']]),
-      p('The two broadcasts above are refused on purpose: their wallets hold no gas. One that went through, sponsored by MegaFuel and not a ticket purchase: ', link(wrote.explorer, `block ${wrote.block.toLocaleString('en-US')} on BSC testnet`), `, sent by a throwaway wallet through exit ${wrote.exit}. The link opens outside the mixnet.`),
+      p(`The purchase in this table is a real one: a test wallet of ours bought book ${report.purchase.book} on BSC testnet, `, link(`https://testnet.bscscan.com/tx/${report.purchase.buyTx}`, 'the payment'), ' and ', link(`https://testnet.bscscan.com/tx/${report.purchase.issueTx}`, 'the issue'), `, ${report.purchase.goodTickets} good tickets after ${report.purchase.seconds} s. Another write through the mixnet, sponsored by MegaFuel: `, link(wrote.explorer, `block ${wrote.block.toLocaleString('en-US')} on BSC testnet`), `, sent by a throwaway wallet through exit ${wrote.exit}. These links open outside the mixnet.`),
       '<div id="direct"></div>',
       clear('Direct, local client', nodeClearnet(names(entries), names([...new Set(report.baseline.connections.map((c) => c.replace(/^\w+ /, '')))]))),
       clear('Direct, this page', pageClearnet(names(pageEntries))),

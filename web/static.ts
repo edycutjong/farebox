@@ -61,15 +61,14 @@ function twoChains(): string {
   const block = Number(answer('ticketed read, opBNB testnet').match(/block (\d+)/)![1]).toLocaleString('en-US');
   const paid = (name: string, note: string) => stub({ serial: '', wallet: name, note });
   const when = new Date(at);
-  if (when.toISOString().slice(0, 10) !== '2026-12-22') throw new Error('routing-report.json is from another day: the caption under the two stubs says 22 Dec 2026');
-  return `<div class="pair">${paid('BSC testnet', 'balance, nonce, tokens')}${paid('opBNB testnet', `block ${block}`)}</div><p class="small">Two paid rides of one report run, 22 Dec 2026, ${when.toISOString().slice(11, 16)} UTC. The tickets were bought on a local fork.</p>`;
+  return `<div class="pair">${paid('BSC testnet', 'balance, nonce, tokens')}${paid('opBNB testnet', `block ${block}`)}</div><p class="small">Two paid rides of one report run, ${when.getUTCDate()} Dec 2026, ${when.toISOString().slice(11, 16)} UTC, with tickets bought on BSC testnet.</p>`;
 }
 
 /** The node keeps a card about its customers. This is the card about the node. */
 function nodeCard(): string {
-  const id = JSON.parse(evidence('erc8004.json')) as { agentId: number; registry: string; owner: string; note: string };
-  if (!id.note.includes('open: false')) throw new Error('the ERC-8004 record changed: the card on the front page says that no books are on sale');
-  const rows = [['registry', short(id.registry)], ['owner', short(id.owner)], ['books on sale', 'no, not yet']];
+  const id = JSON.parse(evidence('erc8004.json')) as { agentId: number; registry: string; owner: string; open: boolean };
+  if (!id.open) throw new Error('the ERC-8004 record changed: the card on the front page says that books are on sale');
+  const rows = [['registry', short(id.registry)], ['owner', short(id.owner)], ['books on sale', 'yes, on testnet']];
   return `<dl class="own"><dt class="who">ONE GATEWAY</dt><dd class="who">agent ${id.agentId}</dd>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
 }
 

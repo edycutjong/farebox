@@ -30,7 +30,7 @@
   <div class="say">
     <h1>Use a BNB node <em>without an account</em><br> that ties your <span class="nw">wallets together.</span></h1>
     <p class="lead">An API key is a customer number: every wallet you check goes on one card. With Farebox you pay with <strong>one-use tickets</strong> instead: punched while sealed, sent through the Nym mixnet. The farebox checks the ticket, <span class="nw">not the rider.</span></p>
-    <div class="acts"><button class="btn main" id="take">Try it live in this tab</button><span class="small aside" id="sale">No wallet, no funds. <span class="more">It reads a BSC testnet block through a Nym tunnel and shows what our gateway wrote down. </span>Tickets are not on sale yet.</span></div>
+    <div class="acts"><button class="btn main" id="take">Try it live in this tab</button><span class="small aside" id="sale">No wallet, no funds. <span class="more">You get 50 tickets from the contract on BSC testnet and pay for a transfer with them, all through Nym. </span>Our own test visits took {{visit.low}} to {{visit.high}} seconds.</span></div>
     <p class="small" id="odds"><strong>Tickets reduced linking, they did not stop it.</strong> In our own test, while the client stayed on, our attacker found {{busy.right}} of {{pairs}} pairs of wallets that belong together when 48 wallets were riding, and {{quiet.right}} of {{quiet.pairs}} when only 14 were. With an API key it found all {{pairs}}. <a class="nw" href="#numbers">All the numbers</a></p>
   </div>
   <figure class="machine" id="machine">
@@ -50,7 +50,7 @@
   <div class="say">
     <h2 id="how-title">Punched while it was sealed.</h2>
     <p class="lead">How can somebody check a ticket and not know who bought it? The operator punches the envelope. The hole goes through the ticket inside, and nobody at the counter has seen which ticket that is.</p>
-    <div class="acts"><button class="btn" id="punch">Punch one here</button><span class="small aside">Real arithmetic, in this tab, with a practice key. The real key’s other half goes into the contract, which runs on a local fork today.</span></div>
+    <div class="acts"><button class="btn" id="punch">Punch one here</button><span class="small aside">Real arithmetic, in this tab, with a practice key. The real key’s other half is in the contract on BSC testnet.</span></div>
     <dl class="rules">
       <dt>One hole for everyone</dt><dd>One key signs every ticket of a 60-day period. The punch says “paid”, never who.</dd>
       <dt>No day, no hour, no route</dt><dd>The columns down the sides stay unpunched. A date would be a mark.</dd>
@@ -103,12 +103,12 @@
     <h2 id="chain-title">BSC checks the punch.</h2>
     <p>The operator is paid by a contract, and only after BSC’s BLS12-381 precompiles have checked every signature of the book. No tickets within the hour: the buyer takes the money back.</p>
     <!--holes-->
-    <p class="small">In the contract, on a local fork, 1 pays the operator and 0 pays nobody. The precompiles it needs answer on live testnet and mainnet nodes. <code>FareboxBooks</code> itself is not on BSC testnet yet. On the fork, buying a book used {{gas.buy}} gas and issuing it {{gas.issue}}.</p>
+    <p class="small">In the contract, 1 pays the operator and 0 pays nobody. It runs on BSC testnet: <a href="{{issue.link}}" target="_blank" rel="noreferrer noopener">book 1</a> used {{gas.buy}} gas to buy and {{gas.issue}} to issue, all 50 signatures checked. The precompiles it needs answer on mainnet nodes too.</p>
   </div>
   <div><h3>One book, two chains</h3><p>opBNB has no such precompiles, so a book is bought on BSC. Its tickets pay on both.</p><!--two-chains--></div>
   <div><h3>You find it on chain</h3><p>The gateway’s <a href="https://testnet.bscscan.com/tx/0x197235706e3f2e5265952abdff359952b8dc2ab81e12002dc6ddcfa2e3029c1b" target="_blank" rel="noreferrer noopener">ERC-8004 record</a>, agent 3332, is live on BSC testnet. We published it, anybody can read it. The local client sends your calls only after the record has matched.</p><!--node-card--></div>
   <div><h3>A real transaction through Nym</h3><p>A throwaway wallet <a href="https://testnet.bscscan.com/tx/0x958857ecb839d2c2049617bdd1d44ab17d7f00a33b2da7bb4d4ec1c3beff06be" target="_blank" rel="noreferrer noopener">registered itself on BSC testnet</a> through one tunnel, gas paid by MegaFuel. Not a ticket purchase.</p></div>
-  <div><h3>Agents ride too</h3><p>BNB Chain’s own MCP server, one line patched, asked opBNB testnet and BSC testnet five things through farebox. No API key, five answers, on tickets from a local fork.</p></div>
+  <div><h3>Agents ride too</h3><p>BNB Chain’s own MCP server, one line patched, asked opBNB testnet and BSC testnet five things through farebox. No API key, five answers.</p></div>
 </section>
 
 <section class="run" id="run" aria-labelledby="run-title">
@@ -116,7 +116,7 @@
     <h2 id="run-title">Your wallet keeps its habits.</h2>
     <p>Point a wallet, a script or an agent at one address on your own machine. Each wallet you declare gets its own tunnel, five at most unless you raise the limit, and from two wallets up its own clock. A request that names two of them is refused.</p>
     <p><strong>Not hidden:</strong> what the wallet app asks by itself. MetaMask called {{wallet.hosts}} hosts of its own in {{wallet.minutes}} minutes.</p>
-    <p class="small">Recorded on 22 Dec 2026 with the live gateway and mixnet. The tickets were bought on the local fork.</p>
+    <p class="small">Recorded on {{apps.at}} with the live gateway, mixnet and tickets from BSC testnet.</p>
     <p class="acts"><a class="btn line" href="https://github.com/edycutjong/farebox#-getting-started" target="_blank" rel="noreferrer noopener">Run it yourself</a></p>
   </div>
   <details class="termbox" id="termbox" open><summary>The recorded run</summary><!--terminal--></details>
@@ -147,8 +147,8 @@
   <div>
     <details open><summary>Doesn’t the mixnet already solve this?</summary><p>It hides your IP address. In the key run above the requests came through the mixnet too, and one key still put four wallets on one card.</p></details>
     <details><summary>So my wallets can’t be linked any more?</summary><p>They can. Tickets reduced linking, they did not stop it. Most of the drop comes from each wallet’s own random timer, and only while the client stays on.</p></details>
-    <details><summary>What is live, and what is not yet?</summary><p>Live: the gateway, the mixnet, the tunnel in this page, the ERC-8004 record, and reads on BSC and opBNB, so far with our own tickets only. On a local fork: the ticket contract and every purchase, until the contract is on BSC testnet. So nobody outside can buy a ticket today.</p></details>
-    <details><summary>Could the operator punch my ticket with a special hole?</summary><p>Each epoch’s key is fixed in the contract, and the contract refuses the same key twice. The client checks every ticket against it before you ride, and will read it from two public nodes once the contract is on BSC testnet. Today that is a local fork.</p></details>
+    <details><summary>What is live, and what is not yet?</summary><p>Live on BSC testnet: the ticket contract, every purchase, the gateway’s ERC-8004 record and the transfer you send here. The gateway also reads opBNB and both mainnets. When this page was built, every one of the {{books.issued}} books had gone to a test wallet of ours. Older: the linking test ran on tickets from a local fork. Not yet: a contract on BSC mainnet, a gateway run by somebody else, an audit.</p></details>
+    <details><summary>Could the operator punch my ticket with a special hole?</summary><p>Each epoch’s key is fixed in the contract, and the contract refuses the same key twice. The client reads it from two public nodes that we do not run, and checks every ticket against it before you ride.</p></details>
     <details><summary>What happens when the mixnet is down?</summary><p>Nothing is sent. In our test we killed every tunnel: the local endpoint answered {{dead.code}}, and its main process opened {{dead.connections}} connections.</p></details>
     <details><summary>What does privacy cost me?</summary><p>About a second a request, {{tunnel.start}} to start a tunnel, and tickets: MetaMask with one wallet used {{wallet.tickets}} in {{wallet.minutes}} minutes. With two or more wallets, balances are 30 minutes old on average and sometimes much older, and a wallet you add later waits up to 7 days for its first answer (<code>farebox live</code> skips the wait).</p></details>
   </div>

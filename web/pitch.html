@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Farebox in ten slides</title>
-<meta name="description" content="One-use tickets for BNB nodes, sent through the Nym mixnet: the idea, what we measured with 48 wallets and with 14, and what is not live yet.">
+<meta name="description" content="One-use tickets for BNB nodes, sent through the Nym mixnet: the idea, what we measured with 48 wallets and with 14, and what it does not hide.">
 <meta property="og:title" content="Farebox in ten slides">
-<meta property="og:description" content="One-use tickets for BNB nodes, sent through the Nym mixnet: the idea, what we measured, and what is not live yet.">
+<meta property="og:description" content="One-use tickets for BNB nodes, sent through the Nym mixnet: the idea, what we measured, and what it does not hide.">
 <meta property="og:site_name" content="Farebox">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://farebox-bnb.vercel.app/pitch">
@@ -84,8 +84,8 @@
   <h2>All {{requests}} requests left through Nym.</h2>
   <!--board-->
   <div class="under"><p><b>Outside, and why:</b> Nym’s node list and entry gateway, with their name lookups: they are the tunnel. This page’s own files. Your wallet’s own hosts. The report’s own direct timings, taken to compare.</p></div>
-  <p class="fine">{{requests}} requests of our report script, 22 Dec 2026, 22:09 UTC, with tickets bought on a local fork. evidence/routing-report.json</p>
-  <aside class="notes"><p>One request of each kind from one run of the report script: reads, a token approval sent as a stand-in for the purchase, the request to issue, the record on chain, the log. The same script also times more requests, and asks directly, on purpose, to compare.</p><p>MetaMask also calls hosts of its own, nodes and other services: 12 in ten minutes. Farebox cannot hide those, and the report says so.</p></aside>
+  <p class="fine">Our report script, {{report.at}}, one real purchase among them. evidence/routing-report.json</p>
+  <aside class="notes"><p>One request of each kind from one run of the report script: reads, a real purchase of a book on BSC testnet, the request to issue it, the record on chain, the log. The same script also times more requests, and asks directly, on purpose, to compare.</p><p>MetaMask also calls hosts of its own, nodes and other services: 12 in ten minutes. Farebox cannot hide those, and the report says so.</p></aside>
 </section>
 
 <section class="frame f-caught" id="s8" data-name="Report" aria-label="Slide 8 of 10">
@@ -99,25 +99,25 @@
 <section class="frame f-bnb" id="s9" data-name="BNB Chain" aria-label="Slide 9 of 10">
   <div class="words"><h2>BSC checks the punch.</h2><!--holes--></div>
   <ul class="parts">
-    <li><i>Live</i><p><b>BLS12-381 precompiles</b> 50 punches, one pairing, by our script</p></li>
-    <li class="fork"><i>Local fork</i><p><b>FareboxBooks</b> our contract: pays only if all are good</p></li>
-    <li class="canary"><i>Live</i><p><b>opBNB reads</b> paid from the same book</p></li>
-    <li><i>Live</i><p><b>ERC-8004 record</b> agent 3332, BSC testnet</p></li>
-    <li><i>Live</i><p><b>A transaction through Nym</b> BSC testnet, gas by MegaFuel</p></li>
-    <li><i>Live</i><p><b>BNB Chain’s MCP server</b> five answers on two testnets, no API key</p></li>
+    <li><i>1 pairing</i><p><b>BLS12-381 precompiles</b> check all 50 punches at once</p></li>
+    <li><i>{{books.issued}} books</i><p><b>FareboxBooks</b> on BSC testnet: pays only if all are good</p></li>
+    <li class="canary"><i>1 book</i><p><b>opBNB reads</b> paid from the same book as BSC</p></li>
+    <li><i>no. 3332</i><p><b>ERC-8004 record</b> says what the gateway sells</p></li>
+    <li><i>1 write</i><p><b>MegaFuel</b> paid the gas, Nym carried it</p></li>
+    <li><i>5 of 5</i><p><b>BNB Chain’s MCP server</b> tool calls answered, no API key</p></li>
   </ul>
-  <p class="fine">Tickets used live were bought on the local fork: the contract is not on BSC testnet yet. evidence/precompiles.json, gas.json</p>
-  <aside class="notes"><p>One pairing checks a whole book, so in the contract the buyer’s money moves only when all fifty tickets are good. Otherwise the buyer takes it back after an hour. On the fork, buying used {{gas.buy}} gas and issuing {{gas.issue}}.</p><p>The contract runs on a local fork today. The record and the transaction are on the explorer. The other live parts are in the evidence folder, each with its script.</p></aside>
+  <p class="fine">All six live on testnet, 23 Dec 2026, with our own test wallets. evidence/</p>
+  <aside class="notes"><p>One pairing checks a whole book, so in the contract the buyer’s money moves only when all fifty tickets are good. Otherwise the buyer takes it back after an hour. Book 1 on BSC testnet used {{gas.buy}} gas to buy and {{gas.issue}} to issue.</p><p>The contract, every book, the record and the transaction are on the explorer. The other live parts are in the evidence folder, each with its script.</p></aside>
 </section>
 
 <section class="frame f-ride dark" id="s10" data-name="Ride" aria-label="Slide 10 of 10">
   <div class="words"><h2>Try it live. No wallet.</h2>
-  <p class="lead">Your tab reads a BSC testnet block through Nym and shows what our gateway wrote down.</p>
+  <p class="lead">Your tab gets 50 tickets, pays for a BSC testnet transfer with them, and shows what our gateway wrote down.</p>
   <div class="go"><div class="qr"><!--qr--></div><p><a href="/">farebox-bnb.vercel.app</a><a href="https://github.com/edycutjong/farebox" target="_blank" rel="noreferrer noopener">github.com/edycutjong/farebox</a></p></div>
-  <p class="next"><b>Next:</b> the contract on BSC testnet, gateways run by other people, an audit.</p></div>
+  <p class="next"><b>Next:</b> gateways run by other people, then an audit.</p></div>
   <p class="lidded">The farebox checks the ticket, not the rider.</p><div class="sink" aria-hidden="true"><!--last-ticket--></div>
   <p class="fine">Farebox {{version}}. Tickets and transactions on testnet only, no real money, not audited. MIT licence.</p>
-  <aside class="notes"><p>Open it on your laptop and give it a minute, or a little more if the first way in stays silent: the tunnel starts, the drums turn to a block, and the card shows the row our gateway wrote: an exit’s address, no key, no name.</p><p>The farebox checks the ticket, not the rider.</p></aside>
+  <aside class="notes"><p>Open it on your laptop and give it two to three minutes: our own visits took {{visit.low}} to {{visit.high}} seconds from the first page to the transfer. At the end the page shows the rows our gateway wrote: an exit’s address, no key, no name.</p><p>The farebox checks the ticket, not the rider.</p></aside>
 </section>
 
 <nav class="book" id="book" aria-label="Slides"></nav>
