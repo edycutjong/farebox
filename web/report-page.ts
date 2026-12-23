@@ -47,6 +47,7 @@ const runs = tab.runs.map((r) => r.measured);
 const ci = firewallRun(readFileSync(new URL('../evidence/firewall-ci.txt', import.meta.url), 'utf8'))!;
 const leaks: Cell[][] = [
   ...planted.planted.map((x) => [`local client, ${x.where}`, x.planted, `Bypass check printed: ${x.verdict}`, caught(x.caught.length > 0)]),
+  ['local client, a library’s own lookup (ERC-3668)', 'viem readContract', `Bypass check printed: ${planted.contractThatAsksForALookup.viemDefault.verdict}. Farebox switches that lookup off`, caught(planted.contractThatAsksForALookup.viemDefault.connections.length > 0)],
   ['local client, CI container behind a firewall', ci.planted, `Firewall: ${ci.stopped}. Bypass check printed: ${ci.caught}`, caught(true)],
   ['this page, its own code', 'new WebSocket()', runs[0]!.planted.guard, caught(runs.every((r) => r.planted.guard !== ''), 'BLOCKED')],
   ['this page, past its own guard', 'fetch() to a BSC node', runs[0]!.planted.policy ?? 'not blocked', caught(runs.every((r) => !r.planted.leaked), 'BLOCKED')],
@@ -66,7 +67,7 @@ export function inShort(): string {
     ),
     row('What a server sees', `<p>The address of an exit, in ${checks} of ${checks} checks. <a href="#part-2">The addresses</a></p>`),
     row('Leaks we planted', `<p>${leaks.length} of ${leaks.length} caught or blocked. <a href="#part-3">What we tried</a></p>`),
-    row('What it costs', `<p>About a second a request: medians from ${known['mixnet.low']} to ${known['mixnet.high']} ms in the client, ${known['direct.low']} to ${known['direct.high']} ms direct. <a href="#part-4">The timings</a></p>`),
+    row('What it costs', `<p>Medians from ${known['mixnet.low']} to ${known['mixnet.high']} ms a request in the client, ${known['direct.low']} to ${known['direct.high']} ms direct. <a href="#part-4">The timings</a></p>`),
   ].join('')}</dl>`;
 }
 

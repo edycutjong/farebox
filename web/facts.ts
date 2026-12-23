@@ -41,17 +41,18 @@ export function facts(): Record<string, string> {
   const dead = json<{ connectionsOfTheMainProcess: string[]; answers: { code: number }[] }>('fail-closed.json');
   const wallet = json<{ minutes: number; ticketsUsed: number; hostsTheWalletContactedItself: Record<string, number> }>('wallet-session.json');
   const run = json<{ windowMs: number }>('linking/final-1/run-tickets-own-clock.json');
-  const planted = json<{ planted: { verdict: string }[]; allCaught: boolean }>('planted.json');
-  if (!planted.allCaught || planted.planted.some((p) => !p.verdict.startsWith('FAIL'))) throw new Error('planted.json: a planted leak was not caught');
+  const planted = json<{ planted: { verdict: string }[]; contractThatAsksForALookup: { viemDefault: { verdict: string } }; allCaught: boolean }>('planted.json');
+  if (!planted.allCaught || !planted.contractThatAsksForALookup.viemDefault.verdict.startsWith('FAIL') || planted.planted.some((p) => !p.verdict.startsWith('FAIL'))) throw new Error('planted.json: a planted leak was not caught');
   if (!firewallRun(read('firewall-ci.txt')) || !tabs.every(({ measured: { planted: p } }) => p.guard && p.policy && !p.leaked)) throw new Error('a leak planted in CI or in the page got out');
   // The gateway decides when the page runs; this is how the page stands before it has asked. The local test build has a counter that sells.
   const closed = !process.env.VITE_DIRECT && !json<{ open: boolean }>('erc8004.json').open;
-  const live = json<{ note: string; totals: { issued: number }; books: { id: number; outcome: string; buy: { gas: number }; issue?: { gas: number; explorer: string }; refund?: { explorer: string } }[] }>('live-books.json');
+  const live = json<{ note: string; totals: { books: number; issued: number; refunded: number }; books: { id: number; outcome: string; buy: { gas: number }; issue?: { gas: number; explorer: string }; refund?: { explorer: string } }[] }>('live-books.json');
   const refunded = live.books.find((b) => b.refund)?.refund;
   if (!refunded) throw new Error('live-books.json: the front page links to a refund that happened');
   const first = live.books.find((b) => b.id === 1)!;
   if (!live.note.startsWith('Every buyer up to this block was a test wallet of ours')) throw new Error('live-books.json: the front page says that every buyer so far was us');
-  const visits = json<{ runs: { outcome: string; transferS?: number }[] }>('clean-browser.json').runs;
+  const trip = json<{ at: string; seconds: number; transfer: { link: string } }>('journey.json');
+  const visits = json<{ runs: { outcome: string; transferS?: number; transfer?: string }[] }>('clean-browser.json').runs;
   const rode = visits.filter((v) => v.outcome === 'transfer sent').map((v) => v.transferS!);
   if (rode.length < 4) throw new Error('clean-browser.json: fewer than four visits got as far as a transfer, and the front page says how long it takes');
   return {
@@ -61,7 +62,7 @@ export function facts(): Record<string, string> {
     'ride.aboard': closed ? ' hidden' : '',
     'ride.books': closed ? 'Test books are not on sale right now. A look at the latest block is free at the counter.' : 'Books of test tickets are free at the counter.',
     // Those of the local client, one in CI behind a firewall, two in the page. /report lists them.
-    'planted': String(planted.planted.length + 3),
+    'planted': String(planted.planted.length + 4),
     // report/src/linking/plan.ts: the clock's mean is a fifth of the window.
     'window': String(run.windowMs / 1000), 'clock.run': String(run.windowMs / 5000),
     'key.right': count(key.right), 'pairs': count(busy.truePairs),
@@ -72,9 +73,9 @@ export function facts(): Record<string, string> {
     'requests': String(report.rows.length),
     'tunnel.start': `${(median(report.tunnels.map((t) => t.readyMs)) / 1000).toFixed(1)} s`,
     'direct.requests': String(direct_.length), 'profiles': String(profiles),
-    'signatures': String(curve[0]!.PAIRING.signatures), 'gas.buy': count(first.buy.gas), 'gas.issue': count(first.issue!.gas), 'issue.link': first.issue!.explorer, 'refund.link': refunded.explorer, 'books.issued': count(live.totals.issued),
-    'visits': String(visits.length), 'visits.rode': String(rode.length), 'visit.low': String(Math.floor(Math.min(...rode))), 'visit.high': String(Math.ceil(Math.max(...rode))),
-    'apps.at': `${new Date(json<{ at: string }>('apps.json').at).getUTCDate()} Dec 2026`,
+    'signatures': String(curve[0]!.PAIRING.signatures), 'gas.buy': count(first.buy.gas), 'gas.issue': count(first.issue!.gas), 'issue.link': first.issue!.explorer, 'refund.link': refunded.explorer, 'books.issued': count(live.totals.issued), 'books.sold': count(live.totals.books), 'books.refunded': count(live.totals.refunded),
+    'visits': String(visits.length), 'visits.rode': String(rode.length), 'visit.low': String(Math.floor(Math.min(...rode))), 'visit.high': String(Math.ceil(Math.max(...rode))), 'visit.last': visits.filter((v) => v.outcome === 'transfer sent').at(-1)!.transfer!,
+    'trip.at': `${new Date(trip.at).getUTCDate()} Dec 2026`, 'trip.minutes': String(Math.ceil(trip.seconds / 60)), 'trip.link': trip.transfer.link,
     'report.at': `${new Date(report.at).getUTCDate()} Dec 2026, ${report.at.slice(11, 16)} UTC`,
     'dead.code': String(dead.answers[0]!.code), 'dead.connections': String(dead.connectionsOfTheMainProcess.length),
     'version': `v${(JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }).version}`,

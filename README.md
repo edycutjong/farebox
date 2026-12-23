@@ -25,7 +25,9 @@
 
 </div>
 
-**Tickets reduced linking, they did not stop it.** We played a nosy node provider against simulated customers of ours and tried to work out from its logs which wallets belong to the same person. While the client stayed on, our attacker found **41 of 126** such pairs with 48 wallets active, and **59 of 84** with only 14 active. With an API key it found all 126. Most of the drop comes from each wallet's own random timer, not from tickets alone. [The table and its limits](#-2--routing-report-25).
+Your wallet asks a BNB node about your addresses all day, and an API key ties all of them to one customer, even through a mixnet. Farebox pays for each request with a **one-use blind ticket** and sends it through **Nym**, from a local endpoint your wallet already understands. It is live on BSC testnet: [take 50 free test tickets in your browser](https://farebox-bnb.vercel.app), no wallet needed. Every flow, what stays outside the mixnet and why, and what we did to catch a leak: [the routing report](docs/ROUTING-REPORT.md).
+
+**Tickets reduced linking, they did not stop it.** We played a nosy node provider and tried to work out from our gateway's log which wallets belong to the same person. With 48 simulated wallets active the attacker found **41 of 126** such pairs; with 14 it found **59 of 84**. With an API key it found all 126. The conditions: runs of 90 seconds, the client always on, its timers sped up from 30 minutes to 18 seconds, 5 exits shared by all wallets, tickets from a local fork. Most of the drop comes from the timers, not from tickets alone. [The table and its limits](#-2--routing-report-25).
 
 ---
 
@@ -35,7 +37,7 @@
 
 The live page in two tabs, at real speed, cut between shots; the signs, result panels, pointer and covers are added. The traffic is a recorded run over the real mixnet with our own 48 test wallets and our gateway, the only one; of three runs, the one where the node did best ([every run](evidence/linking/per-trace.json)). The attacker runs in the tab. Most of the drop comes from random timing: with tickets, and no two wallets of one person on the same tunnel, 77.4% of the pairs the node named were right; adding a random timer per wallet brought that to 7.9%. The client stayed on throughout. A missed pair is not hidden: two public rules of our client name all 126, among 1,428 wrong ones.
 
-**Try it yourself, no wallet and no funds:** [farebox-bnb.vercel.app](https://farebox-bnb.vercel.app). Drop four tickets and see what is left on the node's card, then pull the lever and watch the attacker draw its links in your tab. **Try it live in this tab** opens a real Nym tunnel in the page, gets you a book of 50 tickets from the contract on BSC testnet, sends a real transfer paid with them, and shows you the rows our gateway wrote about you. Our own test visits took 128 to 149 seconds. On [the ride page](https://farebox-bnb.vercel.app/ride), **Try to cheat** makes two direct requests on purpose, and both are stopped.
+**Try it yourself, no wallet and no funds:** [farebox-bnb.vercel.app](https://farebox-bnb.vercel.app). Drop four tickets and see what is left on the node's card, then pull the lever and watch the attacker draw its links in your tab. **Try it live in this tab** opens a real Nym tunnel in the page, gets you a book of 50 tickets from the contract on BSC testnet, sends a real transfer paid with them, and shows you the rows our gateway wrote about you. Our own test visits took 128 to 149 seconds. On [the ride page](https://farebox-bnb.vercel.app/ride), **Try to go around the mixnet** makes two direct requests on purpose, and both are stopped.
 
 ## 💡 The Problem & Solution
 
@@ -48,11 +50,13 @@ Your wallet asks a node about your addresses all day. Hiding your IP address doe
 Farebox pays for node access with **one-use blind tickets** instead of an account. You point your wallet at `http://127.0.0.1:8545` and tell Farebox which wallets are yours.
 
 - **Tickets.** You buy a *book* of 50 at once. The operator signs them without seeing them (blind BLS signatures), so at the gate the node can check that a ticket was bought, and the ticket itself does not say which purchase it came from. [Timing still can](#-honest-limits-10).
-- **A tunnel per wallet.** Each of your wallets goes through its own Nym mixnet tunnel, so no two share an exit.
+- **A tunnel per wallet.** Each of your wallets goes through its own Nym mixnet tunnel. If a new tunnel lands on an exit that already served another of your wallets, farebox drops it and opens another ([client/src/lanes.ts](client/src/lanes.ts#L80)).
 - **A clock per wallet.** With two or more wallets, each is refreshed on its own random timer, so they do not move together.
 - **A BSC contract guards the money**, live on BSC testnet. `FareboxBooks` pays the operator only after it has checked all 50 signatures on chain, and lets the buyer claim the money back if the operator never issues them.
 
 The node you pay is our gateway. The BNB Chain nodes behind it see only the gateway.
+
+**Why not a free node without a key?** If one is enough for you, ask it through Nym directly: that is simpler, and with the same tunnels and timers it learns no more than our gateway does ([the study has that row](docs/LINKING-STUDY.md)). But a free node has little except your IP address to limit callers by, and behind Nym you share yours with strangers: from Nym exits, dRPC's free nodes refused our 1st call on mainnet and our 17th on testnet, while BNB Chain's and PublicNode's answered all 200 ([docs/DX-REPORT.md](docs/DX-REPORT.md)). Tickets are for a node that wants to be paid, or to limit use, and would otherwise hand out API keys.
 
 ### Prior work
 
@@ -93,13 +97,15 @@ The track's four criteria, in order, each with where to check it.
 |---|---|
 | Nym's API and the entry gateway | they are the tunnel; the entry gateway sees your address and not where a request goes |
 | The system's DNS lookup for those two | names of the tunnel's own hosts only |
-| The web page's files, its `sw.js` update check on each open, and the browser's DNS lookup of the page's and the tunnel's hosts | a page has to come from somewhere: our web host sees your address and the time of the visit, no question and no wallet. That host is us, so we could match a visit by time to a purchase or a request |
+| The web page's files, its `sw.js` update check (at most once an hour), and the browser's DNS lookup of the page's and the tunnel's hosts | a page has to come from somewhere: our web host sees your address and the time of the visit, no question and no wallet. That host is us, so we could match a visit by time to a purchase or a request |
 | `api.ipify.org` on the `/baseline` page | on click only, to show what a direct call gives away |
 | Explorer and repository links, `npm install` (npm registry, GitHub) | only when you open or run them |
 | The direct baseline | only the two report scripts (`npm run report -- BOOKFILE` and `npm run web:report`), to have something to compare with |
 | Our gateway to BNB nodes, its database and Nym's exit list | these hops come after the mixnet, so none carries your IP address |
 
-A browser wallet also contacts its own default nodes, which farebox cannot hide: in ten minutes MetaMask contacted 12 hosts directly ([evidence/wallet-session.json](evidence/wallet-session.json)).
+A browser wallet also contacts its own default nodes, which farebox cannot hide: in ten minutes MetaMask contacted 12 hosts directly. None of them is a BNB Chain node: they serve other networks and MetaMask's own services. All its BSC questions, 43 requests, went through farebox ([evidence/wallet-session.json](evidence/wallet-session.json)).
+
+**See it for your own visit:** [the ride page](https://farebox-bnb.vercel.app/ride) lists every request your visit sent through Nym, with the address the other end saw, and what stays outside the tunnel and why.
 
 ### 📈 2 · Routing report (25%)
 
@@ -122,9 +128,11 @@ A browser wallet also contacts its own default nodes, which farebox cannot hide:
 | **Farebox**: the same, and each wallet on its own clock | 48 | 41 of 126 | 7.9% | 3.7% |
 | **Farebox**, few people awake | 14 | 59 of 84 | 29.8% | 15.4% |
 
-**What holds:** suppose the attacker names only pairs it can get right 9 times in 10. While the client stays on, it then finds none with 48 wallets active and 1 (of 84) with 14. With an API key it finds all 126.
+**Where it holds:** suppose the attacker names only pairs it can get right 9 times in 10. While the client stays on, it then finds none with 48 wallets active and 1 (of 84) with 14. With an API key it finds all 126.
 
-**What does not:** 16 of the 60 simulated people with several wallets had every one of their pairs named, among wrong names. Try your own attacker on the same logs: `npm run attack -- --attacker ./yours.mjs`.
+**What does not:** 16 of the 60 simulated people with several wallets had every one of their pairs named, among wrong names. Every table, the simulations and a second attacker are in [docs/LINKING-STUDY.md](docs/LINKING-STUDY.md). Try your own on the same logs: `npm run attack -- --attacker ./yours.mjs`.
+
+**From outside, every request looks the same.** All 10,484 requests that reached our gateway through the mixnet, from the web page and from the local client, carried one TLS fingerprint (JA4), one user-agent and the same header names, because the Nym package makes the TLS connection itself ([evidence/fingerprint.json](evidence/fingerprint.json)).
 
 ### ⚡ 3 · End-to-end on BNB Chain (25%)
 
@@ -133,7 +141,7 @@ A browser wallet also contacts its own default nodes, which farebox cannot hide:
 | Local endpoint with `cast` and viem | works on live tunnels and the live gateway ([evidence/apps.json](evidence/apps.json)); MetaMask through a call recorder ([evidence/wallet-session.json](evidence/wallet-session.json)) |
 | Reads on BSC and opBNB | live through the gateway, testnets and mainnets ([part 1](docs/ROUTING-REPORT.md#1-every-connection)) |
 | A real transaction through the mixnet | [one on BSC testnet](https://testnet.bscscan.com/tx/0x958857ecb839d2c2049617bdd1d44ab17d7f00a33b2da7bb4d4ec1c3beff06be): a throwaway wallet registering in ERC-8004, sponsored by MegaFuel and sent by a test script ([report/src/live-write.ts](report/src/live-write.ts)), not by `farebox run`. **Not a ticket purchase** |
-| **Buying, riding, sending: the whole flow** | **live on BSC testnet over the mixnet.** In five clean browser profiles, with no wallet, each visit got a book of 50 tickets from the contract and paid with them for a real transfer, in 128 to 149 s ([evidence/clean-browser.json](evidence/clean-browser.json)). Every book so far went to a test wallet of ours ([evidence/live-books.json](evidence/live-books.json)) |
+| **Buying, riding, sending: the whole flow** | **live on BSC testnet over the mixnet.** In five clean browser profiles, with no wallet, each visit got a book of 50 tickets from the contract and paid with them for a real transfer, in 128 to 149 s ([evidence/clean-browser.json](evidence/clean-browser.json)). All 23 books so far went to test wallets of ours: 22 issued, 1 refunded ([evidence/live-books.json](evidence/live-books.json)) |
 | The same flow, tested on a local fork | `npm run web:e2e`, **without** the mixnet, for the states a live run cannot force: a crash after paying, a lost answer, a used-up hour. It needs our test keys, so it does not run from a fresh clone |
 
 ### 🧱 4 · Use of the BNB stack (20%)
@@ -144,7 +152,7 @@ A browser wallet also contacts its own default nodes, which farebox cannot hide:
 | **`FareboxBooks`, live on BSC testnet** | escrow, issue-then-pay, refund: [book 1 bought](https://testnet.bscscan.com/tx/0xe5a8ae1ba7c7bb0f3315b362b805f356d5453a54f64b347f3c8f5555c3754da1), [issued after the contract checked all 50 signatures](https://testnet.bscscan.com/tx/0x9df0fc503a557d80ae314134ba026b3f7a22dce6fc3dd1bbdc8175da18ea2fca) for 1,214,169 gas. A book we spoiled on purpose was never signed, and its buyer [took the money back](https://testnet.bscscan.com/tx/0x04e16afa9249d003881f75b6c42be472ce5cd32ae44d0a15f1d885901151af63) after the hour | [evidence/live-books.json](evidence/live-books.json) |
 | **opBNB** | reads for agents: one book, bought through the BSC contract, paid for a request on BSC testnet and for one on opBNB testnet | [evidence/routing-report.json](evidence/routing-report.json) |
 | **[`@bnb-chain/mcp`](https://github.com/bnb-chain/bnbchain-mcp)** | BNB Chain's MCP server with a one-line patch: farebox answered five tool calls from our test script with data fetched over the mixnet (some from its short cache), no API key | [docs/MCP.md](docs/MCP.md) |
-| **ERC-8004** ([spec](https://eips.ethereum.org/EIPS/eip-8004)) | the gateway's public record, which the local client checks before it sends or buys (the web page does not) | [evidence/erc8004.json](evidence/erc8004.json) |
+| **ERC-8004** ([spec](https://eips.ethereum.org/EIPS/eip-8004)) | the gateway's public record. The local client checks it before it sends or buys, the web page before it orders a book: it must name this gateway and this contract | [evidence/erc8004.json](evidence/erc8004.json) |
 | **MegaFuel** | sponsored the three ERC-8004 transactions of the gateway and the registration above | [evidence/live-write.json](evidence/live-write.json) |
 
 **The recorded MCP run** (live gateway and mixnet, reads only): `get_latest_block`, `get_chain_info` and `get_erc20_token_info` on opBNB testnet, then `get_latest_block` and `get_erc20_token_info` on BSC testnet. All five answered ([evidence/mcp-session.json](evidence/mcp-session.json)).
@@ -167,7 +175,7 @@ The counter gives 20 test books an hour, and a few more are held back for the ju
 
 | Metric | Value |
 |---|---|
-| TypeScript tests | 188, in 21 files |
+| TypeScript tests | 193, in 22 files |
 | Contract tests (Foundry, with fuzz and invariants) | 36 |
 | CI | lint, types, tests, a web build, `npm audit`, a gitleaks scan of the whole history, slither ([no medium or high finding](docs/SECURITY-REVIEW.md)), a firewall container and a byte-for-byte reproduction of the linking scores. CodeQL starts when the repository is public |
 
@@ -195,7 +203,7 @@ The counter gives 20 test books an hour, and a few more are held back for the ju
 6. **Leave the client on.** Our simulation says a client that runs 45 minutes a day is linked almost completely after ten days. A second simulation missed our accuracy check, so read this as a warning, not a measurement.
 7. **A missed pair is not a hidden pair.** Two rules of our client are public: wallets of one person never share an exit, and only people with several wallets are on a clock. Using only these, someone names all 126 pairs among 1,554 guesses (8.1% right); with 14 wallets awake, 24.6% are right.
 8. **A wallet you did not declare is not protected**, and when your tickets run out all your wallets go silent together, which links them.
-9. **Privacy costs time and tickets:** about a second a request; about 14 s to start a tunnel (median), longer when a try fails (each is dropped after 60 s, up to four tries). With two or more wallets, balances are 30 minutes old on average and sometimes much older. On a first start, the first new wallet waits about half an hour on average for its first answer; every other new wallet, including one you add later (run `farebox start`), waits a random time of up to 7 days (`farebox live` skips the wait). With MetaMask and one wallet we measured 26 tickets in 10 minutes; at that rate a book of 50 lasts about 19 minutes.
+9. **Privacy costs time and tickets:** 0.7 to 1.5 seconds a request (medians); about 14 s to start a tunnel (median), longer when a try fails (each is dropped after 60 s, up to four tries). With two or more wallets, balances are 30 minutes old on average and sometimes much older. On a first start, the first new wallet waits about half an hour on average for its first answer; every other new wallet, including one you add later (run `farebox start`), waits a random time of up to 7 days (`farebox live` skips the wait). With MetaMask and one wallet we measured 26 tickets in 10 minutes; at that rate a book of 50 lasts about 19 minutes.
 10. **Testnet software, not audited.** One machine, one day, one place for the measurements.
 
 ## 🚀 Getting Started

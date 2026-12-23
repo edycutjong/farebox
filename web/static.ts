@@ -72,16 +72,29 @@ function nodeCard(): string {
   return `<dl class="own"><dt class="who">ONE GATEWAY</dt><dd class="who">agent ${id.agentId}</dd>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
 }
 
-/** The terminal: lines as they were recorded. Where some are left out an ellipsis stands. The last call went to a second start, with two wallets. */
+/**
+ * The terminal: lines as they were recorded, in one sitting that begins with nothing and ends with a mined transfer. An ellipsis stands
+ * where lines or the middle of a long number are left out. The last call is from another recording, with two wallets.
+ */
 function terminal(): string {
-  const run = JSON.parse(evidence('apps.json')) as { steps: { command: string; output: string }[]; fareboxPrinted: string[] };
-  const said: string[] = [];
-  for (const l of run.fareboxPrinted) if (!/tunnel options|no clock needed/.test(l)) said.push(l); else if (said.at(-1) !== '…') said.push('…');
-  const step = (c: string) => run.steps.find((s) => s.command.startsWith(c))!;
-  const show = ({ command, output }: { command: string; output: string }) => `<p class="l cmd">${text(command)}</p><p class="l${output.startsWith('Error') ? ' no' : ''}">${text(output)}</p>`;
-  const refused = step('cast call 0x337610d27c682E347C9cD60BD4b3b107C9d34dDd allowance');
-  if (!refused.command.includes(':18546') || !step('cast balance').command.includes(':18545')) throw new Error('apps.json: the refused call was not made at a second start');
-  return `<div class="term" id="term" tabindex="0" role="region" aria-label="Recorded terminal session"><p class="t">farebox run, one wallet</p>${said.map((l) => `<p class="l">${text(l)}</p>`).join('')}<p class="t">Your usual tools</p><p class="l">…</p>${show(step('cast block-number'))}${show(step('cast balance'))}<p class="l">…</p><p class="t">Started again, two wallets</p>${show(refused)}</div>`;
+  interface Step { command: string; output: string }
+  const trip = JSON.parse(evidence('journey.json')) as { pass: boolean; steps: Step[]; fareboxRunPrinted: string[] };
+  const two = JSON.parse(evidence('apps.json')) as { steps: Step[] };
+  const short = (s: string) => text(s.replaceAll(/0x([0-9a-f]{4})[0-9a-f]{32,60}([0-9a-f]{4})\b/gi, '0x$1…$2'));
+  const lines = (all: string[], skip: RegExp) => {
+    const said: string[] = [];
+    for (const l of all) if (!skip.test(l)) said.push(l); else if (said.at(-1) !== '…') said.push('…');
+    return said.map((l) => `<p class="l">${short(l)}</p>`).join('');
+  };
+  const show = ({ command, output }: Step) => `<p class="l cmd">${short(command)}</p><p class="l${output.startsWith('Error') ? ' no' : ''}">${short(output)}</p>`;
+  const [buy, ...rest] = trip.steps;
+  const send = rest.at(-1)!;
+  const refused = two.steps.find((s) => s.command.startsWith('cast call') && s.command.includes('allowance'))!;
+  if (!trip.pass || buy!.command !== 'farebox buy --test' || !send.command.startsWith('cast send') || !refused.output.includes('-32053')) throw new Error('the terminal on the front page: the recordings changed');
+  const receipt = JSON.parse(send.output) as { status: string; transactionHash: string; blockNumber: string };
+  if (receipt.status !== '0x1') throw new Error('journey.json: the transfer was not mined');
+  const mined = { command: send.command, output: `{…"status":"${receipt.status}",…"transactionHash":"${receipt.transactionHash}",…"blockNumber":"${receipt.blockNumber}",…}` };
+  return `<div class="term" id="term" tabindex="0" role="region" aria-label="Recorded terminal session"><p class="t">Fifty tickets, no wallet needed</p><p class="l cmd">${text(buy!.command)}</p>${lines(buy!.output.split('\n'), /secret tickets|new buyers/)}<p class="t">farebox run, one new wallet</p>${lines(trip.fareboxRunPrinted, /tunnel options|no clock needed/)}<p class="t">Your usual tools</p>${rest.slice(0, -1).map(show).join('')}${show(mined)}<p class="t">Another start, with two wallets</p>${show(refused)}</div>`;
 }
 
 const NAMES: Record<string, string> = {

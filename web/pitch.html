@@ -54,14 +54,30 @@
 </section>
 
 <section class="frame f-line" id="s4" data-name="Line" aria-label="Slide 4 of 10">
-  <h2>Nobody on the way sees both.</h2>
+  <h2>No single stop sees both.</h2>
   <p class="lead">Where you are and what you ask, at each stop of one request.</p>
   <!--cars-->
   <p class="fine">Each stop is shown on its own: stops that work together know more. What Nym’s stops see is Nym’s design, not our measurement. docs/ARCHITECTURE.md</p>
   <aside class="notes"><p>Your own machine knows both. The entry gateway knows your address and not your question. Our gateway reads the question and sees an exit’s address.</p><p>This holds for each stop on its own. We could match the time of a page visit with a ride, for example. In one run of the local client, two of your wallets never share an exit.</p></aside>
 </section>
 
-<section class="frame f-attack dark" id="s5" data-name="Attack" aria-label="Slide 5 of 10">
+<section class="frame f-routes" id="s5" data-name="Coverage" aria-label="Slide 5 of 10">
+  <h2>{{requests}} of {{requests}} requests left through Nym.</h2>
+  <!--board-->
+  <div class="under"><p><b>Outside, and why:</b> Nym’s node list and entry gateway, with their name lookups: they are the tunnel. This page’s own files. Your wallet’s own hosts. The report’s own direct timings, taken to compare.</p></div>
+  <p class="fine">Our report script, {{report.at}}, one real purchase among them. evidence/routing-report.json</p>
+  <aside class="notes"><p>One request of each kind from one run of the report script: reads, a real purchase of a book on BSC testnet, the request to issue it, the record on chain, the log. The same script also times more requests, and asks directly, on purpose, to compare.</p><p>MetaMask also calls hosts of its own, nodes and other services: 12 in ten minutes. Farebox cannot hide those, and the report says so.</p></aside>
+</section>
+
+<section class="frame f-caught" id="s6" data-name="Report" aria-label="Slide 6 of 10">
+  <h2>We tried to catch it leaking.</h2>
+  <ul class="checks"><li><b>{{direct.requests}}</b><p>direct requests to BNB Chain’s nodes when our report page measured itself, by the browser’s own log</p></li><li><b>{{planted}}</b><p>of {{planted}} leaks we planted: caught in the client, blocked in the page</p></li><li><b>{{dead.connections}}</b><p>direct connections by the main process after we killed every tunnel. The answer: <span class="nw">error {{dead.code}}</span></p></li></ul>
+  <figure><figcaption>The price: about a second.</figcaption><!--latency--></figure>
+  <p class="fine">Local client, one machine, one day. Median {{mixnet.low}} to {{mixnet.high}} ms through Nym, {{direct.low}} to {{direct.high}} ms direct. docs/ROUTING-REPORT.md</p>
+  <aside class="notes"><p>The report is generated from the evidence folder by one command, and the live page can measure your own tab.</p><p>The price is about a second a request and about 14 seconds to start a tunnel. If the mixnet is down, nothing is sent.</p><p>The zero is from three clean browser profiles.</p></aside>
+</section>
+
+<section class="frame f-attack dark" id="s7" data-name="Attack" aria-label="Slide 7 of 10">
   <div class="words"><h2>We attacked our own log.</h2>
   <p class="lead">Our script played 24 customers with 48 wallets. Only the first run skipped Nym. We froze the attacker first.</p>
   <div class="rail"><i id="handle"></i><!--levers--></div></div>
@@ -70,37 +86,21 @@
   <aside class="notes"><p>Press right to move the lever. The attacker runs again in this tab at each stop, on the raw log.</p><p>With a key every line is right, with or without the mixnet. With tickets on one tunnel nearly every line is still right. Only when each wallet also has its own clock does the node have to guess.</p></aside>
 </section>
 
-<section class="frame f-numbers" id="s6" data-name="Numbers" aria-label="Slide 6 of 10">
+<section class="frame f-numbers" id="s8" data-name="Numbers" aria-label="Slide 8 of 10">
   <h2>Tickets reduced linking. They did not stop it.</h2>
   <p class="all-three">All runs added up: three with 48 wallets, six with 14</p>
   <!--strokes-->
   <p class="legend"><i></i>One stroke: two wallets of one person. Red: our attacker found it. Grey: missed, not hidden.<br>Clocks of {{clock.run}} seconds on average, to fit runs of {{window}} seconds. The shipped 30 minutes was not measured live.</p>
   <ul class="sign"><li>Requests about the same address still look related.</li><li>The purchase is public.</li><li>The demo buyers are our own wallets.</li><li>We run the only gateway.</li></ul>
-  <p class="fine">Measured 22 Dec 2026, client always on. evidence/linking/scores.json</p>
+  <p class="fine">22 Dec 2026: 90 s runs, client always on, timers sped up to 18 s, 5 shared exits. evidence/linking/scores.json</p>
   <aside class="notes"><p>The lower row is the hard one: when only 14 wallets were riding, the attacker found 59 of 84 pairs. A crowd matters, and today the crowd is us.</p><p>In the two Farebox rows the wallets shared five exits, never two wallets of one person on the same one. In the API key run they shared six, and each person’s wallets came through one. The local client gives each wallet a tunnel of its own.</p><p>A grey stroke is not a hidden pair: two rules of our own client name all {{rules.right}}, among {{rules.wrong}} wrong ones.</p><p>Most of the drop comes from each wallet’s own clock, and only while the client stays on.</p></aside>
-</section>
-
-<section class="frame f-routes" id="s7" data-name="Coverage" aria-label="Slide 7 of 10">
-  <h2>All {{requests}} requests left through Nym.</h2>
-  <!--board-->
-  <div class="under"><p><b>Outside, and why:</b> Nym’s node list and entry gateway, with their name lookups: they are the tunnel. This page’s own files. Your wallet’s own hosts. The report’s own direct timings, taken to compare.</p></div>
-  <p class="fine">Our report script, {{report.at}}, one real purchase among them. evidence/routing-report.json</p>
-  <aside class="notes"><p>One request of each kind from one run of the report script: reads, a real purchase of a book on BSC testnet, the request to issue it, the record on chain, the log. The same script also times more requests, and asks directly, on purpose, to compare.</p><p>MetaMask also calls hosts of its own, nodes and other services: 12 in ten minutes. Farebox cannot hide those, and the report says so.</p></aside>
-</section>
-
-<section class="frame f-caught" id="s8" data-name="Report" aria-label="Slide 8 of 10">
-  <h2>We tried to catch it leaking.</h2>
-  <ul class="checks"><li><b>{{direct.requests}}</b><p>direct requests to BNB Chain’s nodes when our report page measured itself, by the browser’s own log</p></li><li><b>{{planted}}</b><p>of {{planted}} leaks we planted: caught in the client, blocked in the page</p></li><li><b>{{dead.connections}}</b><p>direct connections by the main process after we killed every tunnel. The answer: <span class="nw">error {{dead.code}}</span></p></li></ul>
-  <figure><figcaption>The price: about a second.</figcaption><!--latency--></figure>
-  <p class="fine">Local client, one machine, one day. Median {{mixnet.low}} to {{mixnet.high}} ms through Nym, {{direct.low}} to {{direct.high}} ms direct. docs/ROUTING-REPORT.md</p>
-  <aside class="notes"><p>The report is generated from the evidence folder by one command, and the live page can measure your own tab.</p><p>The price is about a second a request and about 14 seconds to start a tunnel. If the mixnet is down, nothing is sent.</p><p>The zero is from three clean browser profiles.</p></aside>
 </section>
 
 <section class="frame f-bnb" id="s9" data-name="BNB Chain" aria-label="Slide 9 of 10">
   <div class="words"><h2>BSC checks the punch.</h2><!--holes--></div>
   <ul class="parts">
     <li><i>1 pairing</i><p><b>BLS12-381 precompiles</b> check all 50 punches at once</p></li>
-    <li><i>{{books.issued}} books</i><p><b>FareboxBooks</b> on BSC testnet: pays only if all are good</p></li>
+    <li><i>{{books.sold}} books</i><p><b>FareboxBooks</b> on BSC testnet: {{books.issued}} paid out, {{books.refunded}} refunded</p></li>
     <li class="canary"><i>1 book</i><p><b>opBNB reads</b> paid from the same book as BSC</p></li>
     <li><i>no. 3332</i><p><b>ERC-8004 record</b> says what the gateway sells</p></li>
     <li><i>1 write</i><p><b>MegaFuel</b> paid the gas, Nym carried it</p></li>
