@@ -103,7 +103,7 @@ try {
   await page.click('#pull');
   await page.waitForFunction(() => /named \d+ pairs/.test(document.querySelector('#verdict')!.textContent!) && !!document.querySelector('.pencil path'));
   const linked = await page.textContent('#verdict');
-  check(/named 42 pairs\. 42 were right, of 42/.test(linked!), `lever, API key: ${linked!.split('Trace')[0]}`);
+  check(/named 42 pairs\. 42 were right: 100%/.test(linked!), `lever, API key: ${linked!.split('Trace')[0]}`);
   await page.click('#stops li:nth-child(4)');
   await page.waitForFunction(() => !document.querySelector('#verdict')!.textContent!.includes('named 42 pairs'));
   await page.waitForTimeout(1500);

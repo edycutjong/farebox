@@ -14,9 +14,10 @@ const pct = (n: number) => `${(n * 100).toFixed(1).replace('.0', '')}%`;
 const props = () => {
   const ticket = (punched: boolean) => slip({ serial: first.serial, punched });
   const sleeve = envelopeOpen();
+  const [under, over] = press();
   const parts = [
     ['seal', `<div class="env">${sleeve[0]}</div>${ticket(false)}<div class="env fore">${sleeve[1]}</div>`, 'You seal a secret number.'],
-    ['hit', `<div class="env">${envelopeFront()}</div>${press()}`, 'The operator punches the envelope.'],
+    ['hit', `${under}<div class="env">${envelopeFront()}</div>${over}`, 'The operator punches the envelope.'],
     ['out', opened(first, true), 'You open it. The hole is in your ticket.'],
     ['pay', `<div class="slot">${ticket(true)}</div><i class="top"></i><i class="front"></i><div class="pane">${stub({ serial: first.serial, wallet: 'PAID', note: '' })}</div>`, 'The gateway checks the hole, not the rider.'],
   ];
@@ -31,7 +32,7 @@ function levers(): string {
   const pairs = score('key-direct').truePairs / 3;
   if (['key-direct', 'key-mixnet'].some((m) => of(m).right !== pairs || of(m).named !== pairs)) throw new Error('per-trace.json: the key no longer gives away every pair');
   const last = of('tickets-own-clock');
-  const says = ['With a key it finds everybody.', 'The mixnet alone changes nothing.', `Tickets on one tunnel: ${of('tickets-one-tunnel').right} of ${pairs}.`, `Each wallet on its own clock: ${last.right} of ${pairs}.`];
+  const says = ['With a key it finds everybody.', 'The mixnet alone changes nothing.', `Tickets on one tunnel: ${of('tickets-one-tunnel').right} of ${pairs}.`, `Wallets apart, own clocks: ${last.right} of ${pairs}.`];
   return `<ol class="levers" id="levers">${names
     .map(([mode, name], i) => {
       const t = of(mode!);
@@ -51,9 +52,9 @@ function strokes(): string {
       return `M${x + lean},${y}q${lean},${26} ${-lean},50`;
     };
     const all = Array.from({ length: c.truePairs }, (_, i) => mark(i));
-    return `<li><div><b>${title}</b><span>${sub}</span></div><svg viewBox="0 0 1012 124" role="img" aria-label="${c.right} of ${c.truePairs} strokes are red"><path class="missed" d="${all.slice(c.right).join('')}"/><path class="found" d="${all.slice(0, c.right).join('')}"/>${half < 63 ? `<path class="end" d="M${half * 16 + 8},0V124"/>` : ''}</svg><div class="n"><b>${c.right} of ${c.truePairs}</b><span>${pct(c.precision)} of names right,<br>chance ${pct(c.baseRate)}</span></div></li>`;
+    return `<li><div><b>${title}</b><span>${sub}</span></div><svg viewBox="0 0 1012 124" role="img" aria-label="${c.right} of ${c.truePairs} strokes are red"><path class="missed" d="${all.slice(c.right).join('')}"/><path class="found" d="${all.slice(0, c.right).join('')}"/>${half < 63 ? `<path class="end" d="M${half * 16 + 8},0V124"/>` : ''}</svg><div class="n"><b>${c.right} of ${c.truePairs}</b><span>${pct(c.precision)} of guesses right,<br>chance ${pct(c.baseRate)}</span></div></li>`;
   };
-  return `<ol class="strokes">${row('API key', 'through the mixnet', score('key-mixnet'))}${row('Farebox', '48 wallets riding', score('tickets-own-clock'))}${row('Farebox', '14 wallets riding', score('tickets-own-clock', 'quiet'))}</ol>`;
+  return `<ol class="strokes">${row('API key', 'through the mixnet', score('key-mixnet'))}${row('Farebox', '48 wallets on 5 exits', score('tickets-own-clock'))}${row('Farebox', '14 wallets on 5 exits', score('tickets-own-clock', 'quiet'))}</ol>`;
 }
 
 /** Every request of the report script, as a departures board. The same question to both public nodes stands on one line; the sum is checked. */
@@ -90,7 +91,9 @@ function board(): string {
   const line = (l: (typeof lines)[number]) => `<tr${l.said === 'answered' ? '' : ' class="no"'}><td>${l.name}${l.times > 1 ? `<em>×${l.times}</em>` : ''}</td><td>${l.exit}</td><td>${l.said}</td></tr>`;
   const half = Math.ceil(lines.length / 2);
   const panel = (part: typeof lines) => `<table><thead><tr><th scope="col">Request</th><th scope="col">Left through exit</th><th scope="col">Answer</th></tr></thead><tbody>${part.map(line).join('')}</tbody></table>`;
-  return `<div class="flaps">${panel(lines.slice(0, half))}${panel(lines.slice(half))}</div>`;
+  const answered = lines.reduce((n, l) => n + (l.said === 'answered' ? l.times : 0), 0);
+  const sum = `<p class="sum"><b>${answered} answered</b><b class="no">${report.rows.length - answered} refused</b><span>Refusals came back through the exit too.<br>×2: asked at both public nodes.</span></p>`;
+  return `<div class="flaps">${sum}${panel(lines.slice(0, half))}${panel(lines.slice(half))}</div>`;
 }
 
 /** Seventy timings: five kinds of request, seven times each, direct and through the mixnet. */
