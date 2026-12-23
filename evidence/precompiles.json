@@ -1,5 +1,5 @@
 {
- "what": "eth_call to the EIP-2537 precompiles on live nodes: 50 blind signatures checked in one pairing with 128-bit weights, then the same with one forged. This is the check FareboxBooks makes; the contract itself is not on testnet yet. Each run uses a new random key.",
+ "what": "eth_call to the EIP-2537 precompiles on live nodes: 50 blind signatures checked in one pairing with 128-bit weights, then the same with one forged. This is the check FareboxBooks makes; the contract has its own transactions on testnet (live-books.json). Each run uses a new random key.",
  "at": "2026-12-23T10:36:51.601Z",
  "results": [
   {

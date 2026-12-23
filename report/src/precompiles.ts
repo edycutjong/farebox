@@ -72,7 +72,7 @@ const missing = await Promise.all(
 const allAsExpected = missing.every((m) => m.asExpected) && results.every((r) => r.G1ADD.asExpected && r.G1MSM.asExpected && r.PAIRING.allGenuine.asExpected && r.PAIRING.oneForged.asExpected);
 const opened = openTicket(domain, tickets[0]!.sealed, tickets[0]!.signature, pk);
 const out = {
-  what: `eth_call to the EIP-2537 precompiles on live nodes: ${TICKETS} blind signatures checked in one pairing with 128-bit weights, then the same with one forged. This is the check FareboxBooks makes; the contract itself is not on testnet yet. Each run uses a new random key.`,
+  what: `eth_call to the EIP-2537 precompiles on live nodes: ${TICKETS} blind signatures checked in one pairing with 128-bit weights, then the same with one forged. This is the check FareboxBooks makes; the contract has its own transactions on testnet (live-books.json). Each run uses a new random key.`,
   at: new Date().toISOString(),
   results,
   chainsWithout: missing,
