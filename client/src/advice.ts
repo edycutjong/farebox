@@ -1,7 +1,7 @@
 /** RIDE or WAIT, with the reason. Advice for a wallet the node has never seen; wallets it knows need no waiting. */
 import type { StoredBook } from './books.ts';
 
-/** Our own 24 test buyers. Their books hide nobody, so the client takes them out of the count. */
+/** Our own test buyers. Their books hide nobody, so the client takes them out of the count. */
 export { HOUSE } from './house.ts';
 
 export interface Crowd {
@@ -33,7 +33,7 @@ export function advise(o: { book: StoredBook | null; crowd: Crowd | null; crowdE
     const ours = (crowd.houseNumbers[book.epoch] ?? []).filter((n) => n > from).length;
     const since = total - from - ours;
     if (book.epoch > crowd.epoch) reasons.push(`these tickets are good from epoch ${book.epoch} on`);
-    if (since < book.waitFor) reasons.push(`${since} new buyers since you, at least 20 needed and a secret number more${ours ? `; our ${ours} test buyers are not counted` : ''}`);
+    if (since < book.waitFor) reasons.push(`${since} new buyers since you, at least 20 needed and a secret number more${ours ? `; our own ${ours} of them are not counted` : ''}`);
     if (book.notBefore !== null && o.now < book.notBefore) reasons.push('issued less than an hour ago');
     if (book.epoch < crowd.epoch && o.now - crowd.epochStartedAt > WEEK) reasons.push('few people still hold tickets of the last epoch');
   }
