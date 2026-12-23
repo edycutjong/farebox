@@ -2,14 +2,17 @@
 
 Node 22 (from 22.18), Node 24 (from 24.2) or Node 26 and later. Everything here is on BSC testnet; the tickets cost test tokens only.
 
-**Today nobody outside can buy a ticket**, because the contract is not on the live testnet yet. A fresh install answers what needs no ticket, such as `cast chain-id` and `cast block-number`. Everything about a wallet gets `-32051`, no tickets left. What the rest looks like with tickets is recorded in [evidence/apps.json](evidence/apps.json), with tickets we bought on a local fork.
+**You need no wallet and no funds.** `buy --test` makes a throwaway wallet that signs the order, and our test relay pays the contract (20 books an hour for everybody together).
 
 ```
 npm ci
+npm run farebox -- buy --test
 npm run farebox -- run --address 0xYourWallet
 ```
 
-This starts a node address on your machine, `http://127.0.0.1:8545`. It says how many tickets you have, checks the gateway's public record on BSC, and opens a tunnel when one is first needed, printing which exit it uses. A tunnel usually takes about 14 seconds to start; a try that has not started after 60 seconds is dropped, and after four failed tries the request returns an error.
+Buying takes about a minute and a half, most of it the tunnel. When the tickets are used up, everything about a wallet gets `-32051`, no tickets left. A recorded run with `cast` and viem: [evidence/apps.json](evidence/apps.json).
+
+The last line starts a node address on your machine, `http://127.0.0.1:8545`. It says how many tickets you have, checks the gateway's public record on BSC, and opens a tunnel when one is first needed, printing which exit it uses. A tunnel usually takes about 14 seconds to start; a try that has not started after 60 seconds is dropped, and after four failed tries the request returns an error.
 
 ## Your usual tools, pointed at farebox
 
@@ -39,7 +42,7 @@ npm run farebox -- live 0xFirst
 ```
 
 - Each wallet gets its own tunnel and its own random clock, about every 30 minutes. Your app is answered from the last refresh, so a balance can be half an hour old or more. `live` lets one wallet's questions leave at once for ten minutes.
-- `start` puts new wallets on their clocks. The first one begins after a random wait, half an hour on average, each further one at a random moment within 7 days, so that they do not appear together. Until then the answer is `-32052`, no answer yet. Once the contract is live, the clocks start by themselves when enough other people have bought.
+- `start` puts new wallets on their clocks. The first one begins after a random wait, half an hour on average, each further one at a random moment within 7 days, so that they do not appear together. Until then the answer is `-32052`, no answer yet. The clocks start by themselves when enough other people have bought; our own test buyers are not counted.
 - A question about a contract few people use, or about the code at an address, without a wallet of yours in it, waits for the wallet it belongs to, or for the one you call `live`.
 - A wallet that paid for a book is not asked about at all: its purchase is public.
 - A request that names two of your wallets is refused with `-32053`, because it would tell the node that they belong together.
@@ -49,12 +52,19 @@ npm run farebox -- live 0xFirst
 ## Tickets
 
 ```
+npm run farebox -- buy --test                # a free test book, paid by our relay
 npm run farebox -- buy --keyfile FILE        # farebox signs; the file is read once and not stored
 npm run farebox -- buy --from 0xYourPayer    # or: prints two transactions for any wallet to sign,
 npm run farebox -- buy --raw 0x… --raw 0x…   #     and sends them once you give them back signed
 ```
 
-A purchase is public on chain, with its sender. Pay from a separate wallet: farebox answers nothing about the one that paid. Buying works once the contract is on BSC testnet. We ran whole purchases on a local fork of BSC testnet with `npm run fork-books` ([evidence/book.json](evidence/book.json)); that script needs the operator's keys, so it does not run from a fresh clone.
+A purchase is public on chain, with its sender. Pay from a separate wallet: farebox answers nothing about the one that paid. The payer needs a little test BNB for gas and one test dollar (tFBX) a book. Anybody may mint those:
+
+```
+cast send 0xfa408ab62a3c21dd5c95c67f000c978b8d5c18bd 'mint(address,uint256)' 0xYourPayer 1000000000000000000 --rpc-url https://bsc-testnet-rpc.publicnode.com --private-key …
+```
+
+That line goes to a public node directly, not through the mixnet; it names only the payer, and the payer is public anyway. Every book sold so far: [evidence/live-books.json](evidence/live-books.json), read back from the chain with `node report/src/live-books.ts`. A book that is not issued within the hour can be taken back with `farebox refund ID --keyfile FILE`; a test book goes back to the relay that paid.
 
 ## When there is no mixnet
 

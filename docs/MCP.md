@@ -33,7 +33,7 @@ Send one request to each endpoint before the agent does. In the recorded run eac
 
 A patched run, reads only: no transaction was sent through the server.
 
-[`evidence/mcp-session.json`](../evidence/mcp-session.json): the server answered five tool calls on opBNB testnet and BSC testnet through two local endpoints, on the live gateway and mixnet. The tickets came from books our test buyer bought on a local copy of BSC testnet. `node report/src/mcp-session.ts "$(sh ci/bnbchain-mcp.sh --path)" HOME_97 HOME_5611` runs it again.
+[`evidence/mcp-session.json`](../evidence/mcp-session.json): the server answered five tool calls on opBNB testnet and BSC testnet through two local endpoints, on the live gateway and mixnet. The tickets came from books our test buyer bought on BSC testnet. `node report/src/mcp-session.ts "$(sh ci/bnbchain-mcp.sh --path)" HOME_97 HOME_5611` runs it again.
 
 ## What stays out
 

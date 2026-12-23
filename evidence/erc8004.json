@@ -1,5 +1,5 @@
 {
-  "what": "The gateway's ERC-8004 record on the live BSC testnet. Two real transactions without gas, sponsored by MegaFuel.",
+  "what": "The gateway's ERC-8004 record on the live BSC testnet. Three real transactions without gas, sponsored by MegaFuel.",
   "registry": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
   "agentId": 3332,
   "owner": "0xb7b21fb705ad74490D917F8A3D793320d66bd62b",
@@ -15,5 +15,12 @@
     "gasUsed": 223474,
     "gasPrice": "0"
   },
-  "note": "The record says open: false, because the FareboxBooks contract is not on the live testnet yet."
+  "note": "The record says open: true since 23 Dec 2026, when FareboxBooks went live on BSC testnet.",
+  "open": true,
+  "opened": {
+    "transaction": "0x1508b4faf5d816829550efcd55a6cf3cb42b56612f64b8386886c5c06c5cb430",
+    "explorer": "https://testnet.bscscan.com/tx/0x1508b4faf5d816829550efcd55a6cf3cb42b56612f64b8386886c5c06c5cb430",
+    "gasUsed": 129874,
+    "gasPrice": "0"
+  }
 }
