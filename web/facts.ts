@@ -46,7 +46,9 @@ export function facts(): Record<string, string> {
   if (!firewallRun(read('firewall-ci.txt')) || !tabs.every(({ measured: { planted: p } }) => p.guard && p.policy && !p.leaked)) throw new Error('a leak planted in CI or in the page got out');
   // The gateway decides when the page runs; this is how the page stands before it has asked. The local test build has a counter that sells.
   const closed = !process.env.VITE_DIRECT && !json<{ open: boolean }>('erc8004.json').open;
-  const live = json<{ note: string; totals: { issued: number }; books: { id: number; outcome: string; buy: { gas: number }; issue?: { gas: number; explorer: string } }[] }>('live-books.json');
+  const live = json<{ note: string; totals: { issued: number }; books: { id: number; outcome: string; buy: { gas: number }; issue?: { gas: number; explorer: string }; refund?: { explorer: string } }[] }>('live-books.json');
+  const refunded = live.books.find((b) => b.refund)?.refund;
+  if (!refunded) throw new Error('live-books.json: the front page links to a refund that happened');
   const first = live.books.find((b) => b.id === 1)!;
   if (!live.note.startsWith('Every buyer up to this block was a test wallet of ours')) throw new Error('live-books.json: the front page says that every buyer so far was us');
   const visits = json<{ runs: { outcome: string; transferS?: number }[] }>('clean-browser.json').runs;
@@ -70,7 +72,7 @@ export function facts(): Record<string, string> {
     'requests': String(report.rows.length),
     'tunnel.start': `${(median(report.tunnels.map((t) => t.readyMs)) / 1000).toFixed(1)} s`,
     'direct.requests': String(direct_.length), 'profiles': String(profiles),
-    'signatures': String(curve[0]!.PAIRING.signatures), 'gas.buy': count(first.buy.gas), 'gas.issue': count(first.issue!.gas), 'issue.link': first.issue!.explorer, 'books.issued': count(live.totals.issued),
+    'signatures': String(curve[0]!.PAIRING.signatures), 'gas.buy': count(first.buy.gas), 'gas.issue': count(first.issue!.gas), 'issue.link': first.issue!.explorer, 'refund.link': refunded.explorer, 'books.issued': count(live.totals.issued),
     'visits': String(visits.length), 'visits.rode': String(rode.length), 'visit.low': String(Math.floor(Math.min(...rode))), 'visit.high': String(Math.ceil(Math.max(...rode))),
     'apps.at': `${new Date(json<{ at: string }>('apps.json').at).getUTCDate()} Dec 2026`,
     'report.at': `${new Date(report.at).getUTCDate()} Dec 2026, ${report.at.slice(11, 16)} UTC`,
