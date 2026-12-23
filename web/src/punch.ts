@@ -56,7 +56,7 @@ async function once(): Promise<void> {
   const ticket = openTicket(domain, sealed, punched, key);
   const took = performance.now() - started;
   stage.dataset.at = 'open';
-  lines[3]!.append(el('span', { class: 'strip' }, grouped(hex(sealed.serial))), ` + punch ${hex(ticket.signature.toBytes(true)).slice(0, 8)}… `, el('strong', {}, `valid, checked here in ${took.toFixed(0)} ms`));
+  lines[3]!.append(el('span', { class: 'strip' }, grouped(hex(sealed.serial))), ` + punch ${hex(ticket.signature.toBytes(true)).slice(0, 8)}… `, el('strong', {}, `valid, checked in ${took.toFixed(0)} ms`));
   button.disabled = false;
   button.textContent = 'Punch another';
 }

@@ -57,14 +57,7 @@ function line(): void {
   if (moving) whenSeen(stops, 0.45, () => stops.classList.add('play'));
 }
 
-function terminal(): void {
-  const term = $('#term');
-  term.querySelectorAll<HTMLElement>('.l').forEach((l, i) => l.style.setProperty('--i', String(i)));
-  if (moving) whenSeen(term, 0.4, () => term.classList.add('typing'));
-}
-
 machine();
 lever();
 drums();
 line();
-terminal();

@@ -36,7 +36,7 @@
   <div class="words"><h2>The key undoes the mixnet.</h2>
   <p class="lead">You ask a node about four wallets, through Nym. Your API key puts the same customer number on every question.</p></div>
   <div class="opcard"><!--card--></div>
-  <ol class="calls"><li><b>The mixnet did its job.</b> This is an exit’s address.</li><li><b>So did the key.</b> One customer, four wallets.</li></ol>
+  <ol class="calls"><li><b>The key named you.</b> Four wallets, one customer.</li><li><b>The mixnet did its job.</b> This is an exit’s address, not yours.</li></ol>
   <p class="fine">Recorded 22 Dec 2026 through the real mixnet, our own test wallets. evidence/linking/final-1/node-log-key-mixnet.jsonl</p>
   <aside class="notes"><p>This card is made from a real log. The requests came through Nym, so the address on the card belongs to an exit and not to the customer.</p><p>It did not help. The key was on every request, so the node wrote all four wallets on one card. In all three recorded runs our attacker found every pair.</p></aside>
 </section>
@@ -44,65 +44,66 @@
 <section class="frame f-idea dark" id="s3" data-name="Idea" aria-label="Slide 3 of 10">
   <h2>Punched while it was sealed.</h2>
   <!--props-->
-  <p class="lead">A blind BLS signature. One key for every ticket, so the hole says “paid”, never who.</p>
+  <p class="lead">A blind BLS signature. One key signs every ticket of a 60-day period, so the hole says “paid”, never who.</p>
   <p class="fine">client/src/tickets.ts, contracts/src/FareboxBooks.sol</p>
-  <aside class="notes"><p>Chaum explained blind signatures with an envelope in 1983. We built that envelope.</p><p>The operator does read the number later, when the ticket is spent. What the ticket does not tell is which purchase it came from. Timing still can, so buy from another wallet and wait.</p></aside>
+  <aside class="notes"><p>Chaum explained blind signatures with an envelope in 1983. We built that envelope.</p><p>Every ticket of a 60-day period carries the same punch, because one key signs them all.</p><p>The operator does read the number later, when the ticket is spent. What the ticket does not tell is which purchase it came from. Timing still can, so buy from another wallet and wait.</p></aside>
 </section>
 
 <section class="frame f-line" id="s4" data-name="Line" aria-label="Slide 4 of 10">
   <h2>Nobody on the way sees both.</h2>
   <p class="lead">Where you are and what you ask, at each stop of one request.</p>
   <!--cars-->
-  <p class="fine">Holds while the stops do not work together. docs/ARCHITECTURE.md</p>
-  <aside class="notes"><p>Your own machine knows both. The entry gateway knows your address and not your question. Our gateway reads the question and sees an exit’s address.</p><p>Every wallet has its own tunnel, so two wallets of one person never share an exit.</p></aside>
+  <p class="fine">Each row is one stop on its own: stops that work together know more. What Nym’s stops see is Nym’s design, not our measurement. docs/ARCHITECTURE.md</p>
+  <aside class="notes"><p>Your own machine knows both. The entry gateway knows your address and not your question. Our gateway reads the question and sees an exit’s address.</p><p>This holds for each stop on its own. We could match the time of a page visit with a ride, for example. In one run of the local client, two of your wallets never share an exit.</p></aside>
 </section>
 
 <section class="frame f-attack dark" id="s5" data-name="Attack" aria-label="Slide 5 of 10">
   <div class="words"><h2>We attacked our own log.</h2>
-  <p class="lead">24 test customers of ours, 48 wallets, real mixnet. Attacker frozen before the run.</p>
+  <p class="lead">24 test customers of ours, 48 wallets. All runs but the first over the real mixnet. Attacker frozen before them.</p>
   <div class="rail"><i id="handle"></i><!--levers--></div></div>
-  <div class="play"><p class="verdict" id="verdict" aria-live="polite"></p><div id="board"></div></div>
-  <p class="fine">Trace 1 of 3. evidence/linking, attacker in report/src/linking/attacker.ts</p>
+  <div class="play"><p class="says" id="says"></p><p class="verdict" id="verdict" aria-live="polite"></p><div id="board"></div></div>
+  <p class="fine">evidence/linking, attacker in report/src/linking/attacker.ts</p>
   <aside class="notes"><p>Press right to move the lever. The attacker runs again in this tab at each stop, on the raw log.</p><p>With a key every line is right, with or without the mixnet. With tickets on one tunnel nearly every line is still right. Only when each wallet also has its own clock does the node have to guess.</p></aside>
 </section>
 
 <section class="frame f-numbers" id="s6" data-name="Numbers" aria-label="Slide 6 of 10">
   <h2>Tickets reduced linking. They did not stop it.</h2>
+  <p class="all-three">All three traces together</p>
   <!--strokes-->
-  <p class="legend"><i></i>One stroke: two wallets of one person. Red: our attacker found it.</p>
+  <p class="legend"><i></i>One stroke: two wallets of one person. Red: our attacker found it.<br>Clocks of {{clock.run}} seconds on average, to fit runs of {{window}} seconds. The shipped 30 minutes was not measured live.</p>
   <ul class="sign"><li>Requests about the same address still look related.</li><li>The purchase is public.</li><li>The demo buyers are our own wallets.</li><li>We run the only gateway.</li></ul>
   <p class="fine">Measured 22 Dec 2026, client always on. evidence/linking/scores.json</p>
-  <aside class="notes"><p>The lower row is the honest one: with only 14 wallets awake the attacker found 59 of 84 pairs. A crowd matters, and today the crowd is us.</p><p>Most of the drop comes from each wallet’s own clock, and only while the client stays on.</p></aside>
+  <aside class="notes"><p>The lower row is the honest one: when only 14 wallets were riding, the attacker found 59 of 84 pairs. A crowd matters, and today the crowd is us.</p><p>Most of the drop comes from each wallet’s own clock, and only while the client stays on.</p></aside>
 </section>
 
 <section class="frame f-routes" id="s7" data-name="Coverage" aria-label="Slide 7 of 10">
-  <h2>Every connection left through an exit.</h2>
+  <h2>All {{requests}} requests left through Nym.</h2>
   <!--board-->
-  <div class="under"><p><b>Refused</b> means no funds, or no contract on this chain yet. The route is the point here.</p><p><b>Outside the mixnet, always:</b> Nym’s node list, the entry gateway, this page’s own files, and your wallet’s own default nodes.</p></div>
-  <p class="fine">All 18 connections of the local client, 22 Dec 2026, 22:09 UTC. evidence/routing-report.json</p>
-  <aside class="notes"><p>This is the whole list from one run of the local client: reads, the transaction broadcast, the purchase, the request to issue, the record on chain, the log.</p><p>MetaMask also talks to its own default nodes. We counted 12 hosts in ten minutes. Farebox cannot hide those, and the report says so.</p></aside>
+  <div class="under"><p><b>Outside, and why:</b> Nym’s node list and entry gateway, with their name lookups: they are the tunnel. This page’s own files. Your wallet’s own hosts.</p><p><b>A light flap is a refusal.</b> It came back through the exit too. ×2: asked at both public nodes.</p></div>
+  <p class="fine">{{requests}} requests of our report script, 22 Dec 2026, 22:09 UTC. evidence/routing-report.json</p>
+  <aside class="notes"><p>This is the whole list from one run of the report script: reads, a token approval sent as a stand-in for the purchase, the request to issue, the record on chain, the log.</p><p>MetaMask also calls hosts of its own, nodes and other services: 12 in ten minutes. Farebox cannot hide those, and the report says so.</p></aside>
 </section>
 
 <section class="frame f-caught" id="s8" data-name="Report" aria-label="Slide 8 of 10">
   <h2>We tried to catch it leaking.</h2>
-  <ul class="checks"><li><b>{{direct.requests}}</b><p>requests to a BNB node outside the mixnet, in the browser’s own network log</p></li><li><b>{{planted}}</b><p>of {{planted}} leaks we planted: caught, with the host’s name</p></li><li><b>{{dead.connections}}</b><p>connections when the mixnet died. The answer: error <span class="nw">{{dead.code}}</span></p></li></ul>
-  <figure><!--latency--></figure>
-  <p class="fine">Median {{mixnet.low}} to {{mixnet.high}} ms through Nym, {{direct.low}} to {{direct.high}} ms direct. docs/ROUTING-REPORT.md, built by one command</p>
-  <aside class="notes"><p>The report is generated from the evidence folder by one command, and the live page can measure your own tab.</p><p>The price is about a second a request and about 14 seconds to start a tunnel. If the mixnet is down, nothing is sent.</p></aside>
+  <ul class="checks"><li><b>{{direct.requests}}</b><p>requests to a BNB node outside the mixnet when our report page measured itself, by the browser’s own log</p></li><li><b>{{planted}}</b><p>of {{planted}} leaks we planted: caught, with the host’s name</p></li><li><b>{{dead.connections}}</b><p>direct connections by the main process after we killed every tunnel. The answer: error <span class="nw">{{dead.code}}</span></p></li></ul>
+  <figure><figcaption>The price: about a second.</figcaption><!--latency--></figure>
+  <p class="fine">Local client, median {{mixnet.low}} to {{mixnet.high}} ms through Nym, {{direct.low}} to {{direct.high}} ms direct. docs/ROUTING-REPORT.md, built by one command</p>
+  <aside class="notes"><p>The report is generated from the evidence folder by one command, and the live page can measure your own tab.</p><p>The price is about a second a request and about 14 seconds to start a tunnel. If the mixnet is down, nothing is sent.</p><p>The zero is from three clean browser profiles.</p></aside>
 </section>
 
 <section class="frame f-bnb" id="s9" data-name="BNB Chain" aria-label="Slide 9 of 10">
   <div class="words"><h2>BSC checks the punch.</h2><!--holes--></div>
   <ul class="parts">
-    <li><i>Live</i><p><b>BLS12-381 precompiles</b> asked on BSC testnet and mainnet</p></li>
-    <li class="fork"><i>Local fork</i><p><b>FareboxBooks</b> pays only after 50 good punches</p></li>
-    <li class="canary"><i>Live</i><p><b>opBNB reads</b> paid from the same book</p></li>
+    <li><i>Live</i><p><b>BLS12-381 precompiles</b> 50 punches, summed in our script, one pairing</p></li>
+    <li class="fork"><i>Local fork</i><p><b>FareboxBooks</b> 1 pays the operator, 0 pays nobody</p></li>
+    <li class="canary"><i>Live</i><p><b>opBNB reads</b> paid with the same tickets</p></li>
     <li><i>Live</i><p><b>ERC-8004 record</b> agent 3332, BSC testnet</p></li>
     <li><i>Live</i><p><b>A transaction through Nym</b> BSC testnet, gas by MegaFuel</p></li>
     <li><i>Live</i><p><b>BNB Chain’s MCP server</b> five answers, no API key</p></li>
   </ul>
   <p class="fine">Tickets used live were bought on the local fork: the deployer has no test BNB yet. evidence/precompiles.json, gas.json</p>
-  <aside class="notes"><p>One pairing on BSC checks a whole book, so the buyer’s money moves only when all fifty tickets are good. Otherwise the buyer takes it back after an hour. On the fork, buying used {{gas.buy}} gas and issuing {{gas.issue}}.</p><p>The contract runs on a local fork today. The deployer account has no test BNB. Everything marked live you can check on the explorer or in your own tab.</p></aside>
+  <aside class="notes"><p>One pairing checks a whole book, so in the contract the buyer’s money moves only when all fifty tickets are good. Otherwise the buyer takes it back after an hour. On the fork, buying used {{gas.buy}} gas and issuing {{gas.issue}}.</p><p>The contract runs on a local fork today. The deployer account has no test BNB. The record and the transaction are on the explorer. The other live parts are in the evidence folder, each with its script.</p></aside>
 </section>
 
 <section class="frame f-ride dark" id="s10" data-name="Ride" aria-label="Slide 10 of 10">
@@ -111,8 +112,8 @@
   <div class="go"><div class="qr"><!--qr--></div><p><a href="/">farebox-bnb.vercel.app</a><a href="https://github.com/edycutjong/farebox" target="_blank" rel="noreferrer noopener">github.com/edycutjong/farebox</a></p></div>
   <p class="next"><b>Next:</b> the contract on BSC testnet, gateways run by other people, an audit.</p></div>
   <div class="lidded" aria-hidden="true"></div><div class="sink" aria-hidden="true"><!--last-ticket--></div>
-  <p class="fine">Farebox {{version}}. Testnet only, not audited, MIT licence.</p>
-  <aside class="notes"><p>Open it on your phone or laptop. It takes about a quarter of a minute to start a tunnel, then you see a block and the exit it came through.</p><p>The node checks the ticket, not the rider.</p></aside>
+  <p class="fine">Farebox {{version}}. Tickets and transactions on testnet only, no real money, not audited. MIT licence.</p>
+  <aside class="notes"><p>Open it on your laptop and give it up to about a minute: the tunnel starts, then you see a block and the exit it came through.</p><p>The farebox checks the ticket, not the rider.</p></aside>
 </section>
 
 <nav class="book" id="book" aria-label="Slides"></nav>

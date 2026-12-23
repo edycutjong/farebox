@@ -17,7 +17,7 @@ const props = () => {
     ['seal', `${ticket(false)}<div class="env">${envelopeFront()}</div>`, 'You seal a secret number.'],
     ['hit', `<div class="env">${envelopeFront()}</div>${press()}`, 'The operator punches the envelope.'],
     ['out', `${ticket(true)}<div class="env">${envelopeFront()}</div>`, 'You open it. The hole is in your ticket.'],
-    ['pay', `<div class="slot">${ticket(true)}</div><i class="top"></i><i class="front"></i><div class="pane">${stub({ serial: first.serial, wallet: 'PAID', note: '' })}</div>`, 'The node checks the hole, not the rider.'],
+    ['pay', `<div class="slot">${ticket(true)}</div><i class="top"></i><i class="front"></i><div class="pane">${stub({ serial: first.serial, wallet: 'PAID', note: '' })}</div>`, 'The gateway checks the hole, not the rider.'],
   ];
   return `<ol class="props">${parts.map(([name, art, words]) => `<li><div class="prop ${name}" aria-hidden="true">${art}</div><p>${words}</p></li>`).join('')}</ol>`;
 };
@@ -26,10 +26,15 @@ const props = () => {
 function levers(): string {
   const { modes } = json<{ modes: { mode: string; hour: string; traces: { trace: string; named: number; right: number }[] }[] }>('linking/per-trace.json');
   const names = [['key-direct', 'API key, direct'], ['key-mixnet', 'API key, mixnet'], ['tickets-one-tunnel', 'Tickets, one tunnel'], ['tickets-own-clock', 'Tickets, own clock']];
+  const of = (mode: string) => modes.find((m) => m.mode === mode && m.hour === 'busy')!.traces.find((x) => x.trace === 'final-1')!;
+  const pairs = score('key-direct').truePairs / 3;
+  if (['key-direct', 'key-mixnet'].some((m) => of(m).right !== pairs || of(m).named !== pairs)) throw new Error('per-trace.json: the key no longer gives away every pair');
+  const last = of('tickets-own-clock');
+  const says = ['With a key it finds everybody.', 'The mixnet alone changes nothing.', `Tickets on one tunnel: ${of('tickets-one-tunnel').right} of ${pairs}.`, `Each wallet on its own clock: ${last.right} of ${pairs}.`];
   return `<ol class="levers" id="levers">${names
-    .map(([mode, name]) => {
-      const t = modes.find((m) => m.mode === mode && m.hour === 'busy')!.traces.find((x) => x.trace === 'final-1')!;
-      return `<li data-named="${t.named}" data-right="${t.right}"><b>${name}</b><span>${t.named} lines, ${t.right} right</span></li>`;
+    .map(([mode, name], i) => {
+      const t = of(mode!);
+      return `<li data-named="${t.named}" data-right="${t.right}" data-says="${says[i]}"><b>${name}</b><span>${t.named} lines, ${t.right} right</span></li>`;
     })
     .join('')}</ol>`;
 }
@@ -47,22 +52,44 @@ function strokes(): string {
     const all = Array.from({ length: c.truePairs }, (_, i) => mark(i));
     return `<li><div><b>${title}</b><span>${sub}</span></div><svg viewBox="0 0 1012 124" role="img" aria-label="${c.right} of ${c.truePairs} strokes are red"><path class="missed" d="${all.slice(c.right).join('')}"/><path class="found" d="${all.slice(0, c.right).join('')}"/>${half < 63 ? `<path class="end" d="M${half * 16 + 8},0V124"/>` : ''}</svg><div class="n"><b>${c.right} of ${c.truePairs}</b><span>${pct(c.precision)} of names right,<br>chance ${pct(c.baseRate)}</span></div></li>`;
   };
-  return `<ol class="strokes">${row('API key', 'through the mixnet', score('key-mixnet'))}${row('Farebox', '48 wallets awake', score('tickets-own-clock'))}${row('Farebox', '14 wallets awake', score('tickets-own-clock', 'quiet'))}</ol>`;
+  return `<ol class="strokes">${row('API key', 'through the mixnet', score('key-mixnet'))}${row('Farebox', '48 wallets riding', score('tickets-own-clock'))}${row('Farebox', '14 wallets riding', score('tickets-own-clock', 'quiet'))}</ol>`;
 }
 
-/** Every connection of the local client in the routing report, as a departures board. */
+/** Every request of the report script, as a departures board. The same question to both public nodes stands on one line; the sum is checked. */
+const NAME: Record<string, string> = {
+  'free timetable': 'latest block, free',
+  'ERC-8004 record of the gateway': 'gateway’s ERC-8004 record',
+  'price, epoch, key, crowd': 'current epoch',
+  'purchase broadcast': 'purchase broadcast, stand-in',
+  'request to issue a book': 'request to issue the book',
+  'signatures by receipt': 'signatures by receipt',
+  'ticketed read': 'ticketed read, BSC testnet',
+  'echo check and health probe of a lane': 'exit check',
+};
+const why = (answer: string): string => {
+  if (answer.startsWith('answered')) return 'answered';
+  const reasons: [RegExp, string][] = [[/contract is not on this chain/, 'no contract yet'], [/insufficient funds/, 'no funds'], [/gives no gas/, 'no gas today']];
+  const found = reasons.find(([r]) => r.test(answer));
+  if (!found) throw new Error(`routing-report.json: a refusal the board has no words for: ${answer}`);
+  return found[1];
+};
+const report = json<{ rows: { flow: string; exit: string; answer: string }[]; tunnels: { exit: string }[] }>('routing-report.json');
 function board(): string {
-  const { rows, tunnels } = json<{ rows: { flow: string; exit: string; answer: string }[]; tunnels: { exit: string }[] }>('routing-report.json');
-  const exits = new Set(tunnels.map((t) => t.exit));
-  if (rows.some((r) => !exits.has(r.exit))) throw new Error('routing-report.json: a row did not leave through one of the tunnels');
-  const line = (r: { flow: string; exit: string; answer: string }) => {
-    const ok = r.answer.startsWith('answered');
-    const name = r.flow.split(/ \(|:|, read only/)[0]!.replace('echo check and health probe of a lane', 'exit check').replace('ERC-8004 record of the gateway', 'the gateway’s ERC-8004 record').replace('request to issue a book', 'request to issue the book');
-    return `<tr${ok ? '' : ' class="no"'}><td>${name}</td><td>${r.exit}</td><td>${ok ? 'answered' : 'refused'}</td></tr>`;
-  };
-  const half = Math.ceil(rows.length / 2);
-  const panel = (part: typeof rows) => `<table><thead><tr><th scope="col">Connection</th><th scope="col">Left through exit</th><th scope="col">Answer</th></tr></thead><tbody>${part.map(line).join('')}</tbody></table>`;
-  return `<div class="flaps">${panel(rows.slice(0, half))}${panel(rows.slice(half))}</div>`;
+  const exits = new Set(report.tunnels.map((t) => t.exit));
+  if (report.rows.some((r) => !exits.has(r.exit))) throw new Error('routing-report.json: a row did not leave through one of the tunnels');
+  const lines: { name: string; exit: string; said: string; times: number }[] = [];
+  for (const r of report.rows) {
+    const flow = r.flow.split(/ \(|:|, read only/)[0]!;
+    const [name, said] = [NAME[flow] ?? flow, why(r.answer)];
+    const same = lines.find((l) => l.name === name && l.exit === r.exit && l.said === said);
+    if (same) same.times++;
+    else lines.push({ name, exit: r.exit, said, times: 1 });
+  }
+  if (lines.reduce((n, l) => n + l.times, 0) !== report.rows.length) throw new Error('the board lost a request');
+  const line = (l: (typeof lines)[number]) => `<tr${l.said === 'answered' ? '' : ' class="no"'}><td>${l.name}${l.times > 1 ? `<em>×${l.times}</em>` : ''}</td><td>${l.exit}</td><td>${l.said}</td></tr>`;
+  const half = Math.ceil(lines.length / 2);
+  const panel = (part: typeof lines) => `<table><thead><tr><th scope="col">Request</th><th scope="col">Left through exit</th><th scope="col">Answer</th></tr></thead><tbody>${part.map(line).join('')}</tbody></table>`;
+  return `<div class="flaps">${panel(lines.slice(0, half))}${panel(lines.slice(half))}</div>`;
 }
 
 /** Seventy timings: five kinds of request, seven times each, direct and through the mixnet. */

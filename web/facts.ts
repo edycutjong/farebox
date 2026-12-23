@@ -26,7 +26,7 @@ export const score = (mode: string, hour: 'busy' | 'quiet' = 'busy'): Count & { 
 
 export function facts(): Record<string, string> {
   const [key, busy, quiet] = [score('key-mixnet'), score('tickets-own-clock'), score('tickets-own-clock', 'quiet')];
-  const report = json<{ timed: Timed[]; tunnels: { readyMs: number }[]; baseline: { timed: Timed[] } }>('routing-report.json');
+  const report = json<{ rows: unknown[]; timed: Timed[]; tunnels: { readyMs: number }[]; baseline: { timed: Timed[] } }>('routing-report.json');
   const medians = (t: Timed[]) => t.map((x) => median(x.ms)).sort((a, b) => a - b);
   const [mixnet, direct] = [medians(report.timed), medians(report.baseline.timed)];
   const spent = json<{ rounds: { sentAtOnce: number; statuses: Record<string, number> }[] }>('double-spend.json').rounds;
@@ -38,15 +38,19 @@ export function facts(): Record<string, string> {
   const gas = json<{ runs: { tickets: number; firstBook: { buy: number; issue: number } }[] }>('gas.json').runs.find((r) => r.tickets === 50)!.firstBook;
   const dead = json<{ connectionsOfTheMainProcess: string[]; answers: { code: number }[] }>('fail-closed.json');
   const wallet = json<{ minutes: number; ticketsUsed: number }>('wallet-session.json');
+  const run = json<{ windowMs: number }>('linking/final-1/run-tickets-own-clock.json');
   const planted = json<{ planted: { verdict: string }[]; allCaught: boolean }>('planted.json');
   if (!planted.allCaught || planted.planted.some((p) => !p.verdict.startsWith('FAIL'))) throw new Error('planted.json: a planted leak was not caught');
   return {
     'planted': String(planted.planted.length),
+    // report/src/linking/plan.ts: the clock's mean is a fifth of the window.
+    'window': String(run.windowMs / 1000), 'clock.run': String(run.windowMs / 5000),
     'key.right': count(key.right), 'pairs': count(busy.truePairs),
     'busy.right': count(busy.right), 'busy.precision': pct(busy.precision), 'busy.chance': pct(busy.baseRate),
     'quiet.right': count(quiet.right), 'quiet.pairs': count(quiet.truePairs), 'quiet.precision': pct(quiet.precision), 'quiet.chance': pct(quiet.baseRate),
     'rules.right': count(busy.rulesOnly!.right), 'rules.wrong': count(busy.rulesOnly!.named - busy.rulesOnly!.right), 'rules.named': count(busy.rulesOnly!.named),
     'mixnet.low': count(Math.round(mixnet[0]!)), 'mixnet.high': count(Math.round(mixnet.at(-1)!)), 'direct.low': count(Math.round(direct[0]!)), 'direct.high': count(Math.round(direct.at(-1)!)), 'flows': String(mixnet.length),
+    'requests': String(report.rows.length),
     'tunnel.start': `${(median(report.tunnels.map((t) => t.readyMs)) / 1000).toFixed(1)} s`,
     'direct.requests': String(direct_.length), 'profiles': String(profiles),
     'signatures': String(curve[0]!.PAIRING.signatures), 'gas.buy': count(gas.buy), 'gas.issue': count(gas.issue),

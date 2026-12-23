@@ -9,13 +9,14 @@ import { NS, onTop } from './paper.ts';
 import { drawn, slip } from './slip.ts';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const COUNT = ['', 'one exit', 'two exits', 'three exits', 'four exits'];
 const LEFT = ['', 'One wallet left on the card.', 'Two wallets left on the card.', 'Three wallets left on the card.', 'One wallet leaves the card with each ticket.'];
 
 export function machine(): void {
   const [root, card, well, drop, left] = [$('#machine'), $('#card'), $('#well'), $<HTMLButtonElement>('#drop'), $('#left')];
   const rows = [...card.querySelectorAll('li')];
   const [who, count, key, exit, guess] = ['.who', '.n', '.key', '.exit', '.guess'].map((s) => card.querySelector<HTMLElement>(s)!) as [HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement];
-  const heap = $<SVGSVGElement>('#hopper svg');
+  const landing = $<SVGSVGElement>('#hopper .landing');
   const caption = $('#hopper-count').textContent;
   let person = 0;
   let dropped = 0;
@@ -42,7 +43,7 @@ export function machine(): void {
       li.replaceChildren(el('span', {}, r.at), el('strong', {}, short(r.wallet)), el('span', {}, r.method));
     });
     card.querySelectorAll('.cut').forEach((p) => p.classList.remove('cut'));
-    heap.querySelectorAll('.mine').forEach((s) => s.remove());
+    landing.replaceChildren();
     $('#hopper-count').textContent = caption;
     left.textContent = LEFT[4]!;
     drop.textContent = 'Drop a ticket';
@@ -65,7 +66,7 @@ export function machine(): void {
     // The stroke of this wallet breaks, and with it the line to the next one.
     card.querySelectorAll(`.t${n}`).forEach((p) => p.classList.add('cut'));
     const g = drawn(`<svg xmlns="${NS}">${onTop({ serial: ride.serial, wallet: short(ride.wallet), note: `from ${ride.from}` }, n)}</svg>`).firstElementChild!;
-    heap.append(g);
+    landing.append(g);
     await pause(230);
     rows[n]!.className = 'gone';
     $('.lid').classList.remove('hit');
@@ -89,11 +90,12 @@ export function machine(): void {
     const wallets = new Set(data.riders[person]!.keyed.map((r) => r.wallet));
     const named = (await attack('tickets-own-clock')).pairs.filter((p) => wallets.has(p.a) || wallets.has(p.b));
     const right = named.filter((p) => p.right).length;
+    const { paid, exits } = data.riders[person]!;
     card.classList.add('empty');
     who.textContent = 'NO CUSTOMER';
+    count.textContent = `${paid} tickets`;
     key.textContent = 'no key';
-    exit.textContent = 'from four exits';
-    count.textContent = '4 paid tickets';
+    exit.textContent = `from ${COUNT[exits] ?? `${exits} exits`}`;
     left.textContent = '';
     const again = el('button', { class: 'btn line' }, 'Again, as someone else');
     again.addEventListener('click', () => {
@@ -102,9 +104,9 @@ export function machine(): void {
       drop.focus({ preventScroll: true });
     });
     guess.replaceChildren(
-      el('p', {}, 'Minutes after the run with the key, all four rode again, each on its own ticket. The node still reads every wallet and what it asked. Nothing on a ticket joins them, so it has to guess:'),
-      el('p', {}, el('strong', { class: 'linked' }, `${named.length} lines to these four. ${right} right, ${named.length - right} wrong.`)),
-      el('p', { class: 'small' }, `They make 6 pairs; the key gave away all 6. Our frozen attacker, run here just now on trace 1 of 3. `, el('a', { href: '#lever' }, 'See it for all 48 wallets')),
+      el('p', { class: 'sum' }, `${named.length} guesses about these four. `, el('span', {}, el('b', { class: 'linked' }, `${right} right.`), ' ', el('b', { class: 'off' }, `${named.length - right} wrong.`))),
+      el('p', {}, 'Without a key the node has to guess. Same four wallets, minutes later, a new ticket for every ride. The key gave it all 6 of their pairs.'),
+      el('p', { class: 'small' }, 'Our frozen attacker, run here just now on trace 1 of 3. ', el('a', { href: '#lever' }, 'See it for all 48 wallets')),
     );
     guess.hidden = false;
     left.replaceChildren(again);

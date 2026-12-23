@@ -98,8 +98,22 @@ export function opened({ serial }: { serial: string }): string {
   <g class="lift"><g mask="url(#env-front)"><path d="${shift(front, x, y - 4)}L${x + w},${y + h}L${x},${y + h}Z" fill="#E9D6A9" filter="url(#paper-envelope)"/>
   <path d="M${x},${y + h}L${x + w * 0.4},${y + h * 0.82}Q${x + w / 2},${y + h * 0.77} ${x + w * 0.6},${y + h * 0.82}L${x + w},${y + h}M${x},${y + 8}L${x + w * 0.25},${y + h * 0.36}M${x + w},${y + 8}L${x + w * 0.75},${y + h * 0.36}" fill="none" stroke="#B59A60" stroke-width="1.5"/></g></g>${rim('env-rim', HOLE.s * 1.2)}</svg>`);
 }
-/** The operator's press: a steel flower die on a cast ram. Drawn by the same code as the pictures (pixels of the stage, the die's face at 0,0). */
-export const press = (): string => svg(`class="die" viewBox="-40 -260 150 290" aria-hidden="true"><g><defs><linearGradient id="dies" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#2B3E36"/><stop offset="0.3" stop-color="#EFF4F0"/><stop offset="0.55" stop-color="#93A69C"/><stop offset="1" stop-color="#2B3E36"/></linearGradient><linearGradient id="diei" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#062F25"/><stop offset="0.32" stop-color="#2A8A72"/><stop offset="0.6" stop-color="#0E5A48"/><stop offset="1" stop-color="#05281F"/></linearGradient><linearGradient id="dieb" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#8A6A12"/><stop offset="0.32" stop-color="#FFF0B8"/><stop offset="0.6" stop-color="#F4CF63"/><stop offset="1" stop-color="#8A6A12"/></linearGradient><path id="died" d="M-2.97,-3.75C-5.8,-6.58 -6.2,-12.5 0,-12.5S5.8,-6.58 2.97,-3.75A0.55,0.55 0 0 0 3.75,-2.97C6.58,-5.8 12.5,-6.2 12.5,0S6.58,5.8 3.75,2.97A0.55,0.55 0 0 0 2.97,3.75C5.8,6.58 6.2,12.5 0,12.5S-5.8,6.58 -2.97,3.75A0.55,0.55 0 0 0 -3.75,2.97C-6.58,5.8 -12.5,6.2 -12.5,0S-6.58,-5.8 -3.75,-2.97A0.55,0.55 0 0 0 -2.97,-3.75Z" transform="scale(1.8) rotate(45)" fill="url(#dies)"/></defs><path d="M-2.97,-3.75C-5.8,-6.58 -6.2,-12.5 0,-12.5S5.8,-6.58 2.97,-3.75A0.55,0.55 0 0 0 3.75,-2.97C6.58,-5.8 12.5,-6.2 12.5,0S6.58,5.8 3.75,2.97A0.55,0.55 0 0 0 2.97,3.75C5.8,6.58 6.2,12.5 0,12.5S-5.8,6.58 -2.97,3.75A0.55,0.55 0 0 0 -3.75,2.97C-6.58,5.8 -12.5,6.2 -12.5,0S-6.58,-5.8 -3.75,-2.97A0.55,0.55 0 0 0 -2.97,-3.75Z" transform="translate(0,0) scale(1.8) rotate(45)" fill="none" stroke="#1B2B24" stroke-width=".9"/><use href="#died" transform="translate(0,0)"/><use href="#died" transform="translate(0.7,-2.2)"/><use href="#died" transform="translate(1.4,-4.4)"/><use href="#died" transform="translate(2.1,-6.6)"/><use href="#died" transform="translate(2.8,-8.8)"/><use href="#died" transform="translate(3.5,-11)"/><use href="#died" transform="translate(4.2,-13.2)"/><use href="#died" transform="translate(4.9,-15.5)"/><use href="#died" transform="translate(5.6,-17.7)"/><use href="#died" transform="translate(6.2,-19.9)"/><use href="#died" transform="translate(6.9,-22.1)"/><use href="#died" transform="translate(7.6,-24.3)"/><use href="#died" transform="translate(8.3,-26.5)"/><use href="#died" transform="translate(9,-28.7)"/><use href="#died" transform="translate(9.7,-30.9)"/><g transform="translate(9.7,-30.9) rotate(17.5)"><rect x="-27.6" y="-37.2" width="55.3" height="64.8" rx="27.6" fill="url(#dies)"/><path d="M-27.6,0A27.6,27.6 0 0 0 27.6,0" fill="none" stroke="#22342C" stroke-width="1.3"/></g><g transform="translate(13.7,-43.6) rotate(17.5)"><rect x="-22.9" y="-30.5" width="45.7" height="53.4" rx="22.9" fill="url(#dieb)"/></g><g transform="translate(17.2,-54.5) rotate(17.5)"><rect x="-24.8" y="-192.5" width="49.6" height="217.3" rx="24.8" fill="url(#diei)"/><path d="M-24.8,0A24.8,24.8 0 0 0 24.8,0" fill="none" stroke="#3E9079" stroke-width="1.3"/></g></g></svg>`);
+/**
+ * The operator's punch: a conductor's pliers in nickel, two levers on one pivot, with the die in the nose. The hole it leaves is at 0,0
+ * (pixels of the stage). Each lever turns about its own origin, the pivot, so the stylesheet can squeeze it.
+ */
+const LEVER = 'M-118,-36A36,36 0 0 0 -118,36C-84,36 -50,25 -14,20C12,22 24,45 62,50C108,56 156,53 196,43A10,10 0 0 0 192,23.4C156,31 112,34 76,30C46,26 36,4 16,-18C-8,-24 -62,-36 -118,-36Z';
+export const press = (): string => {
+  const metal = (name: string, stops: string[]) => `<linearGradient id="${name}" x1="0" y1="0" x2="0" y2="1">${stops.map((c, i) => `<stop offset="${i / (stops.length - 1)}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+  const twice = (d: string, w: number) => `<path d="${d}" fill="none" stroke="#1B2B24" stroke-width="${w}"/><path d="${d}" fill="none" stroke="#B9CAC0" stroke-width="${w - 3.2}"/>`;
+  return svg(`class="die" viewBox="-60 -330 260 380" aria-hidden="true"><defs>${metal('nickel', ['#FFFFFF', '#D9E4DD', '#A9BCB1'])}${metal('nickel-low', ['#8DA498', '#A7BAB0', '#C6D3CB'])}</defs>
+  <g transform="rotate(-70) scale(.92) translate(118,0)" stroke="#1B2B24" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+  <g class="lev low"><g transform="scale(1,-1)"><path d="${LEVER}" fill="url(#nickel-low)"/></g></g>
+  ${twice('M54,-32L70,-23L54,-14L70,-5L54,4L70,13L54,22L70,31', 7)}
+  <g class="lev up">${twice('M203,31a9,9 0 1 1 -.1,.1', 6.6)}<path d="${LEVER}" fill="url(#nickel)"/><path d="M66,44.5C108,50 154,47.5 190,39" fill="none" stroke="#fff" stroke-width="3.2" opacity=".9"/>
+  <circle cx="-118" cy="0" r="28.5" fill="#EEF4F0" stroke-width="1.3"/><path d="${DIE}" transform="translate(-118,0) rotate(25) scale(2.05)" fill="#14231D" stroke="none"/></g>
+  <circle r="12" fill="#F4F8F5"/><path d="M-6.6,-4L6.6,4" stroke-width="3.2"/></g></svg>`);
+};
 /** The sealed envelope at the counter, drawn over the slip: the die leaves its hole here too. */
 export function envelopeFront(): string {
   // The slip is 208 px wide in a stage of 330; sealed, it lies at 52 and the envelope at 8,40.
@@ -135,8 +149,12 @@ export function inHeap(s: Stub, n: number): string {
   const row = Math.floor(n / 5);
   return `<g class="stub" data-w="${safe(s.wallet)}" transform="${place(-34 + (n % 5) * 150 + x * 66 + (row % 2) * 34, BOX.h - 78 - row * 40 + y * 26, turn * 44)}">${stubBody(s)}</g>`;
 }
-/** The visitor's own four stubs land whole and on top, side by side. */
-export const onTop = (s: Stub, n: number): string => `<g class="stub mine" data-w="${safe(s.wallet)}" transform="${place([478, 276, 86, 372][n]!, [72, 92, 78, 6][n]!, [9, -7, 6, -4][n]!)}"><g class="falls">${stubBody(s)}</g></g>`;
+/**
+ * The visitor's own four stubs land side by side on a layer of their own that hangs from the lid, so that all four are whole whatever
+ * the height of the window. The class lets the stylesheet place them two by two on a phone.
+ */
+export const onTop = (s: Stub, n: number): string => `<g class="stub mine m${n}" data-w="${safe(s.wallet)}" transform="${place([525, 352, 179, 6][n]!, [34, 50, 32, 46][n]!, [5, -4, 3, -4][n]!, 0.7)}"><g class="falls">${stubBody(s)}</g></g>`;
+export const landing = (): string => svg(`class="landing" viewBox="0 0 ${BOX.w} ${BOX.h}" role="img" aria-label="The tickets you dropped"></svg>`);
 export const heap = (others: Stub[]): string => svg(`class="heap" viewBox="0 0 ${BOX.w} ${BOX.h}" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Paid stubs of other riders in a glass box">${others.map(inHeap).join('')}</svg>`);
 
 /** The red pencil on the operator's card: one stroke for each wallet, and the line from one to the next. */

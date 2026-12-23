@@ -27,7 +27,8 @@ async function pull(n: number): Promise<void> {
     li.classList.toggle('ahead', i > n);
   });
   $('#handle').style.setProperty('--at', String(n));
-  const found = await play(STOPS[n]!, $('#board'), $('#verdict'), () => mine === run, 'Run in this tab just now. Solid line: right. Broken: wrong.');
+  $('#says').textContent = stops[n]!.dataset.says!;
+  const found = await play(STOPS[n]!, $('#board'), $('#verdict'), () => mine === run, 'Trace 1 of 3, the node’s best, run in this tab just now. Solid line: right. Broken: wrong.');
   const { named, right } = stops[n]!.dataset;
   if (found && (found.pairs.length !== Number(named) || found.right !== Number(right))) $('#verdict').append(` The recorded result was ${named} lines, ${right} right.`);
 }

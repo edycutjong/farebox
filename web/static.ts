@@ -1,6 +1,6 @@
 /** What the build writes into the pages: the parts drawn from recorded runs, so that they are there before (and without) any script. */
 import { readFileSync } from 'node:fs';
-import { DIE, NS, heap, short, slip, stub, ties } from './src/paper.ts';
+import { DIE, NS, heap, landing, short, slip, stub, ties } from './src/paper.ts';
 import { readRiders, type Riders } from './src/riders.ts';
 import { deck } from './deck.ts';
 import { results, score } from './facts.ts';
@@ -23,16 +23,16 @@ function card(): string {
   <ul>${keyed.map((r) => `<li><span>${r.at}</span><strong>${short(r.wallet)}</strong><span>${r.method}</span></li>`).join('')}</ul>${ties()}<div class="guess" aria-live="polite" hidden></div>`;
 }
 
-/** Two books of fifty punches: all good, and one with a round hole in it. */
+/** Two books of fifty punches on the counter's dark plate: all good, and one with a square hole in it. */
 function holes(): string {
   const sheet = (x: number, forged: number) => {
-    const at = (i: number) => `translate(${x + 22 + (i % 10) * 26},${24 + Math.floor(i / 10) * 28})`;
-    const cut = Array.from({ length: 50 }, (_, i) => (i === forged ? `<circle r="6.5" transform="${at(i)}"/>` : `<use href="#die" transform="${at(i)} scale(.62) rotate(45)"/>`)).join('');
-    const mark = forged < 0 ? '' : `<circle r="14" transform="${at(forged)}" class="ring"/>`;
-    return `<mask id="book${x}"><rect x="${x}" width="278" height="160" fill="#fff"/><g fill="#000">${cut}</g></mask><rect x="${x}" width="278" height="160" class="stock" mask="url(#book${x})"/>${mark}`;
+    const at = (i: number) => `translate(${x + 32 + (i % 10) * 26},${34 + Math.floor(i / 10) * 28})`;
+    const cut = Array.from({ length: 50 }, (_, i) => (i === forged ? `<rect x="-6.6" y="-6.6" width="13.2" height="13.2" transform="${at(i)} rotate(8)"/>` : `<use href="#die" transform="${at(i)} scale(.7) rotate(45)"/>`)).join('');
+    const mark = forged < 0 ? '' : `<circle r="16" transform="${at(forged)}" class="ring"/>`;
+    return `<rect x="${x}" width="298" height="180" class="plate"/><mask id="book${x}"><rect x="${x + 10}" y="10" width="278" height="160" fill="#fff"/><g fill="#000">${cut}</g></mask><rect x="${x + 10}" y="10" width="278" height="160" class="stock" mask="url(#book${x})"/>${mark}`;
   };
-  return `<figure class="books"><svg xmlns="${NS}" viewBox="0 0 596 164" role="img" aria-label="Two sheets of fifty punches. In the second one punch is a plain round hole."><defs><path id="die" d="${DIE}"/></defs>${sheet(0, -1)}${sheet(318, 27)}</svg>
-  <figcaption><span><b>Fifty good punches:</b> the pairing says 1, the operator is paid.</span><span><b>One forged:</b> it says 0. Nobody is paid.</span></figcaption></figure>`;
+  return `<figure class="books"><svg xmlns="${NS}" viewBox="0 0 616 180" role="img" aria-label="Two sheets of fifty punches. In the second one punch has the wrong shape."><defs><path id="die" d="${DIE}"/></defs>${sheet(0, -1)}${sheet(318, 27)}</svg>
+  <figcaption><span><b>Fifty good:</b> the pairing says 1.</span><span><b>One forged:</b> it says 0.</span></figcaption></figure>`;
 }
 
 /** One request and its six stops: what each can read, in words and as the packet looks from there. */
@@ -41,23 +41,27 @@ const STOPS = [
   { kind: 'nym', name: 'Entry gateway', by: 'run by a Nym operator', sees: ['Your IP address', 'and that you use Nym'], blind: ['Your question', 'or where it goes'], from: true, asks: false },
   { kind: 'nym', name: 'Three mix layers', by: 'run by Nym operators', sees: ['A sealed packet', 'and the stops beside it'], blind: ['Your IP or question', 'or where it goes'], from: false, asks: false },
   { kind: 'nym', name: 'Exit gateway', by: 'run by a Nym operator', sees: ['Where it goes', 'to our gateway'], blind: ['Your IP or question', 'it stays under TLS'], from: false, asks: false },
-  { kind: 'ours', name: 'Farebox gateway', by: 'run by us, the only one', sees: ['Your question', 'the wallet, time, ticket'], blind: ['Your IP address', 'or who bought the ticket'], from: false, asks: true },
+  { kind: 'ours', name: 'Farebox gateway', by: 'run by us, the only one', sees: ['Your question', 'the wallet, time, ticket, kind of program'], blind: ['Your IP address', 'or, from the ticket, who bought it'], from: false, asks: true },
   { kind: 'ours', name: 'BNB node', by: 'run by BNB Chain', sees: ['Your question', 'and the wallet in it'], blind: ['Your IP address', 'or the ticket'], from: false, asks: true },
 ] as const;
 const stops = (words = true) => {
   const line = (label: string, value: string, seen: boolean) => `<span>${label}</span><b${seen ? '' : ' class="covered"'}>${value}</b>`;
   const say = (cls: string, label: string, words: readonly string[]) => `<p class="${cls}"><i>${label}</i><b>${words[0]}</b> ${words[1]}</p>`;
   return `<ol class="stops">${STOPS.map(
-    (s) => `<li class="${s.kind}"><div class="view" aria-hidden="true"><div class="packet">${line('From', 'your IP', s.from)}${line('Asks', 'a balance', s.asks)}</div></div><h3>${s.name}</h3><p class="by">${s.by}</p>${words ? say('sees', 'Sees', s.sees) : ''}${words && s.blind ? say('blind', 'Can’t see', s.blind) : ''}</li>`,
+    (s) => `<li class="${s.kind}"><div class="view" aria-hidden="true"><div class="packet">${line('From', 'your IP', s.from)}${line('Asks', 'a balance', s.asks)}</div></div><h3>${s.name}</h3><p class="by">${s.by}</p>${words ? say('sees', 'Sees', s.sees) : ''}${words && s.blind ? say('blind', 'Can’t see', s.blind) : ''}${words && !s.blind ? '<p class="only">The only stop that knows both.</p>' : ''}</li>`,
   ).join('')}</ol>`;
 };
 
-/** Two reads of one session, paid with tickets, one on each chain. */
+/** Two ticketed reads of the routing report's own run, one on each chain, paid from one file of tickets. */
 function twoChains(): string {
-  const { steps } = JSON.parse(evidence('mcp-session.json')) as { steps: { tool: string; arguments: { network: string }; answer: string }[] };
-  const block = (network: string) => Number((JSON.parse(steps.find((s) => s.tool === 'get_latest_block' && s.arguments.network === network)!.answer) as { number: string }).number).toLocaleString('en-US');
-  const paid = (name: string, network: string) => stub({ serial: '', wallet: name, note: `block ${block(network)}` });
-  return `<div class="pair">${paid('BSC testnet', 'bsc-testnet')}${paid('opBNB testnet', 'opbnb-testnet')}</div><p class="small">Read through farebox by BNB Chain’s own MCP server, 22 Dec 2026, 23:25 UTC.</p>`;
+  const { at, rows } = JSON.parse(evidence('routing-report.json')) as { at: string; rows: { flow: string; answer: string }[] };
+  const answer = (flow: string) => rows.find((r) => r.flow === flow && r.answer.startsWith('answered'))!.answer;
+  answer('ticketed read'); // no such row, or a refused one: stop the build
+  const block = Number(answer('ticketed read, opBNB testnet').match(/block (\d+)/)![1]).toLocaleString('en-US');
+  const paid = (name: string, note: string) => stub({ serial: '', wallet: name, note });
+  const when = new Date(at);
+  if (when.toISOString().slice(0, 10) !== '2026-12-22') throw new Error('routing-report.json is from another day: the caption under the two stubs says 22 Dec 2026');
+  return `<div class="pair">${paid('BSC testnet', 'balance, nonce, tokens')}${paid('opBNB testnet', `block ${block}`)}</div><p class="small">Two paid rides of one report run, 22 Dec 2026, ${when.toISOString().slice(11, 16)} UTC.</p>`;
 }
 
 /** The node keeps a card about its customers. This is the card about the node. */
@@ -68,14 +72,16 @@ function nodeCard(): string {
   return `<dl class="own"><dt class="who">ONE GATEWAY</dt><dd class="who">agent ${id.agentId}</dd>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
 }
 
-/** The terminal: lines as they were recorded, some left out, none changed but for the cut at the end. */
+/** The terminal: lines as they were recorded. Where some are left out an ellipsis stands. The last call went to a second start, with two wallets. */
 function terminal(): string {
   const run = JSON.parse(evidence('apps.json')) as { steps: { command: string; output: string }[]; fareboxPrinted: string[] };
-  const said = run.fareboxPrinted.filter((l) => !/tunnel options|no clock needed/.test(l));
-  const asked = ['cast block-number', 'cast balance WALLET_1', 'cast call 0x337610d27c682E347C9cD60BD4b3b107C9d34dDd allowance'].map((c) => run.steps.find((s) => s.command.startsWith(c))!);
-  const command = (c: string) => c.replace(' --rpc-timeout 120', '').replace(/0x337610d27c682E347C9cD60BD4b3b107C9d34dDd/, '0x3376…4dDd').replace(' --rpc-url', '\u00a0--rpc-url');
-  const output = (o: string) => (o.length > 60 ? `${o.slice(o.indexOf('error code'), o.indexOf(' To send it anyway'))} …` : o);
-  return `<div class="term" id="term" tabindex="0" role="region" aria-label="Recorded terminal session"><p class="t">farebox run</p>${said.map((l) => `<p class="l">${text(l)}</p>`).join('')}<p class="t">Your usual tools</p>${asked.map((s) => `<p class="l cmd">${text(command(s.command))}</p><p class="l${s.output.length > 60 ? ' no' : ''}">${text(output(s.output))}</p>`).join('')}</div>`;
+  const said: string[] = [];
+  for (const l of run.fareboxPrinted) if (!/tunnel options|no clock needed/.test(l)) said.push(l); else if (said.at(-1) !== '…') said.push('…');
+  const step = (c: string) => run.steps.find((s) => s.command.startsWith(c))!;
+  const show = ({ command, output }: { command: string; output: string }) => `<p class="l cmd">${text(command)}</p><p class="l${output.startsWith('Error') ? ' no' : ''}">${text(output)}</p>`;
+  const refused = step('cast call 0x337610d27c682E347C9cD60BD4b3b107C9d34dDd allowance');
+  if (!refused.command.includes(':18546') || !step('cast balance').command.includes(':18545')) throw new Error('apps.json: the refused call was not made at a second start');
+  return `<div class="term" id="term" tabindex="0" role="region" aria-label="Recorded terminal session"><p class="t">farebox run, one wallet</p>${said.map((l) => `<p class="l">${text(l)}</p>`).join('')}<p class="t">Your usual tools</p>${show(step('cast block-number'))}${show(step('cast balance'))}<p class="t">Started again, two wallets</p>${show(refused)}</div>`;
 }
 
 const NAMES: Record<string, string> = {
@@ -84,13 +90,13 @@ const NAMES: Record<string, string> = {
   'tickets-one-tunnel busy': 'Tickets, one tunnel',
   'tickets-own-lanes busy': 'Tickets, a person’s wallets never share a tunnel, no clock',
   'tickets-own-clock busy': 'The same, and each wallet has a clock (farebox)',
-  'no-credential busy': 'Farebox’s log without the ticket (a keyless node)',
+  'no-credential busy': 'Farebox’s log without the ticket, as a keyless node has it (same by construction)',
   'tickets-own-lanes quiet': 'Quiet hour: a person’s wallets never share a tunnel, no clock',
   'tickets-own-clock quiet': 'Quiet hour: farebox',
 };
 function table(caption: string, head: string[], rows: (string | number)[][], stops: (string | undefined)[] = []): string {
   return `<table role="table"><caption>${text(caption)}</caption><thead><tr>${head.map((h) => `<th scope="col">${text(h)}</th>`).join('')}</tr></thead><tbody>${rows
-    .map((r, i) => `<tr role="row"${stops[i] ? ` data-stop="${stops[i]}"` : ''}>${r.map((c, j) => `<td role="cell" data-head="${text(head[j]!)}">${text(c)}</td>`).join('')}</tr>`)
+    .map((r, i) => `<tr role="row"${stops[i] ? ` data-stop="${stops[i]}"` : ''}>${r.map((c) => `<td role="cell">${text(c)}</td>`).join('')}</tr>`)
     .join('')}</tbody></table>`;
 }
 const numbers = () =>
@@ -115,7 +121,7 @@ function recordedRun(): string {
     const c = score(mode);
     return `<tr><th scope="row">${name}</th><td>${c.named}</td><td>${c.right} of ${c.truePairs}</td></tr>`;
   });
-  return `<p><strong>The recorded run, 22 Dec 2026.</strong> 24 test customers of ours, 48 wallets, through the real mixnet. An attacker frozen beforehand named pairs of wallets that share a customer. Guessing gets 3.7% right.</p><table><thead><tr><th scope="col">How they asked</th><th scope="col">Pairs named</th><th scope="col">Real pairs found</th></tr></thead><tbody>${rows.join('')}</tbody></table><p>With tickets and own clocks, 5 exits carried all 48 wallets, and the client never switched off.</p>`;
+  return `<p><strong>The recorded run, 22 Dec 2026.</strong> 24 test customers of ours, 48 wallets, four runs, all but the first through the real mixnet. An attacker frozen beforehand named pairs of wallets that share a customer. Guessing gets 3.7% right.</p><table><thead><tr><th scope="col">How they asked</th><th scope="col">Pairs named</th><th scope="col">Real pairs found</th></tr></thead><tbody>${rows.join('')}</tbody></table><p>With tickets and own clocks, 5 exits carried all 48 wallets, and the client never switched off.</p>`;
 }
 
 export const slots: Record<string, (page: string) => string> = {
@@ -123,6 +129,7 @@ export const slots: Record<string, (page: string) => string> = {
   card,
   ticket: () => slip({ serial: riders.riders[0]!.ticketed[0]!.serial, punched: true }),
   heap: () => heap(riders.others),
+  landing: () => landing(),
   count: () => `${riders.others.length} of the ${riders.paidRows} paid rows of this run. No row names a customer.`,
   holes,
   stops: () => stops(),
