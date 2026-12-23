@@ -55,7 +55,9 @@ drum($('#block'), null, '150,000,000');
 
 type Seen = Pick<LogRow, 't_ms' | 'chain' | 'src_ip' | 'is_exit' | 'country' | 'api_key'>;
 
-async function json<T>(tunnel: Tunnel, url: string, init: { method?: string; body?: string } = {}, timeoutMs = 45_000): Promise<{ status: number; body: T }> {
+/** Time for a first answer: the first request to a host sets up its connection through the mixnet. */
+const FIRST_MS = 45_000;
+async function json<T>(tunnel: Tunnel, url: string, init: { method?: string; body?: string } = {}, timeoutMs = FIRST_MS): Promise<{ status: number; body: T }> {
   const res = await tunnel.fetch(url, { ...init, ...(init.body ? { headers: { 'content-type': 'application/json' } } : {}) }, timeoutMs);
   return { status: res.status, body: JSON.parse(res.body) as T };
 }
@@ -176,9 +178,11 @@ async function run(): Promise<void> {
   steps.done('exit');
   steps.done('call', `The other end sees exit ${tunnel.exitIp}`);
 
-  // The first request to a host is the slow one, so the gateway and both public nodes are asked at the same moment. Three contract
-  // reads in one question to each node: what the gateway published about itself, the epoch, and the key of the epoch it should be.
-  const chain = new Chain(tunnel, nodes, BOOKS);
+  // The first request to a host is the slow one, so the gateway and both public nodes are asked at the same moment, the gateway first
+  // and the nodes with more time. Three contract reads in one question to each node: what the gateway published about itself, the
+  // epoch, and the key of the epoch it should be.
+  const asked = json<{ onSale?: boolean; funded?: boolean; left?: { books: { hour: number; total: number; nextInMinutes: number } } }>(tunnel, `${gateway}/api/health`);
+  const chain = new Chain({ fetch: (url, init) => tunnel.fetch(url, init, FIRST_MS) }, nodes, BOOKS);
   const guess = epochAt(Date.now());
   const reads = chain.readMany([
     { functionName: 'tokenURI', args: [AGENT_ID], to: REGISTRY },
@@ -186,7 +190,7 @@ async function run(): Promise<void> {
     { functionName: 'epochKey', args: [guess] },
   ]) as Promise<[string, number, Hex]>;
   reads.catch(() => {}); // awaited below; a counter that turns out to be closed never gets there
-  const health = await json<{ onSale?: boolean; funded?: boolean; left?: { books: { hour: number; total: number; nextInMinutes: number } } }>(tunnel, `${gateway}/api/health`);
+  const health = await asked;
   void firstAnswer(tunnel).catch(() => {});
   if (health.status !== 200) return lookAround(tunnel, 'The gateway did not answer properly.', `It said ${health.status} instead of whether books are on sale. Try again in a minute.`);
   if (!waiting && !health.body.onSale) {
