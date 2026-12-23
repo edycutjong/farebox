@@ -47,6 +47,10 @@ export function facts(): Record<string, string> {
   const closed = !process.env.VITE_DIRECT && json<{ note: string }>('erc8004.json').note.includes('open: false');
   return {
     'counter': closed ? 'closed' : 'open',
+    // While no books are on sale nobody holds a ticket, so the bus says that before any script has looked.
+    'ride.none': closed ? '' : ' hidden',
+    'ride.aboard': closed ? ' hidden' : '',
+    'ride.books': closed ? 'Test books are not on sale yet. A look at the latest block is free at the counter.' : 'Books of test tickets are free at the counter.',
     'planted': String(planted.planted.length),
     // report/src/linking/plan.ts: the clock's mean is a fifth of the window.
     'window': String(run.windowMs / 1000), 'clock.run': String(run.windowMs / 5000),

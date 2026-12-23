@@ -171,12 +171,9 @@ function epilogue(tunnel: Tunnel, seat: Seat): void {
 
 async function run(): Promise<void> {
   const book = loadBook();
-  if (!book) {
-    $('#title').textContent = 'No ticket, no ride.';
-    $('#intro').textContent = `The bus takes punched tickets only. ${$('#intro').dataset.counter === 'closed' ? 'Test books are not on sale yet. A look at the latest block is free at the counter.' : 'Books of test tickets are free at the counter.'}`;
-    after.replaceChildren(el('div', { class: 'acts' }, act('/counter', 'Go to the counter', 'ticket'), recorded()));
-    return;
-  }
+  $('#none').hidden = !!book;
+  $('#aboard').hidden = !book;
+  if (!book) return;
   if (book.next >= book.headers.length) {
     after.replaceChildren(notice('This book is empty.', 'Buy another one at the counter.', act('/counter', 'Go to the counter'), recorded()));
     return;

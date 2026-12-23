@@ -21,7 +21,7 @@ const fromEvidence = (): Plugin => {
           return slots[name](page);
         });
         return filled.replace(/\{\{([\w.]+)\}\}/g, (_, name: string) => {
-          if (!known[name]) throw new Error(`${page}: no fact called ${name}`);
+          if (known[name] === undefined) throw new Error(`${page}: no fact called ${name}`);
           return known[name];
         });
       },

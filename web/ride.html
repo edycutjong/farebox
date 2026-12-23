@@ -12,19 +12,25 @@
 <meta property="og:url" content="https://farebox-bnb.vercel.app/ride">
 <meta property="og:image" content="https://farebox-bnb.vercel.app/og-image.jpg">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="author" content="edycutjong">
 <meta name="theme-color" content="#BFD3C6">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/sgco.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/franklin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/sometype.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
 <!--bar-->
 <main id="main">
 <div class="split ride">
-  <section class="side"><h1 id="title">You're on the bus.</h1><p id="intro" data-counter="{{counter}}">New tunnel, new exit, new wallet.</p>
-    <dl class="facts" id="facts"></dl>
-    <div id="steps"></div>
-    <div id="after" aria-live="polite"></div>
+  <section class="side">
+    <div id="none"{{ride.none}}><h1>No ticket, no ride.</h1><p>The bus takes punched tickets only. {{ride.books}}</p><div class="acts"><a class="btn ticket" href="/counter">Go to the counter</a><a class="btn line" href="/#lever">Watch the recorded run</a></div></div>
+    <div id="aboard"{{ride.aboard}}><h1>You're on the bus.</h1><p>New tunnel, new exit, new wallet.</p>
+      <dl class="facts" id="facts"></dl>
+      <div id="steps"></div>
+      <div id="after" aria-live="polite"></div>
+    </div>
     <div class="slot"></div><div class="glass" id="box"></div><p class="glass-count" id="box-count">No ticket spent yet</p>
   </section>
   <section class="side node"><h2>What the node wrote down</h2><p>Here the node you pay is our gateway: it sees the exit, and the BNB Chain node behind it sees only the gateway. Every ride is paid for with a ticket. No row says which purchase it came from.</p>
