@@ -3,7 +3,7 @@ import { defineConfig, type Plugin } from 'vite';
 import { facts } from './facts.ts';
 import { riders, slots } from './static.ts';
 
-const PAGES = ['index', 'counter', 'ride', 'report', 'baseline'];
+const PAGES = ['index', 'counter', 'ride', 'report', 'baseline', 'pitch'];
 
 /** Fills the pages from the evidence: `<!--name-->` with a drawn part, `{{name}}` with a number. An unknown name stops the build. */
 const fromEvidence = (): Plugin => {

@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { DIE, NS, heap, short, slip, stub, ties } from './src/paper.ts';
 import { readRiders, type Riders } from './src/riders.ts';
+import { deck } from './deck.ts';
 import { results, score } from './facts.ts';
 
 const evidence = (name: string) => readFileSync(new URL(`../evidence/${name}`, import.meta.url), 'utf8');
@@ -126,6 +127,7 @@ export const slots: Record<string, (page: string) => string> = {
   holes,
   stops: () => stops(),
   cars: () => stops(false),
+  ...deck,
   'two-chains': twoChains,
   'node-card': nodeCard,
   'last-ticket': () => slip({ serial: riders.riders[0]!.ticketed[3]!.serial, punched: true }),
