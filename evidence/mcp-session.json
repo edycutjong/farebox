@@ -1,6 +1,6 @@
 {
  "what": "@bnb-chain/mcp 1.6.0, one line patched to take its node address from the environment, pointed at two local farebox endpoints. Live gateway, live mixnet; tickets from books our test buyer bought on a local copy of BSC testnet.",
- "at": "2026-12-22T23:25:52.244Z",
+ "at": "2026-12-23T10:13:36.352Z",
  "server": {
   "name": "BNBChain MCP Server",
   "version": "1.0.0"
@@ -8,13 +8,13 @@
  "firstReads": [
   {
    "port": 18545,
-   "seconds": 50.4,
-   "block": 150047519
+   "seconds": 22.6,
+   "block": 150133701
   },
   {
    "port": 18546,
-   "seconds": 55.3,
-   "block": 236690452
+   "seconds": 23.5,
+   "block": 236845736
   }
  ],
  "steps": [
@@ -25,7 +25,7 @@
    },
    "seconds": 0,
    "ok": true,
-   "answer": "{\n  \"number\": \"236690452\",\n  \"hash\": \"0xce53b78f88035599f8751e6129ea8aed32a737f99fcb6d9686f919fff568aa8d\",\n  \"timestamp\": \"1797981939\",\n  \"gasUsed\": \"71007\",\n  \"gasLimit\": \"100000000\",\n  \"transactionCount\": 0,\n  \"transactionHashes\": [],\n  \"hasMoreTransactions\": false\n}"
+   "answer": "{\n  \"number\": \"236845736\",\n  \"hash\": \"0xea427698b59dc0e86fd8609d8b45c5d4068e0af736c49fb3e587a5707f464220\",\n  \"timestamp\": \"1798020760\",\n  \"gasUsed\": \"71007\",\n  \"gasLimit\": \"100000000\",\n  \"transactionCount\": 2,\n  \"transactionHashes\": [\n    \"0x937ecd98fc2d948f52e3018d1f0dfecd8a822f646f935b63f19fa67fe8b8df84\",\n    \"0x88753d5233c3efc1a442c81dd91730f6455f592c4ebe9fa3000895e499b362bd\"\n  ],\n  \"hasMoreTransactions\": false\n}"
   },
   {
    "tool": "get_chain_info",
@@ -34,7 +34,7 @@
    },
    "seconds": 0,
    "ok": true,
-   "answer": "{\n  \"network\": \"opbnb-testnet\",\n  \"chainId\": 5611,\n  \"blockNumber\": \"236690452\",\n  \"rpcUrl\": \"http://127.0.0.1:18546\"\n}"
+   "answer": "{\n  \"network\": \"opbnb-testnet\",\n  \"chainId\": 5611,\n  \"blockNumber\": \"236845736\",\n  \"rpcUrl\": \"http://127.0.0.1:18546\"\n}"
   },
   {
    "tool": "get_erc20_token_info",
@@ -42,18 +42,18 @@
     "network": "opbnb-testnet",
     "tokenAddress": "0x4200000000000000000000000000000000000006"
    },
-   "seconds": 5.8,
+   "seconds": 46.6,
    "ok": true,
-   "answer": "{\n  \"name\": \"Wrapped BNB\",\n  \"symbol\": \"WBNB\",\n  \"decimals\": 18,\n  \"totalSupply\": \"333703397902375827914\",\n  \"formattedTotalSupply\": \"333.703397902375827914\"\n}"
+   "answer": "{\n  \"name\": \"Wrapped BNB\",\n  \"symbol\": \"WBNB\",\n  \"decimals\": 18,\n  \"totalSupply\": \"333733486960028069756\",\n  \"formattedTotalSupply\": \"333.733486960028069756\"\n}"
   },
   {
    "tool": "get_latest_block",
    "arguments": {
     "network": "bsc-testnet"
    },
-   "seconds": 1.1,
+   "seconds": 1.3,
    "ok": true,
-   "answer": "{\n  \"number\": \"150047658\",\n  \"hash\": \"0xc8b08d6fc6f4d8582601aeb86a8a67df9285ec2a9e47c6f9a12abc12ba5b1971\",\n  \"timestamp\": \"1797981946\",\n  \"gasUsed\": \"94836\",\n  \"gasLimit\": \"100000000\",\n  \"transactionCount\": 0,\n  \"transactionHashes\": [],\n  \"hasMoreTransactions\": false\n}"
+   "answer": "{\n  \"number\": \"150133860\",\n  \"hash\": \"0x69a786d1941a322bc797ecfb1b70a2e7f10891f055db078bec0946d50ce58bbd\",\n  \"timestamp\": \"1798020808\",\n  \"gasUsed\": \"1192059\",\n  \"gasLimit\": \"100292774\",\n  \"transactionCount\": 6,\n  \"transactionHashes\": [\n    \"0x76dfb8c73d18c9ed182f6c15b426a6d340bc591456c15f53dbd393595311be75\",\n    \"0x5a036ac90501d3ba15b633672d6bbe3476f0382bfc2f47a7036ef22547302606\",\n    \"0x8af5adebfd777de667b82cad7317f4ec5a23104ed1f769217bc96a6e4381547d\",\n    \"0x3e41d513a8bad11a1adb682192b520b5a4130779c876d68d850691acc119215f\",\n    \"0x512ad197111e0de02fdfa9008bd4dd7c0168c78bee93077d83891864e6c3c605\",\n    \"0x00c8ab6fc3ddf26f0c744ebfe46fac30bb21aa721636c4c7dde97818b54d7a01\"\n  ],\n  \"hasMoreTransactions\": false\n}"
   },
   {
    "tool": "get_erc20_token_info",
@@ -61,26 +61,22 @@
     "network": "bsc-testnet",
     "tokenAddress": "0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd"
    },
-   "seconds": 4.7,
+   "seconds": 6.8,
    "ok": true,
-   "answer": "{\n  \"name\": \"Wrapped BNB\",\n  \"symbol\": \"WBNB\",\n  \"decimals\": 18,\n  \"totalSupply\": \"277927838034022766554125\",\n  \"formattedTotalSupply\": \"277927.838034022766554125\"\n}"
+   "answer": "{\n  \"name\": \"Wrapped BNB\",\n  \"symbol\": \"WBNB\",\n  \"decimals\": 18,\n  \"totalSupply\": \"277957094428715851800668\",\n  \"formattedTotalSupply\": \"277957.094428715851800668\"\n}"
   }
  ],
  "fareboxPrinted": [
-  "23:23:54  lane lane-0: start",
-  "23:23:54  endpoint http://127.0.0.1:18545, chain 97, 472 tickets",
-  "23:23:54  learning mode: every address you ask about counts as yours. Declare your wallets with --address",
-  "23:24:10  tunnel options: {\"debug\":true,\"disableCoverTraffic\":false,\"disablePoissonTraffic\":false,\"dohEndpoints\":[\"https://9.9.9.9/dns-query\",\"https://1.1.1.1/dns-query\"]}",
-  "23:24:10  lane lane-0: ready 138.226.252.47 after 15.8 s",
-  "23:24:38  record of the gateway (ERC-8004, agent 3332) matches: farebox",
-  "23:23:54  lane lane-0: start",
-  "23:23:54  endpoint http://127.0.0.1:18546, chain 5611, 460 tickets",
-  "23:23:54  learning mode: every address you ask about counts as yours. Declare your wallets with --address",
-  "23:24:54  lane lane-0: failed (start timed out)",
-  "23:24:54  lane lane-0: start",
-  "23:25:10  tunnel options: {\"debug\":true,\"disableCoverTraffic\":false,\"disablePoissonTraffic\":false,\"dohEndpoints\":[\"https://9.9.9.9/dns-query\",\"https://1.1.1.1/dns-query\"]}",
-  "23:25:10  lane lane-0: ready 195.238.126.176 after 15.6 s",
-  "23:25:31  record of the gateway (ERC-8004, agent 3332) matches: farebox"
+  "10:11:54  endpoint http://127.0.0.1:18545, chain 97, 462 tickets",
+  "10:11:54  learning mode: every address you ask about counts as yours. Declare your wallets with --address",
+  "10:11:55  lane lane-0: start",
+  "10:12:09  tunnel options: {\"debug\":true,\"disableCoverTraffic\":false,\"disablePoissonTraffic\":false,\"dohEndpoints\":[\"https://9.9.9.9/dns-query\",\"https://1.1.1.1/dns-query\"]}",
+  "10:12:09  lane lane-0: ready 217.178.53.49 after 14.3 s",
+  "10:11:55  endpoint http://127.0.0.1:18546, chain 5611, 449 tickets",
+  "10:11:55  learning mode: every address you ask about counts as yours. Declare your wallets with --address",
+  "10:12:17  lane lane-0: start",
+  "10:12:32  tunnel options: {\"debug\":true,\"disableCoverTraffic\":false,\"disablePoissonTraffic\":false,\"dohEndpoints\":[\"https://9.9.9.9/dns-query\",\"https://1.1.1.1/dns-query\"]}",
+  "10:12:32  lane lane-0: ready 157.173.36.4 after 14.9 s"
  ],
  "pass": true
 }

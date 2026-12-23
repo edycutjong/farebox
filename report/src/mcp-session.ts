@@ -81,7 +81,7 @@ try {
     const started = Date.now();
     const reply = (await client.ask('tools/call', { name, arguments: args })) as { result?: { isError?: boolean; content: { text: string }[] }; error?: { message: string } };
     const text = reply.result?.content[0]?.text ?? reply.error?.message ?? '';
-    const step = { tool: name, arguments: args, seconds: Math.round((Date.now() - started) / 100) / 10, ok: !!reply.result && !reply.result.isError && !/^Error/i.test(text), answer: text.slice(0, 4000) };
+    const step = { tool: name, arguments: args, seconds: Math.round((Date.now() - started) / 100) / 10, ok: !!reply.result && !reply.result.isError && !/^Error/i.test(text), answer: text };
     console.log(JSON.stringify(step));
     steps.push(step);
   }

@@ -7,6 +7,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { GATEWAY } from '@farebox/client/pinned';
+import type { LogRow } from '@farebox/gateway/log-row';
 
 const site = process.env.SITE ?? GATEWAY;
 const runs = Number(process.argv[2] ?? 5);
@@ -41,9 +42,12 @@ async function once(n: number) {
     result.counterExit = /exit (\d+\.\d+\.\d+\.\d+)/i.exec(`${text} ${await page.locator('.steps').innerText()}`)?.[1] ?? null;
     if (shots) await page.screenshot({ path: `${shots}/live-${n}-counter.png`, fullPage: true });
     if (title === 'Test books are not on sale yet.') {
-      await page.waitForFunction(() => /is at block \d+/.test(document.querySelector('#after')!.textContent!), null, { timeout: 60_000 });
-      result.blockThroughMixnet = Number(/is at block (\d+)/.exec(await page.locator('#after').innerText())![1]);
-      result.outcome = 'not on sale: tunnel and a BSC read through the mixnet worked';
+      // The free ride: the block on the drums, and the gateway's own row about this request.
+      await page.waitForSelector('#asked li:not(:empty)', { timeout: 90_000 });
+      result.blockThroughMixnet = Number((await page.locator('#block .sr').textContent())!.replaceAll(',', ''));
+      const seen = JSON.parse((await page.locator('#card pre').textContent())!) as LogRow;
+      result.gatewaySaw = { exit: seen.src_ip, isExit: seen.is_exit, apiKey: seen.api_key, ticket: seen.ticket_serial };
+      result.outcome = seen.is_exit && seen.src_ip === result.counterExit ? 'not on sale: tunnel and a BSC read through the mixnet worked' : `failed: the gateway saw ${seen.is_exit ? 'another exit than the page said' : 'an address that is not on the exit list'}`;
     } else if (title === 'You hold 50 tickets.') {
       await page.getByRole('link', { name: 'Board the bus' }).click();
       await page.getByRole('button', { name: 'Send 0.000001 tBNB' }).click({ timeout: 200_000 });

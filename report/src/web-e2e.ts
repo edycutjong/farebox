@@ -16,6 +16,7 @@ import { bscTestnet } from 'viem/chains';
 import { BOOKS, TOKEN } from '@farebox/client/pinned';
 import { createGateway } from '@farebox/gateway/app';
 import { Issuer } from '@farebox/gateway/issuer';
+import type { LogRow } from '@farebox/gateway/log-row';
 import type { Forward, RpcAnswer } from '@farebox/gateway/nodes';
 import { Relay } from '@farebox/gateway/relay';
 import { toNode } from '@farebox/gateway/server';
@@ -255,7 +256,18 @@ try {
   }
 
   await db.query("insert into counters (name, hour, n) values ('book', date_trunc('hour', now()), 20) on conflict (name, hour) do update set n = 20");
-  await state('used-up', 'counter', {}, 'text=books were handed out this hour', 'books used up for the hour: says when the next one is');
+  const closed = await state('used-up', 'counter', {}, 'text=books were handed out this hour', 'books used up for the hour: says when the next one is');
+  {
+    // No books, but the timetable is free: the block turns up on the drums, and the row on the card is the one in the gateway's log.
+    await closed.waitForSelector('#asked li:not(:empty)', { timeout: 60_000 });
+    await closed.click('#again');
+    const rides = await closed.waitForFunction(() => document.querySelectorAll('#asked li:not(:empty)').length === 2, null, { timeout: 60_000 }).then(() => true, () => false);
+    check(rides, 'counter closed: the free block can be asked for again');
+    const seen = JSON.parse((await closed.locator('#card pre').textContent())!) as LogRow;
+    const logged = (await db.query<{ n: number }>('select count(*)::int as n from log where ref = $1 and api_key is null and ticket_serial is null', [seen.ref])).rows[0]!.n;
+    check(logged === 1 && seen.api_key === null && seen.ticket_serial === null, 'counter closed: the row on the page is in the log, with no key and no ticket');
+    check(/^\d{1,3}(,\d{3})+$/.test((await closed.locator('#block .sr').textContent())!), 'counter closed: a block number on the drums');
+  }
   await db.query("delete from counters where name = 'book'");
   await test.setBalance({ address: relayAccount.address, value: 0n });
   await new Promise((r) => setTimeout(r, 61_000));

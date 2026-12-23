@@ -9,6 +9,7 @@
   </picture>
 
 [![Live demo](https://img.shields.io/badge/🚀_Live-Demo-06b6d4?style=for-the-badge)](https://farebox-bnb.vercel.app)
+[![Pitch deck](https://img.shields.io/badge/🎫_Pitch-Deck-f49e85?style=for-the-badge)](https://farebox-bnb.vercel.app/pitch)
 [![Routing report](https://img.shields.io/badge/🛰️_Routing-Report-f59e0b?style=for-the-badge)](docs/ROUTING-REPORT.md)
 [![BNB Privacy Hackathon](https://img.shields.io/badge/HackQuest-BNB_Privacy_·_Nym-8b5cf6?style=for-the-badge)](https://www.hackquest.io/hackathons/BNB-Privacy-Hackathon)
 
@@ -34,7 +35,7 @@
 
 The live page in two tabs, at real speed, cut between shots; the signs, result panels, pointer and covers are added. The traffic is a recorded run over the real mixnet with our own 48 test wallets and our gateway, the only one; of three runs, the one where the node did best ([every run](evidence/linking/per-trace.json)). The attacker runs in the tab. Most of the drop comes from random timing: with tickets, and no two wallets of one person on the same tunnel, 77.4% of the pairs the node named were right; adding a random timer per wallet brought that to 7.9%. The client stayed on throughout. A missed pair is not hidden: two public rules of our client name all 126, among 1,428 wrong ones.
 
-**Try it yourself, no wallet and no funds:** [farebox-bnb.vercel.app](https://farebox-bnb.vercel.app). Move the lever and watch the attacker draw its links in your tab. **Try it in this tab** opens a real Nym tunnel in the page. On [the ride page](https://farebox-bnb.vercel.app/ride), **Try to cheat** makes two direct requests on purpose, and both are stopped.
+**Try it yourself, no wallet and no funds:** [farebox-bnb.vercel.app](https://farebox-bnb.vercel.app). Drop four tickets and see what is left on the node's card, then pull the lever and watch the attacker draw its links in your tab. **Try it live in this tab** opens a real Nym tunnel in the page, reads a BSC testnet block through it, and shows you the row our gateway wrote about that request. On [the ride page](https://farebox-bnb.vercel.app/ride), **Try to cheat** makes two direct requests on purpose, and both are stopped.
 
 ## 💡 The Problem & Solution
 
@@ -156,6 +157,7 @@ A browser wallet also contacts its own default nodes, which farebox cannot hide:
 | What | Where |
 |---|---|
 | Web page and gateway | [farebox-bnb.vercel.app](https://farebox-bnb.vercel.app) |
+| Pitch deck, ten slides, one of them live | [farebox-bnb.vercel.app/pitch](https://farebox-bnb.vercel.app/pitch) |
 | ERC-8004 record, agent 3332 (registry `0x8004A818BFB912233c491871b3d84c89A494BD9e`, BSC testnet) | [register](https://testnet.bscscan.com/tx/0xf3987fd006d8d8812ccd5d19f6a87ed821ae8f661d76df206d87a659a13c69ef) · [update](https://testnet.bscscan.com/tx/0x197235706e3f2e5265952abdff359952b8dc2ab81e12002dc6ddcfa2e3029c1b). It is marked not yet open for sales |
 | Sponsored write through the mixnet | [transaction](https://testnet.bscscan.com/tx/0x958857ecb839d2c2049617bdd1d44ab17d7f00a33b2da7bb4d4ec1c3beff06be) |
 | `FareboxBooks` | **not deployed to a public chain.** Mainnet deploy is rehearsed on a local fork only |

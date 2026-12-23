@@ -27,7 +27,7 @@ node client/src/main.ts run --chain 5611 --port 18546 --home ~/.farebox-5611
 RPC_URL_97=http://127.0.0.1:18545 RPC_URL_5611=http://127.0.0.1:18546 sh ci/bnbchain-mcp.sh
 ```
 
-Send one request to each endpoint before the agent does. A tunnel takes longer to start (50 to 55 s in the recorded run, two at once) than the ten seconds the server's library waits.
+Send one request to each endpoint before the agent does. A tunnel takes longer to start (about 23 s in the recorded run, two at once) than the ten seconds the server's library waits.
 
 ## What was recorded
 
