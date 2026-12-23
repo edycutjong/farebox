@@ -7,7 +7,7 @@ npm run report               # write this file again from the evidence
 npm run web:report           # let the live page measure itself again, about a minute
 ```
 
-**What was not live.** The FareboxBooks contract is not on BSC testnet yet, because the deployer holds no test BNB. The purchase below is broadcast to the live node by a wallet without funds, and the node refuses it: that shows the route, not a sale. A transaction that did go through, sponsored and not a purchase, is in part 8. Whole purchases ran on a local fork of BSC testnet (`evidence/book.json`). The check that the contract makes on chain was asked of live nodes without it, see part 8.
+**What was not live.** The FareboxBooks contract was not on BSC testnet when this was measured, because its deployer held no test BNB then. The purchase below is broadcast to the live node by a wallet without funds, and the node refuses it: that shows the route, not a sale. A transaction that did go through, sponsored and not a purchase, is in part 8. Whole purchases ran on a local fork of BSC testnet (`evidence/book.json`). The check that the contract makes on chain was asked of live nodes without it, see part 8.
 
 ## 1. Every connection
 **Through the mixnet.** Each row was run once for this report. "Lane" is a tunnel of its own.

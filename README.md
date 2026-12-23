@@ -133,7 +133,7 @@ A browser wallet also contacts its own default nodes, which farebox cannot hide:
 | Local endpoint with `cast` and viem | works on live tunnels and the live gateway ([evidence/apps.json](evidence/apps.json)); MetaMask through a call recorder ([evidence/wallet-session.json](evidence/wallet-session.json)) |
 | Reads on BSC and opBNB | live through the gateway, testnets and mainnets ([part 1](docs/ROUTING-REPORT.md#1-every-connection)) |
 | A real transaction through the mixnet | [one on BSC testnet](https://testnet.bscscan.com/tx/0x958857ecb839d2c2049617bdd1d44ab17d7f00a33b2da7bb4d4ec1c3beff06be): a throwaway wallet registering in ERC-8004, sponsored by MegaFuel and sent by a test script ([report/src/live-write.ts](report/src/live-write.ts)), not by `farebox run`. **Not a ticket purchase** |
-| Buying a book of tickets | **local fork only.** `FareboxBooks` is not on the live testnet yet because the deployer has no test BNB, so nobody outside can buy a ticket today ([evidence/book.json](evidence/book.json)) |
+| Buying a book of tickets | **local fork only.** `FareboxBooks` is not on the live testnet yet, so nobody outside can buy a ticket today ([evidence/book.json](evidence/book.json)) |
 | Using tickets on the live gateway and mixnet | works, with tickets we bought on the fork: the gateway accepts them because the keys match, and no money changed hands |
 | The whole flow in a browser | blind, buy, check, ride, send a transfer, read the node's log entries: `npm run web:e2e`, on a local fork and **without** the mixnet, as it says on screen. It needs our test keys, so it does not run from a fresh clone |
 
