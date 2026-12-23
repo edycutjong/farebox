@@ -52,5 +52,7 @@ if (book) {
     rmSync(temp, { recursive: true });
   }
 }
-writeFileSync(file('../../docs/ROUTING-REPORT.md'), render(evidence('')));
-console.log('docs/ROUTING-REPORT.md written');
+const { report, study } = render(evidence(''));
+writeFileSync(file('../../docs/ROUTING-REPORT.md'), report);
+writeFileSync(file('../../docs/LINKING-STUDY.md'), study);
+console.log('docs/ROUTING-REPORT.md and docs/LINKING-STUDY.md written');

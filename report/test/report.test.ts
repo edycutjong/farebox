@@ -33,5 +33,7 @@ test('every sentence carries the size of the crowd and the condition, and expose
 
 const evidence = fileURLToPath(new URL('../../evidence/', import.meta.url));
 test.runIf(existsSync(`${evidence}routing-report.json`))('the committed report is what the committed evidence says', () => {
-  expect(readFileSync(new URL('../../docs/ROUTING-REPORT.md', import.meta.url), 'utf8')).toBe(render(evidence));
+  const { report, study } = render(evidence);
+  expect(readFileSync(new URL('../../docs/ROUTING-REPORT.md', import.meta.url), 'utf8')).toBe(report);
+  expect(readFileSync(new URL('../../docs/LINKING-STUDY.md', import.meta.url), 'utf8')).toBe(study);
 });

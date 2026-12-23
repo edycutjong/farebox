@@ -66,8 +66,11 @@ await flow('purchase broadcast, refused for lack of funds', PUBLIC_NODES[0], rpc
 await flow('request to issue a book (book 1 is issued, so it answers with that transaction)', `${GATEWAY}/api/issue/1`, { method: 'POST' }, (b) => b.includes('"tx":"0x'));
 
 const workers = [await lane.bypass()];
-if (tickets.length < SLOT) console.log(`NOT RUN  ticketed rides: ${why}`);
-else {
+if (tickets.length < SLOT) {
+  console.log(`NOT RUN  ticketed rides: ${why}`);
+  // On GitHub this line becomes a yellow note on the run's own page, so a green tick cannot hide it.
+  if (process.env.CI_RUN_NUMBER) console.log(`::warning title=Ticketed rides not run::${why}`);
+} else {
   // A purchase never shares its tunnel with a ride, so the rides get a new one through the same entry gateway.
   lane.close();
   for (let attempt = 0; ; attempt++) {
