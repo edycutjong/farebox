@@ -1,5 +1,5 @@
 # Routing report
-Which connections farebox opens, through the mixnet or not, and what the node still learns. It covers the local client, measured on 2026-12-22 with Node 22.22.0, and the web page, measured on 2026-12-23 in Chromium 160.0.8195.19, headless, both against live hosts: the farebox gateway, two public BSC testnet nodes and the live Nym mixnet. **Measure it yourself, without installing anything:** open [the report page](https://farebox-bnb.vercel.app/report) and press “Measure it in this tab”. The numbers of this run come from files in [`evidence/`](../evidence).
+Which connections farebox opens, through the mixnet or not, and what the node still learns. It covers the local client, measured on 2026-12-23 with Node 22.22.0, and the web page, measured on 2026-12-23 in Chromium 161.0.8219.4, headless, both against live hosts: the farebox gateway, two public BSC testnet nodes and the live Nym mixnet. **Measure it yourself, without installing anything:** open [the report page](https://farebox-bnb.vercel.app/report) and press “Measure it in this tab”. The numbers of this run come from files in [`evidence/`](../evidence).
 
 ```
 npm run report -- BOOKFILE   # measure again, about six minutes
@@ -7,31 +7,31 @@ npm run report               # write this file again from the evidence
 npm run web:report           # let the live page measure itself again, about a minute
 ```
 
-**What was not live.** The FareboxBooks contract was not on BSC testnet when this was measured, because its deployer held no test BNB then. The purchase below is broadcast to the live node by a wallet without funds, and the node refuses it: that shows the route, not a sale. A transaction that did go through, sponsored and not a purchase, is in part 8. Whole purchases ran on a local fork of BSC testnet (`evidence/book.json`). The check that the contract makes on chain was asked of live nodes without it, see part 8.
+**The purchase in this run is a real one, on live BSC testnet.** A test wallet of ours bought book 18 through a mixnet tunnel of its own ([buy](https://testnet.bscscan.com/tx/0x80b5d24e58f4234183810f4f6b7e09a73d839124b3bf4101a716586af9efba6d)), and the contract checked all 50 signatures before it paid the operator ([issue](https://testnet.bscscan.com/tx/0x236019feb8f0573ddbd1f96b05814ad09dad2aed25b2e0e10ac5dcb3103c8885)): 50 good tickets after 40 s. The payment itself is public, sender included. The logs of the linking test in part 6 are older: their tickets were bought on a local fork of BSC testnet (`evidence/book.json`), and the live gateway took them.
 
 ## 1. Every connection
 **Through the mixnet.** Each row was run once for this report. "Lane" is a tunnel of its own.
 
 | Flow | Host | Lane | Exit address | Answer |
 |---|---|---|---|---|
-| free timetable | `farebox-bnb.vercel.app` | lane-0 | 89.36.162.71 | 200, answered |
-| ERC-8004 record of the gateway | `bsc-testnet-dataseed.bnbchain.org` | purchase | 128.127.180.221 | 200, answered: farebox, chains 97, 5611, 56, 204, open: false |
-| ERC-8004 record of the gateway | `bsc-testnet-rpc.publicnode.com` | purchase | 128.127.180.221 | 200, answered: farebox, chains 97, 5611, 56, 204, open: false |
-| current epoch; price, key and crowd are read the same way | `bsc-testnet-dataseed.bnbchain.org` | purchase | 128.127.180.221 | 200, refused: nothing answers at 0xe9f0b06d09d53cbf105f044106460cd7746a30f2: the contract is not on this chain |
-| current epoch; price, key and crowd are read the same way | `bsc-testnet-rpc.publicnode.com` | purchase | 128.127.180.221 | 200, refused: nothing answers at 0xe9f0b06d09d53cbf105f044106460cd7746a30f2: the contract is not on this chain |
-| purchase broadcast | `bsc-testnet-dataseed.bnbchain.org` | purchase | 128.127.180.221 | 200, refused: insufficient funds for gas * price + value: balance 0, tx cost 8000000000000, overshot 8000000000000 |
-| request to issue a book | `farebox-bnb.vercel.app` | purchase | 128.127.180.221 | 503, refused: the contract is not on this chain yet |
-| signatures by receipt (a made-up hash, to show the route) | `bsc-testnet-dataseed.bnbchain.org` | purchase | 128.127.180.221 | 200, answered: no such transaction |
-| ticketed read | `farebox-bnb.vercel.app` | test wallet | 207.244.254.173 | 200, answered |
-| ticketed read, opBNB testnet | `farebox-bnb.vercel.app` | test wallet | 207.244.254.173 | 200, answered: block 236671724 |
-| ticketed read, BSC mainnet, read only | `farebox-bnb.vercel.app` | test wallet | 207.244.254.173 | 200, answered: block 140910042 |
-| ticketed read, opBNB mainnet, read only | `farebox-bnb.vercel.app` | test wallet | 207.244.254.173 | 200, answered: block 219441325 |
-| ticketed transaction broadcast | `farebox-bnb.vercel.app` | test wallet | 207.244.254.173 | 200, refused: insufficient funds for gas * price + value: balance 0, tx cost 2100000000000, overshot 2100000000000 |
-| gas drip | `farebox-bnb.vercel.app` | test wallet | 207.244.254.173 | 503, refused: this gateway gives no gas at the moment |
-| the node log: own row, shown for a spent ticket | `farebox-bnb.vercel.app` | test wallet | 207.244.254.173 | 200, answered: 19 fields |
-| the public log | `farebox-bnb.vercel.app` | lane-0 | 89.36.162.71 | 200, answered: 500 rows |
-| gateway health | `farebox-bnb.vercel.app` | lane-0 | 89.36.162.71 | 200, answered |
-| echo check and health probe of a lane; it also asks `icanhazip.com`, and the first answer counts | `api.ipify.org` | test wallet | 207.244.254.173 | 200, answered with the exit address |
+| free timetable | `farebox-bnb.vercel.app` | lane-0 | 38.7.216.180 | 200, answered |
+| ERC-8004 record of the gateway | `bsc-testnet-dataseed.bnbchain.org` | purchase | 152.53.82.11 | 200, answered: farebox, chains 97, 5611, 56, 204, open: true |
+| ERC-8004 record of the gateway | `bsc-testnet-rpc.publicnode.com` | purchase | 152.53.82.11 | 200, answered: farebox, chains 97, 5611, 56, 204, open: true |
+| current epoch; price, key and crowd are read the same way | `bsc-testnet-dataseed.bnbchain.org` | purchase | 152.53.82.11 | 200, answered: epoch 0 |
+| current epoch; price, key and crowd are read the same way | `bsc-testnet-rpc.publicnode.com` | purchase | 152.53.82.11 | 200, answered: epoch 0 |
+| purchase broadcast | `bsc-testnet-dataseed.bnbchain.org` | purchase | 152.53.82.11 | 200, answered: transaction [`0x80b5d24e…`](https://testnet.bscscan.com/tx/0x80b5d24e58f4234183810f4f6b7e09a73d839124b3bf4101a716586af9efba6d) |
+| signatures by receipt | `bsc-testnet-dataseed.bnbchain.org` | purchase | 152.53.82.11 | 200, answered |
+| request to issue a book | `farebox-bnb.vercel.app` | purchase | 152.53.82.11 | 200, answered |
+| ticketed read | `farebox-bnb.vercel.app` | test wallet | 152.53.106.179 | 200, answered |
+| ticketed read, opBNB testnet | `farebox-bnb.vercel.app` | test wallet | 152.53.106.179 | 200, answered: block 236887027 |
+| ticketed read, BSC mainnet, read only | `farebox-bnb.vercel.app` | test wallet | 152.53.106.179 | 200, answered: block 141029602 |
+| ticketed read, opBNB mainnet, read only | `farebox-bnb.vercel.app` | test wallet | 152.53.106.179 | 200, answered: block 219656620 |
+| gas drip | `farebox-bnb.vercel.app` | test wallet | 152.53.106.179 | 200, answered: transaction [`0x353bfd18…`](https://testnet.bscscan.com/tx/0x353bfd18a0d3713e5c2612123b1f098a8ca847ff756a09ebbbd4f05829aa63dc) |
+| ticketed transaction broadcast | `farebox-bnb.vercel.app` | test wallet | 152.53.106.179 | 200, answered: transaction [`0x6a97336b…`](https://testnet.bscscan.com/tx/0x6a97336b1abb2413a2d3a9d8a7da4092381a1b1fe87caa25475ed7890469c1f2) |
+| the node log: own row, shown for a spent ticket | `farebox-bnb.vercel.app` | test wallet | 152.53.106.179 | 200, answered: 19 fields |
+| the public log | `farebox-bnb.vercel.app` | lane-0 | 38.7.216.180 | 200, answered: 500 rows |
+| gateway health | `farebox-bnb.vercel.app` | lane-0 | 38.7.216.180 | 200, answered |
+| echo check and health probe of a lane; it also asks `icanhazip.com`, and the first answer counts | `api.ipify.org` | test wallet | 152.53.106.179 | 200, answered with the exit address |
 
 Name lookups for these hosts travel inside the tunnel too, as DNS over HTTPS to the resolvers farebox sets: `https://9.9.9.9/dns-query`, `https://1.1.1.1/dns-query`. Hosts the tunnels themselves report having connected to: `api.ipify.org:443`, `bsc-testnet-dataseed.bnbchain.org:443`, `bsc-testnet-rpc.publicnode.com:443`, `farebox-bnb.vercel.app:443`, `icanhazip.com:443`.
 
@@ -40,7 +40,7 @@ Name lookups for these hosts travel inside the tunnel too, as DNS over HTTPS to 
 | Flow | Host | Why |
 |---|---|---|
 | Topology and exit discovery, at start | `validator.nymtech.net:443` | Belongs to the tunnel: the client needs the list of nodes before it can send a mixnet packet |
-| Mixnet packets | entry gateways, in this run `austria2.nymgateway.com:9001`, `exit-node.finland-11.nym.cat:9001`, `exits-nl-28.aurorasky.org:9001`, `node-06.privacymeow.fyi:9001` | Belongs to the tunnel. The entry gateway sees our address and not where a request goes |
+| Mixnet packets | entry gateways, in this run `adelita.noisk8.xyz:9001`, `exits-nl-06.aurorasky.org:9001`, `node-12.privacymeow.fyi:9001`, `nym-exit-quwi.bwnym.xyz:9001` | Belongs to the tunnel. The entry gateway sees our address and not where a request goes |
 | DNS lookups for the two rows above | system resolver | Names of the tunnel’s own hosts only. Listed by hand: the socket check cannot see lookups |
 | Direct baseline for the comparison | `api.ipify.org:443`, `farebox-bnb.vercel.app:443`, `bsc-testnet-dataseed.bnbchain.org:443` | On purpose, to have something to compare with. Only `npm run report -- BOOKFILE` does this, last, in a process of its own; `farebox run` never does |
 | Install | npm registry, GitHub | Once, before any wallet address is known |
@@ -59,13 +59,13 @@ The live page measured itself in 3 clean browser profiles side by side, each wit
 
 | Flow | Host | Exit, profile 1 | Exit, profile 2 | Exit, profile 3 | Answer |
 |---|---|---|---|---|---|
-| free timetable | `farebox-bnb.vercel.app` | 85.121.50.221 | 185.254.197.125 | 91.226.227.45 | answered |
-| eth_blockNumber, public node | `bsc-testnet-dataseed.bnbchain.org` | 85.121.50.221 | 185.254.197.125 | 91.226.227.45 | block 150064425 |
-| ERC-8004 record of the gateway | `bsc-testnet-dataseed.bnbchain.org` | 85.121.50.221 | 185.254.197.125 | 91.226.227.45 | answered |
-| ticketed eth_getBalance | `farebox-bnb.vercel.app` | 85.121.50.221 | 185.254.197.125 | 91.226.227.45 | answered, one ticket each |
-| echo check | `api.ipify.org` | 85.121.50.221 | 185.254.197.125 | 91.226.227.45 | answered with the exit address |
+| free timetable | `farebox-bnb.vercel.app` | 85.17.179.182 | 93.114.133.61 | 129.232.173.98 | answered |
+| eth_blockNumber, public node | `bsc-testnet-dataseed.bnbchain.org` | 85.17.179.182 | 93.114.133.61 | 129.232.173.98 | block 150155955 |
+| ERC-8004 record of the gateway | `bsc-testnet-dataseed.bnbchain.org` | 85.17.179.182 | 93.114.133.61 | 129.232.173.98 | answered |
+| ticketed eth_getBalance | `farebox-bnb.vercel.app` | 85.17.179.182 | 93.114.133.61 | 129.232.173.98 | answered, one ticket each |
+| echo check | `api.ipify.org` | 85.17.179.182 | 93.114.133.61 | 129.232.173.98 | answered with the exit address |
 
-The ticketed read used tickets of ours, bought on a local fork. The page’s other questions, from the counter to the transfer, take the same tunnel: they are in the table of the local client above, the client’s code runs in the page too. While no book is on sale a visitor gets as far as the tunnel and a block number.
+The ticketed read used tickets of ours. The page’s other questions, from the counter to the transfer, take the same tunnel: they are in the table of the local client above, the client’s code runs in the page too.
 
 **On the clearnet, with the reason: the web page.**
 
@@ -74,25 +74,25 @@ The ticketed read used tickets of ours, bought on a local fork. The page’s oth
 | The page itself: text, code, fonts | `farebox-bnb.vercel.app` | A page has to come from somewhere. Our web host sees your address each time the browser loads a page or a file from it. After “Try it live in this tab” the counter and the ride normally come from a copy in the browser, but the check in the next row still reaches the host each time. Questions and tickets never go there directly: they go through the tunnel, and the page’s own policy blocks `fetch()` to that host |
 | The page’s check for a newer version | `farebox-bnb.vercel.app/sw.js` | The browser does it by itself each time you open one of the pages, the counter and the ride too, so our host sees your address and the time of that visit. It carries no question and no wallet |
 | Topology and exit discovery, at start | `validator.nymtech.net:443` | Belongs to the tunnel |
-| Mixnet packets | entry gateways over WebSocket, in these runs `exits-nl-25.aurorasky.org:9001`, `nym-exit.node8.supermeia.com:9001`, `nym-exit.ro-3.lunardao.net:9001`, `nym-gateway.nodes.guru:9001`, `pulse4.nymgateway.com:9001`, `stake-05.turquoiselab.io:9001` | Belongs to the tunnel. The gateway is picked from the network’s list at run time, so the policy has to allow `wss:` in general |
+| Mixnet packets | entry gateways over WebSocket, in these runs `exit-node.finland-12.nym.cat:9001`, `exit-node.finland-19.nym.cat:9001`, `nym-exit.node3.supermeia.com:9001` | Belongs to the tunnel. The gateway is picked from the network’s list at run time, so the policy has to allow `wss:` in general |
 | DNS lookups for the rows above | the browser’s resolver | Names of the page’s host and of the tunnel’s own hosts only |
 | “Your address” page | `api.ipify.org` | On purpose and only on a click, on a page of its own (`/baseline`), to show what a direct call gives away |
 | Links to an explorer or the repository | `testnet.bscscan.com`, `github.com` | Only if a person opens them. On the counter and the bus an explorer link says so |
 
-**The browser’s own record.** Chromium writes a log of everything its network code does. In all 3 profiles together the whole browser sent requests to `https://farebox-bnb.vercel.app`, `https://validator.nymtech.net`, `wss://exits-nl-25.aurorasky.org:9001`, `wss://nym-exit.node8.supermeia.com:9001`, `wss://nym-exit.ro-3.lunardao.net:9001`, `wss://nym-gateway.nodes.guru:9001`, `wss://pulse4.nymgateway.com:9001`, `wss://stake-05.turquoiselab.io:9001` and to nobody else. It looked up 8 names, all of them in that list, tried 28 TCP connections and sent 0 UDP packets ([`browser-report.json`](../evidence/browser-report.json)). The exits and the BSC nodes do not appear in it: those requests left inside the tunnel. The gateway’s API has the same host name as the page, so this log cannot tell the two apart; there the page’s content policy is the proof, because it refuses a direct call.
+**The browser’s own record.** Chromium writes a log of everything its network code does. In all 3 profiles together the whole browser sent requests to `https://farebox-bnb.vercel.app`, `https://validator.nymtech.net`, `wss://exit-node.finland-12.nym.cat:9001`, `wss://exit-node.finland-19.nym.cat:9001`, `wss://nym-exit.node3.supermeia.com:9001` and to nobody else. It looked up 5 names, all of them in that list, tried 21 TCP connections and sent 0 UDP packets ([`browser-report.json`](../evidence/browser-report.json)). The exits and the BSC nodes do not appear in it: those requests left inside the tunnel. The gateway’s API has the same host name as the page, so this log cannot tell the two apart; there the page’s content policy is the proof, because it refuses a direct call.
 
 ## 2. Source address
 | Path | What api.ipify.org saw |
 |---|---|
-| Local client, through the mixnet | `207.244.254.173` |
-| Web page, profile 1, through the mixnet | `85.121.50.221` |
-| Web page, profile 2, through the mixnet | `185.254.197.125` |
-| Web page, profile 3, through the mixnet | `91.226.227.45` |
+| Local client, through the mixnet | `152.53.106.179` |
+| Web page, profile 1, through the mixnet | `85.17.179.182` |
+| Web page, profile 2, through the mixnet | `93.114.133.61` |
+| Web page, profile 3, through the mixnet | `129.232.173.98` |
 | Direct | `203.0.113.7` (replaced) |
 
 Different addresses: **yes**, in both. The direct address is ours. It is replaced with an address reserved for documentation; the comparison was made with the real one. The page cannot ask directly, its policy forbids that; its direct half was asked by a Node process on the same machine, at the same service.
 
-The farebox gateway saw `207.244.254.173` on the same lane (US, AS40021). On Nym's public list of exits: **yes**. It is the address the echo service saw.
+The farebox gateway saw `152.53.106.179` on the same lane (NL, AS197540). On Nym's public list of exits: **yes**. It is the address the echo service saw.
 
 ## 3. The check that catches a request around the mixnet
 Node publishes every new TCP socket on `net.client.socket` and every UDP socket on `udp.socket`. farebox listens to both, in the main process and in each lane worker, from before the tunnel starts. In a worker, any host that was not already contacted while the tunnel was starting fails the check; the hosts of that start are listed in part 1, Nym's API and entry gateways. The main process, the one that knows your addresses, may open nothing at all.
@@ -114,7 +114,7 @@ Seen in the workers after their tunnels were up: nothing.
 | main process, a contract that asks for an ERC-3668 lookup, viem default | `readContract` | FAIL, direct connections to icanhazip.com:443 |
 | the same, with the setting farebox uses (`ccipRead: false`) | `readContract` | PASS |
 
-**Limits.** The check reports attempts in Node processes that load it. It does not see lookups by the system resolver, and it detects, it does not block. In a worker it also excuses a new connection to a host of the tunnel's own start, because a reconnect looks like that: a direct call to exactly those hosts would not be caught. Blocking is the job of a firewall: in CI, two lanes run in a container that can reach only a DNS resolver, Nym's API and one entry gateway. One asks for gateway health, the free timetable, a block number and the ERC-8004 record at both public nodes and the echo check, sends an empty transaction to the ticket contract’s address from a wallet without funds, which is the route of a purchase, and asks for a book. The other sends one ticketed read and one ticketed transaction. All get through; the purchase and the transaction are refused for lack of funds and the book because the contract is not on testnet yet. A planted direct call is stopped ([`firewall-ci.txt`](../evidence/firewall-ci.txt)). The tickets were bought on our local fork and are kept as a secret of the repository, six for each run. When they are used up the ticketed rows say NOT RUN, and the job still passes.
+**Limits.** The check reports attempts in Node processes that load it. It does not see lookups by the system resolver, and it detects, it does not block. In a worker it also excuses a new connection to a host of the tunnel's own start, because a reconnect looks like that: a direct call to exactly those hosts would not be caught. Blocking is the job of a firewall: in CI, two lanes run in a container that can reach only a DNS resolver, Nym's API and one entry gateway. One asks for gateway health, the free timetable, a block number and the ERC-8004 record at both public nodes and the echo check, sends an empty transaction to the ticket contract’s address from a wallet without funds, which is the route of a purchase, and asks for a book. The other sends one ticketed read and one ticketed transaction. All get through; the purchase and the transaction are refused for lack of funds and the book because the contract was not on testnet yet. A planted direct call is stopped ([`firewall-ci.txt`](../evidence/firewall-ci.txt)). The tickets were bought on our local fork and are kept as a secret of the repository, six for each run. When they are used up the ticketed rows say NOT RUN, and the job still passes.
 
 ### The web page: a guard that notices and a policy that blocks
 Two mechanisms. A **leak guard** replaces `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `RTCPeerConnection` and `sendBeacon` before any other code runs; a call is recorded and throws. Behind it a **Content Security Policy** lets the page connect to Nym’s API and to WebSockets, and to nothing else, not even to the host it came from.
@@ -124,29 +124,29 @@ Two mechanisms. A **leak guard** replaces `fetch`, `XMLHttpRequest`, `WebSocket`
 | `new WebSocket()`, by the page’s own code | blocked by the leak guard: WebSocket. Recorded attempts: WebSocket. | PASS |
 | `fetch()` to a BSC node, past the guard | The browser refused it: its security policy (connect-src) blocked a direct request to https://bsc-testnet-dataseed.bnbchain.org/. | PASS |
 
-The same in all 3 profiles, and in 5 of 5 further visits of the live site on 2026-12-23 ([`clean-browser.json`](../evidence/clean-browser.json)). In 5 of those 5 the counter got its block through the mixnet, 2 of them only after the page had gone on through another way in. With nothing planted the leak guard recorded 0 attempts. With Nym’s API and every WebSocket blocked, the page said “The mixnet did not answer” after 7.3 s and showed a dated recording; it has no other way out.
+The same in all 3 profiles, and in 5 of 5 further visits of the live site on 2026-12-23 ([`clean-browser.json`](../evidence/clean-browser.json)). In 5 of those 5 the visitor, with no wallet, got a book from the live contract and paid with it for a BSC testnet transfer, 128 to 149 s after opening the front page; 1 of them needed a second way into the mixnet. Counter and ride left through different exits each time: yes. With nothing planted the leak guard recorded 0 attempts. With Nym’s API and every WebSocket blocked, the page said “The mixnet did not answer” after 7.4 s and showed a dated recording; it has no other way out.
 
 **Limits.** The guard is a check of our own code, not a wall against hostile code. The policy has to allow `wss:` in general, because gateway names are only known at run time, so a hostile script inside the page could still open a WebSocket. There is no such script: the policy also allows no code from any other host.
 
 ### When the mixnet is gone
 We killed every tunnel while the client ran and let no new one start. The endpoint answered `-32050 mixnet unavailable, nothing was sent (start timed out)` after 24 s, and the main process opened 0 connections. The test cut the start of a tunnel to 6 s; the product waits up to 60 s, four times. farebox has no direct path to fall back to.
 
-We also killed one tunnel with a request inside. farebox opened another (103.82.101.76 → 109.199.116.79) and answered after 60.4 s, with 2 tickets used: a ticket that may have been seen is never sent twice.
+We also killed one tunnel with a request inside. farebox opened another (188.172.228.15 → 150.251.113.86) and answered after 23.6 s, with 3 tickets used: a ticket that may have been seen is never sent twice.
 
 ## 4. What it costs in time
 Milliseconds, 7 runs per path, one request at a time from one machine in Asia. The first request to a host sets up the connection and is listed apart.
 
 | Flow | Mixnet median | Mixnet slowest | Direct median | Direct slowest | Answer |
 |---|---|---|---|---|---|
-| `eth_blockNumber` | 862 | 1204 | 319 | 576 | answered |
-| `eth_getBalance` | 954 | 1282 | 307 | 583 | answered |
-| `eth_call balanceOf` | 947 | 1097 | 306 | 564 | answered |
-| `eth_sendRawTransaction` | 978 | 1091 | 298 | 305 | refused by the node: insufficient funds for gas * price + value: balance 0, tx cost 2100000000000, ov |
-| `ERC-8004 record read` | 1064 | 1226 | 98 | 104 | answered |
+| `eth_blockNumber` | 1505 | 2357 | 314 | 333 | answered |
+| `eth_getBalance` | 824 | 1198 | 310 | 330 | answered |
+| `eth_call balanceOf` | 846 | 1109 | 302 | 320 | answered |
+| `eth_sendRawTransaction` | 865 | 1701 | 308 | 321 | answered |
+| `ERC-8004 record read` | 735 | 1193 | 93 | 94 | answered |
 
-First request to a host: `farebox-bnb.vercel.app` 5686 ms through the mixnet, 703 ms direct; `bsc-testnet-dataseed.bnbchain.org` 5939 ms through the mixnet, 384 ms direct.
+First request to a host: `farebox-bnb.vercel.app` 5830 ms through the mixnet, 407 ms direct; `bsc-testnet-dataseed.bnbchain.org` 5304 ms through the mixnet, 389 ms direct.
 
-Starting a tunnel, until its exit has proven that it forwards: median 14.1 s, slowest 15.0 s, 4 tunnels.
+Starting a tunnel, until its exit has proven that it forwards: median 13.8 s, slowest 17.1 s, 4 tunnels.
 
 **With several wallets, a read answered from the clock does not wait for this.** After a wallet's first turn, farebox refreshes each wallet on that wallet's own clock and answers your app from the last refresh. In the run below 162 questions were answered at once from there, and 78 came before the first refresh and got "no answer yet". For a new wallet that first turn can take a while: half an hour on average for the first one, up to seven days for each further one, so that they do not appear together. The price is age: with the shipped setting a balance is 30 minutes old on average, unless you ask for one wallet with `farebox live`.
 
@@ -154,17 +154,17 @@ Starting a tunnel, until its exit has proven that it forwards: median 14.1 s, sl
 
 | Flow | Mixnet median | Mixnet slowest | Direct median | Requests timed |
 |---|---|---|---|---|
-| free timetable | 1278 | 1738 | 279 | 15 |
-| eth_blockNumber, public node | 872 | 1826 | 105 | 15 |
-| ERC-8004 record of the gateway | 989 | 1386 | 102 | 15 |
-| ticketed eth_getBalance | 1056 | 1737 | 306 | 15 |
+| free timetable | 1027 | 3242 | 282 | 15 |
+| eth_blockNumber, public node | 827 | 2456 | 96 | 15 |
+| ERC-8004 record of the gateway | 929 | 1560 | 98 | 15 |
+| ticketed eth_getBalance | 975 | 1484 | 300 | 15 |
 
-First request to a host from the page: `farebox-bnb.vercel.app` 6844 ms, `bsc-testnet-dataseed.bnbchain.org` 7403 ms (medians). Starting the page’s tunnel, until its exit had forwarded a request: 16.5, 18.3, 13.7 s.
+First request to a host from the page: `farebox-bnb.vercel.app` 6268 ms, `bsc-testnet-dataseed.bnbchain.org` 5926 ms (medians). Starting the page’s tunnel, until its exit had forwarded a request: 14.8, 12.9, 17.0 s.
 
 ## 5. One wallet, one exit, one clock
-Four test wallets, live tunnels. Exit addresses all different: **yes** (lane-0 `148.113.172.80`, wallet 2 `85.137.170.131`, wallet 4 `85.17.180.103`, wallet 3 `87.121.162.124`, wallet 1 `103.82.101.76`).
+Four test wallets, live tunnels. Exit addresses all different: **yes** (lane-0 `128.127.180.149`, wallet 1 `188.172.228.15`, wallet 4 `46.250.242.170`, wallet 2 `38.180.185.82`).
 
-An app opened 10 times and asked about all four wallets at once. Reads that left because the app asked: **0**. Requests about a wallet within 3 s after an opening: 3, where 3.6 are expected if the two have nothing to do with each other. This run used a mean 20 s, so that there is something to see in 100 s; the product uses 30 minutes.
+An app opened 10 times and asked about all four wallets at once. Reads that left because the app asked: **0**. Requests about a wallet within 3 s after an opening: 1, where 3.5 are expected if the two have nothing to do with each other. This run used a mean 20 s, so that there is something to see in 100 s; the product uses 30 minutes.
 
 ## 6. What the node can still work out
 
@@ -264,9 +264,13 @@ The gateway stores one row per ride, timetable or issue request, with these fiel
 `api_key`, `as_number`, `auth`, `body_bytes`, `calls`, `chain`, `country`, `headers`, `is_exit`, `ja4`, `method`, `ref`, `src_ip`, `status`, `t_ms`, `ticket_epoch`, `ticket_serial`, `ticket_sig`, `upstream_ms`
 
 ## 8. Purchases
-On a **local fork of BSC testnet (anvil, hardfork prague), not the live testnet**: 72 books bought blind, checked by the contract and issued, for 24 test buyers of ours, and 3600 tickets that verify. These transactions open in no explorer.
+**On live BSC testnet:** [`FareboxBooks`](https://testnet.bscscan.com/address/0xe9f0b06d09d53cbf105f044106460cd7746a30f2) sold 23 books up to block 150161317, to 14 buyers. Every buyer up to this block was a test wallet of ours. 22 were issued: the contract checked 50 signatures each time and only then paid the operator, 2 to 17 s after the purchase. Gas: 264,584 to 331,744 to buy, 1,144,165 to 1,214,169 to issue. 12 were paid by our test relay for an order the buyer had signed, the rest by the buyer. Read back from the chain by `node report/src/live-books.ts`, without a key ([`live-books.json`](../evidence/live-books.json)).
 
-**On the live chain**, without our contract: the BLS12-381 precompiles that check a book were asked with `eth_call` on 2026-12-23. BSC testnet (97): G1ADD correct, G1MSM over 50 points correct, pairing over 50 blind signatures accepted, the same with one forged refused. BSC mainnet (56), read only: G1ADD correct, G1MSM over 50 points correct, pairing over 50 blind signatures accepted, the same with one forged refused. opBNB testnet (5611) and opBNB mainnet (204), read only: an empty answer at both addresses asked, so a book cannot be checked there. Inputs are new at every run, the answers are in [`precompiles.json`](../evidence/precompiles.json); again with `node report/src/precompiles.ts`.
+**A refund, for real.** In book 3 we spoiled one of the 50 points on purpose. The gateway would not sign it, so nobody was paid, and after the hour the buyer took the money back: [buy](https://testnet.bscscan.com/tx/0x5b7529389df6b3f899f299c7374da65bec7a4dad05045ae5e0f8f69c85f284ed), [refund](https://testnet.bscscan.com/tx/0x04e16afa9249d003881f75b6c42be472ce5cd32ae44d0a15f1d885901151af63).
+
+**Before that, on a local fork**: 72 books for the 24 test buyers of the linking test, and 3600 tickets that verify ([`book.json`](../evidence/book.json)). Those transactions open in no explorer.
+
+**The chain’s own check, asked without our contract:** the BLS12-381 precompiles that check a book were called with `eth_call` on 2026-12-23. BSC testnet (97): G1ADD correct, G1MSM over 50 points correct, pairing over 50 blind signatures accepted, the same with one forged refused. BSC mainnet (56), read only: G1ADD correct, G1MSM over 50 points correct, pairing over 50 blind signatures accepted, the same with one forged refused. opBNB testnet (5611) and opBNB mainnet (204), read only: an empty answer at both addresses asked, so a book cannot be checked there. Inputs are new at every run, the answers are in [`precompiles.json`](../evidence/precompiles.json); again with `node report/src/precompiles.ts`.
 
 **One real transaction through the mixnet**, sponsored, not a ticket purchase: a throwaway wallet registered itself in the ERC-8004 registry on live BSC testnet, block 150064898, [`0x958857ec…`](https://testnet.bscscan.com/tx/0x958857ecb839d2c2049617bdd1d44ab17d7f00a33b2da7bb4d4ec1c3beff06be). It was signed here, sent to MegaFuel, which paid the gas, and confirmed at `bsc-testnet-dataseed.bnbchain.org`, all through one tunnel with exit `185.254.197.117`; the process opened 0 direct connections. This is a script of its own (`node report/src/live-write.ts`), the client does not use MegaFuel ([`live-write.json`](../evidence/live-write.json)).
 

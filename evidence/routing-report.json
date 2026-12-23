@@ -1,15 +1,23 @@
 {
- "at": "2026-12-22T22:09:03.030Z",
+ "at": "2026-12-23T13:06:02.606Z",
  "node": "22.22.0",
+ "purchase": {
+  "buyer": "0xB8Ea67EcC91adDE4e3C44F668e8AA70c0BCB093C",
+  "book": "18",
+  "buyTx": "0x80b5d24e58f4234183810f4f6b7e09a73d839124b3bf4101a716586af9efba6d",
+  "issueTx": "0x236019feb8f0573ddbd1f96b05814ad09dad2aed25b2e0e10ac5dcb3103c8885",
+  "goodTickets": 50,
+  "seconds": 40
+ },
  "rows": [
   {
    "id": "F9b",
    "flow": "free timetable",
    "host": "farebox-bnb.vercel.app",
    "lane": "lane-0",
-   "exit": "89.36.162.71",
+   "exit": "38.7.216.180",
    "status": 200,
-   "ms": 8410,
+   "ms": 7676,
    "answer": "answered"
   },
   {
@@ -17,139 +25,139 @@
    "flow": "ERC-8004 record of the gateway",
    "host": "bsc-testnet-dataseed.bnbchain.org",
    "lane": "purchase",
-   "exit": "128.127.180.221",
+   "exit": "152.53.82.11",
    "status": 200,
-   "ms": 2128,
-   "answer": "answered: farebox, chains 97, 5611, 56, 204, open: false"
+   "ms": 1115,
+   "answer": "answered: farebox, chains 97, 5611, 56, 204, open: true"
   },
   {
    "id": "F5",
    "flow": "ERC-8004 record of the gateway",
    "host": "bsc-testnet-rpc.publicnode.com",
    "lane": "purchase",
-   "exit": "128.127.180.221",
+   "exit": "152.53.82.11",
    "status": 200,
-   "ms": 2128,
-   "answer": "answered: farebox, chains 97, 5611, 56, 204, open: false"
+   "ms": 1115,
+   "answer": "answered: farebox, chains 97, 5611, 56, 204, open: true"
   },
   {
    "id": "F6",
    "flow": "price, epoch, key, crowd",
    "host": "bsc-testnet-dataseed.bnbchain.org",
    "lane": "purchase",
-   "exit": "128.127.180.221",
+   "exit": "152.53.82.11",
    "status": 200,
-   "ms": 695,
-   "answer": "refused: nothing answers at 0xe9f0b06d09d53cbf105f044106460cd7746a30f2: the contract is not on this chain"
+   "ms": 618,
+   "answer": "answered: epoch 0"
   },
   {
    "id": "F6",
    "flow": "price, epoch, key, crowd",
    "host": "bsc-testnet-rpc.publicnode.com",
    "lane": "purchase",
-   "exit": "128.127.180.221",
+   "exit": "152.53.82.11",
    "status": 200,
-   "ms": 695,
-   "answer": "refused: nothing answers at 0xe9f0b06d09d53cbf105f044106460cd7746a30f2: the contract is not on this chain"
+   "ms": 618,
+   "answer": "answered: epoch 0"
   },
   {
    "id": "F7",
    "flow": "purchase broadcast",
    "host": "bsc-testnet-dataseed.bnbchain.org",
    "lane": "purchase",
-   "exit": "128.127.180.221",
+   "exit": "152.53.82.11",
    "status": 200,
-   "ms": 670,
-   "answer": "refused: insufficient funds for gas * price + value: balance 0, tx cost 8000000000000, overshot 8000000000000"
+   "ms": 4048,
+   "answer": "answered: transaction 0x80b5d24e58f4234183810f4f6b7e09a73d839124b3bf4101a716586af9efba6d"
+  },
+  {
+   "id": "F8",
+   "flow": "signatures by receipt",
+   "host": "bsc-testnet-dataseed.bnbchain.org",
+   "lane": "purchase",
+   "exit": "152.53.82.11",
+   "status": 200,
+   "ms": 3493,
+   "answer": "answered"
   },
   {
    "id": "F8",
    "flow": "request to issue a book",
    "host": "farebox-bnb.vercel.app",
    "lane": "purchase",
-   "exit": "128.127.180.221",
-   "status": 503,
-   "ms": 5979,
-   "answer": "refused: the contract is not on this chain yet"
-  },
-  {
-   "id": "F8",
-   "flow": "signatures by receipt (a made-up hash, to show the route)",
-   "host": "bsc-testnet-dataseed.bnbchain.org",
-   "lane": "purchase",
-   "exit": "128.127.180.221",
+   "exit": "152.53.82.11",
    "status": 200,
-   "ms": 614,
-   "answer": "answered: no such transaction"
+   "ms": 7578,
+   "answer": "answered"
   },
   {
    "id": "F9",
    "flow": "ticketed read",
    "host": "farebox-bnb.vercel.app",
-   "lane": "0xcbe86e58e20577d2364ad35dbe20e4c4b745b91b",
-   "exit": "207.244.254.173",
+   "lane": "0x810fc3eefe866d4381e3c5be43b1721ee448d5dc",
+   "exit": "152.53.106.179",
    "status": 200,
-   "ms": 9215,
+   "ms": 8692,
    "answer": "answered"
   },
   {
    "id": "F9",
    "flow": "ticketed read, opBNB testnet",
    "host": "farebox-bnb.vercel.app",
-   "lane": "0xcbe86e58e20577d2364ad35dbe20e4c4b745b91b",
-   "exit": "207.244.254.173",
+   "lane": "0x810fc3eefe866d4381e3c5be43b1721ee448d5dc",
+   "exit": "152.53.106.179",
    "status": 200,
-   "ms": 2891,
-   "answer": "answered: block 236671724"
+   "ms": 1530,
+   "answer": "answered: block 236887027"
   },
   {
    "id": "F9",
    "flow": "ticketed read, BSC mainnet, read only",
    "host": "farebox-bnb.vercel.app",
-   "lane": "0xcbe86e58e20577d2364ad35dbe20e4c4b745b91b",
-   "exit": "207.244.254.173",
+   "lane": "0x810fc3eefe866d4381e3c5be43b1721ee448d5dc",
+   "exit": "152.53.106.179",
    "status": 200,
-   "ms": 3273,
-   "answer": "answered: block 140910042"
+   "ms": 1678,
+   "answer": "answered: block 141029602"
   },
   {
    "id": "F9",
    "flow": "ticketed read, opBNB mainnet, read only",
    "host": "farebox-bnb.vercel.app",
-   "lane": "0xcbe86e58e20577d2364ad35dbe20e4c4b745b91b",
-   "exit": "207.244.254.173",
+   "lane": "0x810fc3eefe866d4381e3c5be43b1721ee448d5dc",
+   "exit": "152.53.106.179",
    "status": 200,
-   "ms": 686,
-   "answer": "answered: block 219441325"
-  },
-  {
-   "id": "F10",
-   "flow": "ticketed transaction broadcast",
-   "host": "farebox-bnb.vercel.app",
-   "lane": "0xcbe86e58e20577d2364ad35dbe20e4c4b745b91b",
-   "exit": "207.244.254.173",
-   "status": 200,
-   "ms": 602,
-   "answer": "refused: insufficient funds for gas * price + value: balance 0, tx cost 2100000000000, overshot 2100000000000"
+   "ms": 1105,
+   "answer": "answered: block 219656620"
   },
   {
    "id": "F10",
    "flow": "gas drip",
    "host": "farebox-bnb.vercel.app",
-   "lane": "0xcbe86e58e20577d2364ad35dbe20e4c4b745b91b",
-   "exit": "207.244.254.173",
-   "status": 503,
-   "ms": 1049,
-   "answer": "refused: this gateway gives no gas at the moment"
+   "lane": "0x810fc3eefe866d4381e3c5be43b1721ee448d5dc",
+   "exit": "152.53.106.179",
+   "status": 200,
+   "ms": 1033,
+   "answer": "answered: transaction 0x353bfd18a0d3713e5c2612123b1f098a8ca847ff756a09ebbbd4f05829aa63dc"
+  },
+  {
+   "id": "F10",
+   "flow": "ticketed transaction broadcast",
+   "host": "farebox-bnb.vercel.app",
+   "lane": "0x810fc3eefe866d4381e3c5be43b1721ee448d5dc",
+   "exit": "152.53.106.179",
+   "status": 200,
+   "ms": 1230,
+   "answer": "answered: transaction 0x6a97336b1abb2413a2d3a9d8a7da4092381a1b1fe87caa25475ed7890469c1f2"
   },
   {
    "id": "F11",
    "flow": "the node log: own row, shown for a spent ticket",
    "host": "farebox-bnb.vercel.app",
-   "lane": "0xcbe86e58e20577d2364ad35dbe20e4c4b745b91b",
-   "exit": "207.244.254.173",
+   "lane": "0x810fc3eefe866d4381e3c5be43b1721ee448d5dc",
+   "exit": "152.53.106.179",
    "status": 200,
-   "ms": 1453,
+   "ms": 1278,
    "answer": "answered: 19 fields"
   },
   {
@@ -157,9 +165,9 @@
    "flow": "the public log",
    "host": "farebox-bnb.vercel.app",
    "lane": "lane-0",
-   "exit": "89.36.162.71",
+   "exit": "38.7.216.180",
    "status": 200,
-   "ms": 8646,
+   "ms": 2751,
    "answer": "answered: 500 rows"
   },
   {
@@ -167,30 +175,30 @@
    "flow": "gateway health",
    "host": "farebox-bnb.vercel.app",
    "lane": "lane-0",
-   "exit": "89.36.162.71",
+   "exit": "38.7.216.180",
    "status": 200,
-   "ms": 3767,
+   "ms": 1030,
    "answer": "answered"
   },
   {
    "id": "F4",
    "flow": "echo check and health probe of a lane",
    "host": "api.ipify.org",
-   "lane": "0xcbe86e58e20577d2364ad35dbe20e4c4b745b91b",
-   "exit": "207.244.254.173",
+   "lane": "0x810fc3eefe866d4381e3c5be43b1721ee448d5dc",
+   "exit": "152.53.106.179",
    "status": 200,
-   "ms": 941,
+   "ms": 1170,
    "answer": "answered with the exit address"
   }
  ],
  "echo": {
   "service": "https://api.ipify.org",
-  "viaMixnet": "207.244.254.173",
+  "viaMixnet": "152.53.106.179",
   "sameLaneSeenByTheGateway": {
-   "address": "207.244.254.173",
+   "address": "152.53.106.179",
    "onNymsNodeList": true,
-   "country": "US",
-   "network": 40021
+   "country": "NL",
+   "network": 197540
   },
   "direct": "203.0.113.7",
   "different": true,
@@ -198,24 +206,24 @@
  },
  "tunnels": [
   {
-   "exit": "128.127.180.221",
-   "setupMs": 8195,
-   "readyMs": 13812
+   "exit": "152.53.82.11",
+   "setupMs": 7534,
+   "readyMs": 13687
   },
   {
-   "exit": "89.36.162.71",
-   "setupMs": 8575,
-   "readyMs": 14394
+   "exit": "38.7.216.180",
+   "setupMs": 6853,
+   "readyMs": 13916
   },
   {
-   "exit": "207.244.254.173",
-   "setupMs": 6272,
-   "readyMs": 12723
+   "exit": "152.53.106.179",
+   "setupMs": 9542,
+   "readyMs": 17114
   },
   {
-   "exit": "141.227.135.132",
-   "setupMs": 8844,
-   "readyMs": 15002
+   "exit": "37.221.208.123",
+   "setupMs": 7456,
+   "readyMs": 12620
   }
  ],
  "hostsInsideTheTunnels": [
@@ -229,15 +237,15 @@
   {
    "flow": "eth_blockNumber",
    "host": "farebox-bnb.vercel.app",
-   "firstRequestToThisHost": 5686,
+   "firstRequestToThisHost": 5830,
    "ms": [
-    920,
-    650,
-    862,
-    784,
-    1097,
-    1204,
-    846
+    912,
+    589,
+    1359,
+    1727,
+    2357,
+    1505,
+    2057
    ],
    "answer": "answered"
   },
@@ -246,13 +254,13 @@
    "host": "farebox-bnb.vercel.app",
    "firstRequestToThisHost": null,
    "ms": [
-    1204,
-    1049,
-    763,
-    863,
-    954,
-    1282,
-    632
+    824,
+    990,
+    729,
+    780,
+    758,
+    1198,
+    881
    ],
    "answer": "answered"
   },
@@ -261,13 +269,13 @@
    "host": "farebox-bnb.vercel.app",
    "firstRequestToThisHost": null,
    "ms": [
-    734,
-    769,
-    1097,
-    894,
-    947,
-    992,
-    951
+    1109,
+    882,
+    712,
+    957,
+    743,
+    846,
+    699
    ],
    "answer": "answered"
   },
@@ -276,28 +284,28 @@
    "host": "farebox-bnb.vercel.app",
    "firstRequestToThisHost": null,
    "ms": [
-    796,
-    723,
-    978,
-    1091,
-    1085,
-    867,
-    1070
+    812,
+    721,
+    810,
+    865,
+    1114,
+    1023,
+    1701
    ],
-   "answer": "refused by the node: insufficient funds for gas * price + value: balance 0, tx cost 2100000000000, ov"
+   "answer": "answered"
   },
   {
    "flow": "ERC-8004 record read",
    "host": "bsc-testnet-dataseed.bnbchain.org",
-   "firstRequestToThisHost": 5939,
+   "firstRequestToThisHost": 5304,
    "ms": [
-    1120,
-    1157,
-    1064,
-    821,
-    618,
-    895,
-    1226
+    698,
+    846,
+    735,
+    593,
+    1140,
+    638,
+    1193
    ],
    "answer": "answered"
   }
@@ -310,7 +318,7 @@
    {
     "tunnelHosts": [
      "validator.nymtech.net:443",
-     "austria2.nymgateway.com:9001"
+     "exits-nl-06.aurorasky.org:9001"
     ],
     "afterStart": [],
     "bypass": []
@@ -318,7 +326,7 @@
    {
     "tunnelHosts": [
      "validator.nymtech.net:443",
-     "exits-nl-28.aurorasky.org:9001"
+     "node-12.privacymeow.fyi:9001"
     ],
     "afterStart": [],
     "bypass": []
@@ -326,7 +334,7 @@
    {
     "tunnelHosts": [
      "validator.nymtech.net:443",
-     "node-06.privacymeow.fyi:9001"
+     "nym-exit-quwi.bwnym.xyz:9001"
     ],
     "afterStart": [],
     "bypass": []
@@ -334,7 +342,7 @@
    {
     "tunnelHosts": [
      "validator.nymtech.net:443",
-     "exit-node.finland-11.nym.cat:9001"
+     "adelita.noisk8.xyz:9001"
     ],
     "afterStart": [],
     "bypass": []
@@ -346,15 +354,15 @@
    {
     "flow": "eth_blockNumber",
     "host": "farebox-bnb.vercel.app",
-    "firstRequestToThisHost": 703,
+    "firstRequestToThisHost": 407,
     "ms": [
-     555,
-     293,
-     576,
-     319,
-     307,
-     552,
-     316
+     312,
+     333,
+     309,
+     318,
+     314,
+     313,
+     318
     ],
     "answer": "answered"
    },
@@ -363,13 +371,13 @@
     "host": "farebox-bnb.vercel.app",
     "firstRequestToThisHost": null,
     "ms": [
-     313,
-     583,
-     307,
-     304,
-     304,
-     306,
-     317
+     315,
+     294,
+     319,
+     330,
+     288,
+     303,
+     310
     ],
     "answer": "answered"
    },
@@ -378,13 +386,13 @@
     "host": "farebox-bnb.vercel.app",
     "firstRequestToThisHost": null,
     "ms": [
-     564,
-     309,
-     302,
      298,
-     303,
-     306,
-     359
+     304,
+     300,
+     302,
+     313,
+     320,
+     296
     ],
     "answer": "answered"
    },
@@ -393,28 +401,28 @@
     "host": "farebox-bnb.vercel.app",
     "firstRequestToThisHost": null,
     "ms": [
-     299,
-     298,
-     305,
-     292,
-     295,
-     297,
-     301
+     308,
+     301,
+     319,
+     306,
+     310,
+     321,
+     296
     ],
-    "answer": "refused by the node: insufficient funds for gas * price + value: balance 0, tx cost 2100000000000, ov"
+    "answer": "answered"
    },
    {
     "flow": "ERC-8004 record read",
     "host": "bsc-testnet-dataseed.bnbchain.org",
-    "firstRequestToThisHost": 384,
+    "firstRequestToThisHost": 389,
     "ms": [
-     96,
-     100,
-     96,
-     98,
-     104,
-     98,
-     96
+     92,
+     94,
+     91,
+     93,
+     93,
+     91,
+     93
     ],
     "answer": "answered"
    }
