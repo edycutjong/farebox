@@ -1,6 +1,6 @@
 # Try it
 
-Node 22 (from 22.18), Node 24 (from 24.2) or Node 26 and later. Everything here is on BSC testnet; the tickets cost test tokens only.
+Node 22 (from 22.18), Node 24 (from 24.2) or Node 26 and later. The `cast` commands below need [Foundry](https://getfoundry.sh). Everything here is on BSC testnet; the tickets cost test tokens only.
 
 **You need no wallet and no funds.** `buy --test` makes a throwaway wallet that signs the order, and our test relay pays the contract (20 books an hour for everybody together).
 
@@ -10,9 +10,9 @@ npm run farebox -- buy --test
 npm run farebox -- run --address 0xYourWallet
 ```
 
-Buying takes about a minute and a half, most of it the tunnel. When the tickets are used up, everything about a wallet gets `-32051`, no tickets left. A recorded run with `cast` and viem: [evidence/apps.json](evidence/apps.json).
+Buying takes about a minute and a half, most of it the tunnel. When the tickets are used up, everything about a wallet gets `-32051`, no tickets left. Recorded runs with `cast` and viem: [evidence/apps.json](evidence/apps.json).
 
-The last line starts a node address on your machine, `http://127.0.0.1:8545`. It says how many tickets you have, checks the gateway's public record on BSC, and opens a tunnel when one is first needed, printing which exit it uses. A tunnel usually takes about 14 seconds to start; a try that has not started after 60 seconds is dropped, and after four failed tries the request returns an error.
+The last line starts a node address on your machine, `http://127.0.0.1:8545`. It says how many tickets you have, checks the gateway's public record on BSC, and opens a tunnel when one is first needed, printing which exit it uses. A tunnel usually takes about 15 seconds to start; a try that has not started after 60 seconds is dropped, and after four failed tries the request returns an error.
 
 ## Your usual tools, pointed at farebox
 
@@ -21,6 +21,15 @@ The last line starts a node address on your machine, `http://127.0.0.1:8545`. It
 ```
 cast balance 0xYourWallet --rpc-url http://127.0.0.1:8545 --rpc-timeout 120
 ```
+
+**A transfer.** A new wallet needs test gas. Our relay gives it a little, for one ticket, then `cast send` works as you know it:
+
+```
+cast rpc farebox_drip 0xYourWallet --rpc-url http://127.0.0.1:8545 --rpc-timeout 120
+cast send 0xSomebody --value 1gwei --private-key … --rpc-url http://127.0.0.1:8545 --rpc-timeout 120
+```
+
+The whole way recorded, from `buy --test` to a mined transfer: [evidence/journey.json](evidence/journey.json), made by `node report/src/journey.ts`.
 
 **viem**
 

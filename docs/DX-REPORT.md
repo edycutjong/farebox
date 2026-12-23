@@ -1,6 +1,6 @@
 # Developer notes: Nym and BSC
 
-Written while building, with versions and measured numbers. `@nymproject/mix-fetch` 3.1.2, `@nymproject/mix-tunnel` 0.3.7, `nym-sdk` 4.0.0 (Rust), Node 22.22.0, macOS, one home connection. All runs on 22 Dec 2026 (UTC). Numbers without a link come from our notes of single test runs; the scripts for them are not in this repository.
+Written while building, with versions and measured numbers. `@nymproject/mix-fetch` 3.1.2, `@nymproject/mix-tunnel` 0.3.7, `nym-sdk` 4.0.0 (Rust), Node 22.22.0, macOS, one home connection. Runs on 22 Dec 2026 (UTC), unless the evidence file of a row says otherwise. Numbers without a link come from our notes of single test runs; the scripts for them are not in this repository.
 
 ## Nym
 
@@ -30,10 +30,11 @@ A gateway with a Nym address of its own would need no exit at all: the request n
 |---|---|
 | `buy` and `issue` with the on-chain batch check, whole transactions, local fork of BSC testnet | `evidence/gas.json`, made by `npm run gas` |
 | Time until a block is `finalized` on BSC testnet, seen from a server in the US | 2.6 to 3.3 s, three runs |
-| Public nodes, 200 `eth_getBalance` calls to each node, one at a time, each node through a Nym exit of its own | BNB Chain and PublicNode, mainnet and testnet: 200 of 200. dRPC: mainnet refused the first call (429), testnet the 17th (408, "free plan") |
+| Public nodes, 200 `eth_getBalance` calls to each node, one at a time, each node through a Nym exit of its own | BNB Chain and PublicNode, mainnet and testnet: 200 of 200. dRPC: mainnet refused the first call (429), testnet the 17th (408, "free plan") ([`evidence/public-nodes.json`](../evidence/public-nodes.json)) |
 | Public testnet nodes drop old state fast, so a fork can break in minutes (`missing trie node`) | `bsc-testnet-dataseed` answered 100 blocks back and failed at 200. PublicNode still had state 5,000 blocks back |
 | BNB Chain's testnet nodes answer `eth_call` at the tag `finalized` or `safe` with `missing trie node`, while the same block asked for by number works | Three nodes, 4 rounds: by tag, none answered; by number, all answered up to 100 blocks back, and none at 200. PublicNode answered everything ([`evidence/bsc-nodes.json`](../evidence/bsc-nodes.json)). Our client and our issuer now ask by number |
 | The same error can hit a read of the newest state | 1 of 10 balance reads in one ten-minute wallet session ([`evidence/wallet-session.json`](../evidence/wallet-session.json)), 0 of 12 in the direct test above. Our gateway asks once more before it answers |
+| At times all of the last ten `reward` values in `eth_feeHistory` are zero on BSC testnet. `cast send` then offers a tip of 1 wei, and the node refuses it: `gas tip cap 1, minimum needed 100000000` | It hit us once. In the last 1,000 blocks at the time we looked, 676 had reward 0 at the 20th percentile, and 22 of the 991 windows of ten blocks had nothing else; on mainnet 17 blocks and no such window ([`evidence/fee-history.json`](../evidence/fee-history.json)). farebox now answers with the tip the node asks for (`client/src/farebox.ts`) |
 | MegaFuel on testnet, `pm_isSponsorable` | `register(string)` on the ERC-8004 registry: yes. A call to an address without a policy: no |
 | Gas cap per transaction on BSC testnet, named by the node's own error | 16,777,216; `issue` for 50 tickets uses 1.2 M |
 | Neon database called from a Vercel function, both in US East | 1.15 s for the first statement after six idle minutes (one run), then mostly 5 to 13 ms |
