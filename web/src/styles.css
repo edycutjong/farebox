@@ -173,6 +173,11 @@ details pre { max-height: 360px; overflow: auto; background: var(--card); paddin
 .customer header span { text-align: right; } .customer header span b { display: block; }
 .customer ul { list-style: none; margin: 0; padding: 0 16px 0 40px; }
 .customer li { display: grid; grid-template-columns: 5em 1fr auto; gap: 0 12px; padding: 9px 0; border-bottom: 1px solid #b9c7d6; }
+.customer li { animation: drop 0.22s ease-out calc(var(--i) * 90ms) backwards; }
+/* The rows are written first, then the pencil ties them. */
+.customer > svg { animation: tie 0.7s cubic-bezier(0.4, 0, 0.3, 1) 0.85s backwards; }
+@keyframes tie { from { clip-path: inset(-8px -8px 100% -8px); } to { clip-path: inset(-8px); } }
+#how .side:not(.seen) :is(li, svg) { animation-play-state: paused; }
 .customer > svg { position: absolute; left: 8px; top: 78px; width: 30px; height: calc(100% - 92px); }
 .glass.tall { height: 100%; }
 #hopper { height: 420px; }
@@ -201,7 +206,7 @@ details pre { max-height: 360px; overflow: auto; background: var(--card); paddin
 .wallets span { position: relative; z-index: 1; font: 500 12px var(--data); text-align: center; background: var(--card); color: var(--ink); padding: 5px 0; border-radius: 2px; }
 .pencil path { fill: none; stroke: #ff6a5e; stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
 /* The node draws every pair in red, because it cannot tell which are right. Then the truth: right ones stay, wrong ones break. */
-.lever { --truth: 2s; }
+.lever { --truth: 1.6s; }
 .pencil path.right { animation: draw 0.5s ease-out var(--d) forwards, right 0.3s ease-out var(--truth) forwards; }
 .pencil path.wrong { animation: draw 0.5s ease-out var(--d) forwards, wrong 0.45s ease-in var(--truth) forwards; }
 .verdict .truth b { font-weight: inherit; color: #ff6a5e; }
@@ -223,6 +228,9 @@ details pre { max-height: 360px; overflow: auto; background: var(--card); paddin
   .wallets { gap: 30px 6px; }
   .wallets span { font-size: 11px; }
   .lever { padding: 30px 18px; }
+  /* four labels of the same width, two lines at most, one rule under the chosen one */
+  .track ol { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .track li { text-wrap: balance; } .track li.now { text-decoration: none; box-shadow: inset 0 -3px var(--slip-2); }
   .lever .track { position: sticky; bottom: 0; background: var(--ink); z-index: 3; }
   .counter > .side:last-child { order: 0; }
 }

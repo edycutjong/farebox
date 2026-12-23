@@ -26,6 +26,10 @@ $('#take').addEventListener('click', async () => {
   location.assign('/counter');
 });
 
+/** Each record starts to fill when it comes into view, not before. */
+const watch = new IntersectionObserver((seen) => seen.forEach((e) => e.isIntersecting && (e.target.classList.add('seen'), watch.unobserve(e.target))), { threshold: 0.3 });
+document.querySelectorAll('#how .side').forEach((side) => watch.observe(side));
+
 /** The two records side by side, both cut from the recorded logs. */
 async function sideBySide(): Promise<void> {
   const who = await truth();
@@ -56,6 +60,7 @@ async function sideBySide(): Promise<void> {
   pencil.setAttribute('aria-hidden', 'true');
   pencil.innerHTML = '<path d="M22 8C2 26 3 96 5 164S6 300 22 318M7 50c8 2 11 1 17 0M5 130c7 2 12 1 19 0M5 210c7 2 12 1 19 0M8 290c5 1 9 1 16-1" fill="none" stroke="#B3231B" stroke-width="4.2" stroke-linecap="round" vector-effect="non-scaling-stroke"/>';
   $('#card').append(pencil);
+  $('#card').querySelectorAll<HTMLElement>('li').forEach((li, i) => li.style.setProperty('--i', String(i)));
 
   const ticketed = await log('tickets-own-clock');
   const stubs: SVGSVGElement[] = [];
@@ -131,7 +136,7 @@ function lever(): void {
     const base = scores.results[0]!.regression.baseRate;
     // First what the node says. The truth comes when all its lines are drawn (`--truth` in styles.css).
     $('#verdict').replaceChildren(`The node named ${result.pairs.length} pairs. `, el('span', { class: 'truth' }, el('b', {}, `${result.right} were right`), `, of ${result.truePairs} true pairs. Guessing gets ${pct(base)} right.`));
-    $('#verdict').append(el('span', { class: 'small truth' }, 'Trace 1 of 3, run here just now. Solid line: a right pair. Broken line: a wrong one. All three traces are in the table below.'));
+    $('#verdict').append(el('span', { class: 'small truth' }, 'Trace 1 of 3, the node’s best, run here just now. Solid line: right. Broken: wrong. The table below adds up all three.'));
   };
   range.addEventListener('input', () => {
     select();
