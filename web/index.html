@@ -81,7 +81,7 @@
   <h2 id="line-title">One end sees your IP address.<br> The other end reads your question.</h2>
   <p class="lead">One request, from your wallet to a BNB node, and what each stop can read.</p>
   <!--stops-->
-  <p class="small design">Each stop is shown on its own: stops that work together know more. What the Nym stops can see follows from Nym’s design; we did not measure it. Our gateway runs at Vercel, its log is kept at Neon: they could look at what we look at.</p>
+  <p class="small design">Each stop is shown on its own: stops that work together know more. What the Nym stops can see follows from Nym’s design; we did not measure it. Vercel runs our gateway and Neon keeps its log: they could read what we read.</p>
   <div class="outside">
     <p><strong>Outside the tunnel, always:</strong> Nym’s node list and the entry gateway, which are the tunnel itself, and the name lookups for them. <strong>On this page:</strong> its files come from our web host, which sees your address at each visit. No font service, no analytics.</p>
     <p class="acts"><a class="btn" href="/report">Read the routing report</a><a class="btn line" href="/report#measure">Measure your own tab</a></p>
@@ -111,7 +111,8 @@
 <section class="run" id="run" aria-labelledby="run-title">
   <div class="say">
     <h2 id="run-title">Your wallet keeps its habits.</h2>
-    <p>Point a wallet, a script or an agent at one address on your own machine. Farebox gives each wallet you declare its own tunnel, up to five unless you raise the limit, and from two wallets up its own clock. It refuses a request that names two of them. It cannot hide what your wallet app asks by itself: MetaMask called {{wallet.hosts}} hosts of its own in {{wallet.minutes}} minutes.</p>
+    <p>Point a wallet, a script or an agent at one address on your own machine. Each wallet you declare gets its own tunnel, five at most unless you raise the limit, and from two wallets up its own clock. A request that names two of them is refused.</p>
+    <p><strong>Not hidden:</strong> what the wallet app asks by itself. MetaMask called {{wallet.hosts}} hosts of its own in {{wallet.minutes}} minutes.</p>
     <p class="small">Recorded on 22 Dec 2026 with the live gateway and mixnet. The tickets were bought on the local fork.</p>
     <p class="acts"><a class="btn line" href="https://github.com/edycutjong/farebox#-getting-started" target="_blank" rel="noreferrer noopener">Run it yourself</a></p>
   </div>
@@ -132,7 +133,8 @@
 <section class="side" id="numbers">
   <h2>All the runs, not only the good one</h2>
   <div class="scroll" id="table"><!--numbers--></div>
-  <p class="small wide"><strong>Clocks of {{clock.run}} seconds on average, to fit runs of {{window}} seconds. The shipped 30 minutes was not measured live.</strong> <!--always--> In the quiet runs all 14 wallets shared 5 exits. Also true: two public rules of our own client, with no times and no tokens, name all {{rules.right}} pairs at about the same precision, among {{rules.wrong}} wrong ones. A pair the attacker missed is not hidden.</p>
+  <p class="small wide"><strong>Clocks of {{clock.run}} seconds on average, to fit runs of {{window}} seconds. The shipped 30 minutes was not measured live.</strong> <!--always--> In the quiet runs all 14 wallets shared 5 exits.</p>
+  <p class="small wide"><strong>Also true:</strong> two public rules of our own client, with no times and no tokens, name all {{rules.right}} pairs at about the same precision, among {{rules.wrong}} wrong ones.</p>
   <p class="small wide"><strong>Leave it on.</strong> Simulated, not measured: a client that runs 45 minutes a day is linked almost completely after ten days. <a href="/report#longlog">The simulation</a></p>
   <p><strong>Bring your own attacker.</strong> <code>npm run attack <span class="nw">-- --attacker</span> ./yours.mjs</code> scores your idea on the same <a href="https://github.com/edycutjong/farebox/tree/main/evidence/linking" target="_blank" rel="noreferrer noopener">raw logs</a>.</p>
 </section>
