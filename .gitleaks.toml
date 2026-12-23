@@ -1,4 +1,4 @@
-# Two things in the published test logs look like keys and are not.
+# A few things in the published test logs look like keys and are not.
 [extend]
 useDefault = true
 
@@ -20,3 +20,8 @@ regexes = ['''(?i)^token(,| = ')0x[0-9a-f]{40}'?$''']
 description = "Wrapped BNB's public contract address on BSC testnet, asked about in the recorded MCP session"
 regexTarget = "line"
 regexes = ['''(?i)tokenAddress.{0,6}0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd''']
+
+[[allowlists]]
+description = "The public transaction that deployed the test token, on BSC testnet"
+regexTarget = "line"
+regexes = ['''0x622a9db7de57278b0418f7e9f6689f5ef184747877f95650934fab62f26f414f''']
