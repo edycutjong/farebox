@@ -26,10 +26,10 @@ const p = (...body: Cell[]) => `<p>${body.map(put).join('')}</p>`;
 const link = (href: string, label: string): Html => ({ html: `<a href="${text(href)}" target="_blank" rel="noreferrer noopener">${text(label)}</a>` });
 const caught = (ok: boolean, word = 'CAUGHT'): Html => ({ html: `<strong class="${ok ? 'pass' : 'fail'}">${ok ? word : 'MISSED'}</strong>` });
 const part = (n: number, title: string, ...body: string[]) => `<section class="part" id="part-${n}"><h2><span class="n">${n}</span>${text(title)}</h2>${body.join('')}</section>`;
-/** A table that scrolls sideways on its own when the screen is narrow, with the keyboard too. */
+/** On a narrow screen each row becomes a card, with the column's name in front of each value (styles.css). */
 const table = (caption: string, head: string[], rows: Cell[][]) =>
-  `<div class="scroll" tabindex="0" role="region" aria-label="${text(caption)}"><table><caption>${text(caption)}</caption><thead><tr>${head.map((h) => `<th scope="col">${text(h)}</th>`).join('')}</tr></thead><tbody>${rows
-    .map((r) => `<tr>${r.map((c) => `<td>${put(c)}</td>`).join('')}</tr>`)
+  `<div class="scroll" tabindex="0" role="region" aria-label="${text(caption)}"><table role="table"><caption>${text(caption)}</caption><thead role="rowgroup"><tr role="row">${head.map((h) => `<th role="columnheader" scope="col">${text(h)}</th>`).join('')}</tr></thead><tbody role="rowgroup">${rows
+    .map((r) => `<tr role="row">${r.map((c, i) => `<td role="cell" data-h="${text(head[i]!)}">${put(c)}</td>`).join('')}</tr>`)
     .join('')}</tbody></table></div>`;
 const clear = (caption: string, rows: Clear[]) => table(caption, ['Flow', 'Host', 'Why it is direct'], rows.map((r) => [r.flow, words(r.host), words(r.why)]));
 
@@ -65,9 +65,9 @@ export function inShort(): string {
       'Outside it, and why',
       `<ul><li><b>The tunnel itself.</b> Nym’s list of nodes, the entry gateways, and the name lookups for them.</li><li><b>This page.</b> Its own files and a check for a newer version: a page has to come from somewhere.</li><li><b>Only if you click.</b> The check on “Your address”, and links to other sites.</li><li><b>Your wallet app.</b> The hosts it calls by itself, ${known['wallet.hosts']} for MetaMask in ${known['wallet.minutes']} minutes. Farebox cannot hide those.</li><li><b>Us, on purpose.</b> Installing farebox, and the direct timings below, to have something to compare with.</li></ul><p><a href="#direct">Host by host</a></p>`,
     ),
-    row('What a server sees', `<p>The address of an exit, in ${checks} of ${checks} checks. <a href="#part-2">The addresses</a></p>`),
+    row('What a server sees', `<p>Asked directly: your own address. Through Nym: the address of an exit, in ${checks} of ${checks} checks. <a href="#part-2">The addresses</a></p>`),
     row('Leaks we planted', `<p>${leaks.length} of ${leaks.length} caught or blocked. <a href="#part-3">What we tried</a></p>`),
-    row('What it costs', `<p>Medians from ${known['mixnet.low']} to ${known['mixnet.high']} ms a request in the client, ${known['direct.low']} to ${known['direct.high']} ms direct. <a href="#part-4">The timings</a></p>`),
+    row('What it costs', `<p>Medians from ${known['mixnet.low']} to ${known['mixnet.high']} ms a request in the client, ${known['direct.low']} to ${known['direct.high']} ms direct. The first request to a new host takes up to ${known['first.high']} s. <a href="#part-4">The timings</a></p>`),
   ].join('')}</dl>`;
 }
 
@@ -76,7 +76,7 @@ export function reportPage(): string {
   const pageEntries = pageHosts.filter((h) => h.startsWith('wss:')).map((h) => h.replace('wss://', ''));
   const strangers = pageHosts.filter((h) => !h.startsWith('wss:') && h !== tab.site && h !== 'https://validator.nymtech.net');
   const entries = [...new Set(report.bypass.workers.flatMap((w) => w.tunnelHosts))].filter((h) => !h.startsWith('validator.')).sort();
-  const direct = report.bypass.main.connections + report.bypass.workers.reduce((n, w) => n + w.bypass.length, 0);
+  const direct = report.bypass.main.connections + report.bypass.main.lookups + report.bypass.workers.reduce((n, w) => n + w.bypass.length, 0);
   const ready = report.tunnels.map((t) => t.readyMs);
   return [
     part(
@@ -86,7 +86,7 @@ export function reportPage(): string {
       table(`Through the mixnet, this page. ${runs.length} clean profiles`, ['Flow', 'Host', 'Answer'], [...runs[0]!.timed.map((t) => [t.flow, t.host, t.answer]), ['echo check', runs[0]!.echo.service.replace('https://', ''), 'answered with the exit’s address']]),
       p(`The purchase in this table is a real one: a test wallet of ours bought book ${report.purchase.book} on BSC testnet, `, link(`https://testnet.bscscan.com/tx/${report.purchase.buyTx}`, 'the payment'), ' and ', link(`https://testnet.bscscan.com/tx/${report.purchase.issueTx}`, 'the issue'), `, ${report.purchase.goodTickets} good tickets after ${report.purchase.seconds} s. Another write through the mixnet, sponsored by MegaFuel: `, link(wrote.explorer, `block ${wrote.block.toLocaleString('en-US')} on BSC testnet`), `, sent by a throwaway wallet through exit ${wrote.exit}. These links open outside the mixnet.`),
       '<div id="direct"></div>',
-      clear('Direct, local client', nodeClearnet(names(entries), names([...new Set(report.baseline.connections.map((c) => c.replace(/^\w+ /, '')))]))),
+      clear('Direct, local client', nodeClearnet(names(entries), names([...new Set(report.baseline.connections.map((c) => c.replace(/^\w+ /, '')))]), names(report.bypass.lookups))),
       clear('Direct, this page', pageClearnet(names(pageEntries))),
       p(`Chromium’s own network log ${strangers.length ? `names hosts that are not in this table: ${strangers.join(', ')}` : `agrees. In all ${runs.length} profiles together the whole browser asked ${pageHosts.length} hosts for something, over ${tab.browserNetworkLog.tcpConnections} connections: our web host, Nym’s API and ${pageEntries.length} entry gateways. No BSC node and no echo service is among them; those requests left inside the tunnel. The gateway’s API has the same host name as the page, so this log cannot tell the two apart; there the page’s own policy is the proof, because it refuses a direct call`}.`),
     ),

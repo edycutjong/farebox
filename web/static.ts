@@ -39,7 +39,7 @@ function holes(): string {
 /** One request and its six stops: what each can read, in words and as the packet looks from there. */
 const STOPS = [
   { kind: 'home', name: 'Farebox', by: 'the program you run', sees: ['Everything', 'at 127.0.0.1:8545'], blind: null, from: true, asks: true },
-  { kind: 'nym', name: 'Entry gateway', by: 'run by a Nym operator', sees: ['Your IP address', 'and that you use Nym'], blind: ['Your question', 'or where it goes'], from: true, asks: false },
+  { kind: 'nym', name: 'Entry gateway', by: 'run by a Nym operator', sees: ['Your IP address', 'and when you use Nym'], blind: ['Your question', 'or where it goes'], from: true, asks: false },
   { kind: 'nym', name: 'Three mix layers', by: 'run by Nym operators', sees: ['A sealed packet', 'and the stops beside it'], blind: ['Your IP or question', 'or where it goes'], from: false, asks: false },
   { kind: 'nym', name: 'Exit gateway', by: 'run by a Nym operator', sees: ['Where it goes', 'to our gateway'], blind: ['Your IP or question', 'it stays under TLS'], from: false, asks: false },
   { kind: 'ours', name: 'Farebox gateway', by: 'run by us, the only one', sees: ['Your question', 'the wallet, time, ticket, kind of program'], blind: ['Your IP address', 'or, from the ticket, who bought it'], from: false, asks: true },

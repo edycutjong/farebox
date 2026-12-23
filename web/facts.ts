@@ -10,7 +10,7 @@ const json = <T>(name: string) => JSON.parse(read(name)) as T;
 
 interface Count { named: number; right: number; truePairs: number; precision: number; baseRate: number; auc: number; surePairs: number }
 export interface Score { mode: string; hour: 'busy' | 'quiet'; label: string | null; strongest: 'regression' | 'ratios'; regression: Count; ratios: Count; rulesOnly?: { named: number; right: number } }
-interface Timed { flow: string; ms: number[] }
+interface Timed { flow: string; ms: number[]; firstRequestToThisHost?: number | null }
 
 export const median = (list: number[]): number => {
   const s = [...list].sort((a, b) => a - b);
@@ -70,6 +70,7 @@ export function facts(): Record<string, string> {
     'quiet.right': count(quiet.right), 'quiet.pairs': count(quiet.truePairs), 'quiet.precision': pct(quiet.precision), 'quiet.chance': pct(quiet.baseRate),
     'rules.right': count(busy.rulesOnly!.right), 'rules.wrong': count(busy.rulesOnly!.named - busy.rulesOnly!.right), 'rules.named': count(busy.rulesOnly!.named),
     'mixnet.low': count(Math.round(mixnet[0]!)), 'mixnet.high': count(Math.round(mixnet.at(-1)!)), 'direct.low': count(Math.round(direct[0]!)), 'direct.high': count(Math.round(direct.at(-1)!)), 'flows': String(mixnet.length),
+    'first.high': (Math.max(...report.timed.map((t) => t.firstRequestToThisHost ?? 0)) / 1000).toFixed(1),
     'requests': String(report.rows.length),
     'tunnel.start': `${(median(report.tunnels.map((t) => t.readyMs)) / 1000).toFixed(1)} s`,
     'direct.requests': String(direct_.length), 'profiles': String(profiles),

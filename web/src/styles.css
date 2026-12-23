@@ -182,3 +182,14 @@ details pre { max-height: 360px; overflow: auto; background: var(--card); paddin
 @media (max-width: 350px) { .bar nav a[href='/pitch']:not([aria-current]) { display: none; } }
 /* Every connection of this visit, under the ride. */
 .visit { border-bottom: 2px solid var(--ink); background: var(--panel); } .visit[hidden] { display: none; } .visit-count { font-size: 21px; max-width: 46em; } .visit :is(th, td) { text-align: left; } .visit td:first-child { white-space: nowrap; } .visit details { margin: -10px 0 26px; } .visit summary { padding: 8px 0; cursor: pointer; font-weight: 700; }
+
+/* Tables on a phone: a row is a card. The first cell is its title; the others carry their column's name. */
+@media (max-width: 620px) {
+  .scroll table, .scroll caption, .scroll tbody, .scroll tr, .scroll td { display: block; }
+  .scroll table { background: none; }
+  .scroll thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .scroll tr { background: var(--card); border: 1px solid var(--rule); margin: 0 0 10px; padding: 10px 14px; }
+  .scroll td, .visit .scroll td { border: 0; padding: 3px 0; text-align: left; overflow-wrap: anywhere; }
+  .scroll td:first-child { font: 600 16px/1.4 var(--body); padding-bottom: 6px; }
+  .scroll td:not(:first-child)::before { content: attr(data-h) ': '; font: 600 14px var(--body); }
+}

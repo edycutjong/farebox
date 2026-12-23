@@ -54,7 +54,7 @@
 </section>
 
 <section class="frame f-line" id="s4" data-name="Line" aria-label="Slide 4 of 10">
-  <h2>No single stop sees both.</h2>
+  <h2>No stop on the way sees both.</h2>
   <p class="lead">Where you are and what you ask, at each stop of one request.</p>
   <!--cars-->
   <p class="fine">Each stop is shown on its own: stops that work together know more. What Nym’s stops see is Nym’s design, not our measurement. docs/ARCHITECTURE.md</p>
@@ -72,9 +72,9 @@
 <section class="frame f-caught" id="s6" data-name="Report" aria-label="Slide 6 of 10">
   <h2>We tried to catch it leaking.</h2>
   <ul class="checks"><li><b>{{direct.requests}}</b><p>direct requests to BNB Chain’s nodes when our report page measured itself, by the browser’s own log</p></li><li><b>{{planted}}</b><p>of {{planted}} leaks we planted: caught in the client, blocked in the page</p></li><li><b>{{dead.connections}}</b><p>direct connections by the main process after we killed every tunnel. The answer: <span class="nw">error {{dead.code}}</span></p></li></ul>
-  <figure><figcaption>The price: about a second.</figcaption><!--latency--></figure>
-  <p class="fine">Local client, one machine, one day. Median {{mixnet.low}} to {{mixnet.high}} ms through Nym, {{direct.low}} to {{direct.high}} ms direct. docs/ROUTING-REPORT.md</p>
-  <aside class="notes"><p>The report is generated from the evidence folder by one command, and the live page can measure your own tab.</p><p>The price is about a second a request and about 14 seconds to start a tunnel. If the mixnet is down, nothing is sent.</p><p>The zero is from three clean browser profiles.</p></aside>
+  <figure><figcaption>The price: about a second a request.</figcaption><!--latency--></figure>
+  <p class="fine">Medians, local client, one machine, one day. First request to a new host: up to {{first.high}} s. docs/ROUTING-REPORT.md</p>
+  <aside class="notes"><p>The report is generated from the evidence folder by one command, and the live page can measure your own tab.</p><p>The price is about a second a request and about 15 seconds to start a tunnel. If the mixnet is down, nothing is sent.</p><p>The zero is from three clean browser profiles.</p></aside>
 </section>
 
 <section class="frame f-attack dark" id="s7" data-name="Attack" aria-label="Slide 7 of 10">
@@ -103,7 +103,7 @@
     <li><i>{{books.sold}} books</i><p><b>FareboxBooks</b> on BSC testnet: {{books.issued}} paid out, {{books.refunded}} refunded</p></li>
     <li class="canary"><i>1 book</i><p><b>opBNB reads</b> paid from the same book as BSC</p></li>
     <li><i>no. 3332</i><p><b>ERC-8004 record</b> says what the gateway sells</p></li>
-    <li><i>1 write</i><p><b>MegaFuel</b> paid the gas, Nym carried it</p></li>
+    <li><i>1 write</i><p><b>MegaFuel</b> paid for a test script’s, Nym carried it</p></li>
     <li><i>5 of 5</i><p><b>BNB Chain’s MCP server</b> tool calls answered, no API key</p></li>
   </ul>
   <p class="fine">All six live on testnet, 23 Dec 2026, with our own test wallets. evidence/</p>
