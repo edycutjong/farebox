@@ -142,7 +142,7 @@ tbody tr { transition: background-color 0.12s; } tbody tr:hover, tbody tr.now { 
   .btn { width: 100%; text-align: center; }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-delay: 0s !important; transition-duration: 0.001ms !important; }
   .stage[data-at='punched'] .die { animation: none; }
 }
 
@@ -196,8 +196,15 @@ details pre { max-height: 360px; overflow: auto; background: var(--card); paddin
 .board svg.pencil { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .wallets { display: grid; grid-template-columns: repeat(8, 1fr); gap: 34px 14px; }
 .wallets span { position: relative; z-index: 1; font: 500 12px var(--data); text-align: center; background: var(--card); color: var(--ink); padding: 5px 0; border-radius: 2px; }
-.pencil path { fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 0.5s ease-out forwards; }
-.pencil path.right { stroke: #ff6a5e; stroke-width: 3.4; } .pencil path.wrong { stroke: #c9b8ae; stroke-width: 1.2; stroke-dasharray: 0.02 0.015; stroke-dashoffset: 0; opacity: 0.38; animation: none; }
+.pencil path { fill: none; stroke: #ff6a5e; stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+/* The node draws every pair in red, because it cannot tell which are right. Then the truth: right ones stay, wrong ones break. */
+.lever { --truth: 2s; }
+.pencil path.right { animation: draw 0.5s ease-out var(--d) forwards, right 0.3s ease-out var(--truth) forwards; }
+.pencil path.wrong { animation: draw 0.5s ease-out var(--d) forwards, wrong 0.45s ease-in var(--truth) forwards; }
+.verdict .truth { animation: tell 0.3s ease-out var(--truth) backwards; }
+@keyframes right { to { stroke-width: 3.6; } }
+@keyframes wrong { to { stroke: #c9b8ae; stroke-width: 1.2; stroke-dasharray: 0.02 0.015; opacity: 0.42; } }
+@keyframes tell { from { opacity: 0; } }
 @keyframes draw { to { stroke-dashoffset: 0; } }
 @media (max-width: 860px) {
   .bar nav { margin-left: -9px; }
@@ -209,7 +216,8 @@ details pre { max-height: 360px; overflow: auto; background: var(--card); paddin
   .punched { margin: 0 0 -30px; }
   .punched #hero-slip { width: min(100%, 380px); }
   .punched figcaption { font-size: 16px; }
-  .wallets { grid-template-columns: repeat(4, 1fr); }
+  .wallets { gap: 30px 6px; }
+  .wallets span { font-size: 11px; }
   .lever { padding: 30px 18px; }
   .lever .track { position: sticky; bottom: 0; background: var(--ink); z-index: 3; }
   .counter > .side:last-child { order: 0; }

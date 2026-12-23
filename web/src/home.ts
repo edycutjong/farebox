@@ -29,7 +29,7 @@ $('#take').addEventListener('click', async () => {
 /** The two records side by side, both cut from the recorded logs. */
 async function sideBySide(): Promise<void> {
   const who = await truth();
-  const keyed = await log('key-direct');
+  const keyed = await log('key-mixnet');
   const wallet = (calls: unknown) => {
     const text = JSON.stringify(calls).toLowerCase();
     for (const w of who.keys()) if (text.includes(w.slice(2))) return w;
@@ -124,13 +124,14 @@ function lever(): void {
       path.setAttribute('d', `M${x1},${y1 + 9}Q${(x1 + x2) / 2},${(y1 + y2) / 2 + bend} ${x2},${y2 + 9}`);
       path.setAttribute('pathLength', '1');
       path.setAttribute('class', p.right ? 'right' : 'wrong');
-      path.style.animationDelay = `${Math.min(k * 9, 900)}ms`;
+      path.style.setProperty('--d', `${Math.min(k * 9, 900)}ms`);
       svg.append(path);
     });
     board.append(svg);
     const base = scores.results[0]!.regression.baseRate;
-    $('#verdict').textContent = `The node named ${result.pairs.length} pairs. ${result.right} were right, of ${result.truePairs} true pairs. Guessing gets ${pct(base)} right.`;
-    $('#verdict').append(el('span', { class: 'small' }, 'Trace 1 of 3, run here just now. Solid line: a right pair. Broken line: a wrong one. All three traces are in the table below.'));
+    // First what the node says. The truth comes when all its lines are drawn (`--truth` in styles.css).
+    $('#verdict').replaceChildren(`The node named ${result.pairs.length} pairs. `, el('span', { class: 'truth' }, `${result.right} were right, of ${result.truePairs} true pairs. Guessing gets ${pct(base)} right.`));
+    $('#verdict').append(el('span', { class: 'small truth' }, 'Trace 1 of 3, run here just now. Solid line: a right pair. Broken line: a wrong one. All three traces are in the table below.'));
   };
   range.addEventListener('input', () => {
     select();
