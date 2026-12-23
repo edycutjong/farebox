@@ -70,7 +70,7 @@ npm run farebox -- buy --raw 0x… --raw 0x…   #     and sends them once you g
 A purchase is public on chain, with its sender. Pay from a separate wallet: farebox answers nothing about the one that paid. The payer needs a little test BNB for gas and one test dollar (tFBX) a book. Anybody may mint those:
 
 ```
-cast send 0xfa408ab62a3c21dd5c95c67f000c978b8d5c18bd 'mint(address,uint256)' 0xYourPayer 1000000000000000000 --rpc-url https://bsc-testnet-rpc.publicnode.com --private-key …
+cast send 0xfa408ab62a3c21dd5c95c67f000c978b8d5c18bd 'mint(address,uint256)' 0xYourPayer 1000000000000000000 --legacy --rpc-url https://bsc-testnet-rpc.publicnode.com --private-key …
 ```
 
 That line goes to a public node directly, not through the mixnet; it names only the payer, and the payer is public anyway. Every book sold so far: [evidence/live-books.json](evidence/live-books.json), read back from the chain with `node report/src/live-books.ts`. A book that is not issued within the hour can be taken back with `farebox refund ID --keyfile FILE`; a test book goes back to the relay that paid.

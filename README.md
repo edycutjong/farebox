@@ -116,7 +116,7 @@ A browser wallet also contacts its own default nodes, which farebox cannot hide:
 | Asked for | What we found |
 |---|---|
 | **Source IP** | direct: our real address (shown as the placeholder `203.0.113.7`). Through the mixnet: `167.179.17.77`, a public Nym exit, seen by both the echo service and our gateway |
-| **Bypass detection** | all 7 leaks we planted were caught or blocked. In Node a check reports every direct connection, UDP socket and name lookup; it does not block. In CI a firewall lets out only DNS, Nym's API and one entry gateway. In the page the browser's content policy blocks `fetch()`, and our own guard stops a WebSocket |
+| **Bypass detection** | all 7 leaks we planted were caught or blocked. In Node a check reports direct connections, UDP sockets and name lookups; it does not block, and it excuses reconnects to the tunnel's own start hosts. In CI a firewall lets out only DNS, Nym's API and one entry gateway. In the page the browser's content policy blocks `fetch()`, and our own guard stops a WebSocket |
 | **Fail closed** | with no mixnet the endpoint answers `-32050` and the main process opens no connection |
 | **Latency** (median, local client) | 1,007 to 1,110 ms through the mixnet against 95 to 309 ms direct, over five flows; the first request to a new host takes 6.2 to 6.4 s through the mixnet; a tunnel takes 15.5 s to start |
 
@@ -145,7 +145,7 @@ A browser wallet also contacts its own default nodes, which farebox cannot hide:
 | **The local client, from nothing to a mined transfer** | **live:** `farebox buy --test`, `farebox run`, test gas, then a plain `cast send` pointed at `127.0.0.1`: [mined](https://testnet.bscscan.com/tx/0xef53d5c7b220162f597198f8524a22e6ef43699b8c79f4b05103fb91cd85bb42) 236 s after the first command, with a new wallet of ours ([evidence/journey.json](evidence/journey.json)) |
 | Your usual tools on the local endpoint | `cast` and viem on live tunnels ([evidence/apps.json](evidence/apps.json)); MetaMask through a call recorder ([evidence/wallet-session.json](evidence/wallet-session.json)) |
 | Reads on BSC and opBNB | live through the gateway, testnets and mainnets ([part 1](docs/ROUTING-REPORT.md#1-every-connection)) |
-| **The same in the browser, no install** | **live on BSC testnet over the mixnet.** In five clean browser profiles, with no wallet, each visit got a book of 50 tickets from the contract and paid with them for a real transfer, in 93 to 253 s; two of the five needed another way into the mixnet ([evidence/clean-browser.json](evidence/clean-browser.json)). All 46 books so far went to test wallets of ours: 45 issued, 1 refunded ([evidence/live-books.json](evidence/live-books.json)) |
+| **The same in the browser, no install** | **live on BSC testnet over the mixnet.** In five clean browser profiles, with no wallet, each visit got a book of 50 tickets from the contract and paid with them for a real transfer, in 93 to 253 s; two of the five needed another way into the mixnet ([evidence/clean-browser.json](evidence/clean-browser.json)). All 51 books so far went to test wallets of ours: 50 issued, 1 refunded ([evidence/live-books.json](evidence/live-books.json)) |
 | The same flow, tested on a local fork | `npm run web:e2e`, **without** the mixnet, for the states a live run cannot force: a crash after paying, a lost answer, a used-up hour. It needs our test keys, so it does not run from a fresh clone |
 
 ### 🧱 4 · Use of the BNB stack (20%)
