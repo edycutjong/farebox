@@ -1,0 +1,281 @@
+{
+  "site": "https://farebox.edycu.dev",
+  "date": "2026-12-26T11:39:16.759Z",
+  "browser": "headless Chromium, fresh profile each run",
+  "runs": [
+    {
+      "run": 1,
+      "counterOpenedS": 5.5,
+      "counterS": 83.7,
+      "counter": "You hold 50 tickets.",
+      "counterExit": "85.17.180.108",
+      "transferS": 128.7,
+      "transfer": "https://testnet.bscscan.com/tx/0xa79f047e53656b81736c7710d8b2706c8dae880bbfaf8cf3b4c02c79413c0056",
+      "rideExit": "152.53.107.48",
+      "guess": "It found you.",
+      "sent": [
+        {
+          "page": "counter",
+          "host": "api.ipify.org",
+          "what": "which address do you see?",
+          "exit": "85.17.180.108",
+          "status": 200,
+          "ms": 9139
+        },
+        {
+          "page": "counter",
+          "host": "farebox-bnb.vercel.app",
+          "what": "are books on sale?",
+          "exit": "85.17.180.108",
+          "status": 200,
+          "ms": 9662
+        },
+        {
+          "page": "counter",
+          "host": "farebox-bnb.vercel.app",
+          "what": "latest block, free",
+          "exit": "85.17.180.108",
+          "status": 200,
+          "ms": 1460
+        },
+        {
+          "page": "counter",
+          "host": "bsc-testnet-dataseed.bnbchain.org",
+          "what": "eth_getBlockByNumber",
+          "exit": "85.17.180.108",
+          "status": 200,
+          "ms": 26603
+        },
+        {
+          "page": "counter",
+          "host": "bsc-testnet-rpc.publicnode.com",
+          "what": "eth_getBlockByNumber",
+          "exit": "85.17.180.108",
+          "status": 200,
+          "ms": 32400
+        },
+        {
+          "page": "counter",
+          "host": "bsc-testnet-rpc.publicnode.com",
+          "what": "eth_call of the ERC-8004 record of the gateway and the ticket contract",
+          "exit": "85.17.180.108",
+          "status": 200,
+          "ms": 1065
+        },
+        {
+          "page": "counter",
+          "host": "bsc-testnet-dataseed.bnbchain.org",
+          "what": "eth_call of the ERC-8004 record of the gateway and the ticket contract",
+          "exit": "85.17.180.108",
+          "status": 200,
+          "ms": 4301
+        },
+        {
+          "page": "counter",
+          "host": "farebox-bnb.vercel.app",
+          "what": "order for a book, signed by a throwaway wallet",
+          "exit": "85.17.180.108",
+          "status": 200,
+          "ms": 8598
+        },
+        {
+          "page": "counter",
+          "host": "farebox-bnb.vercel.app",
+          "what": "request to punch the book",
+          "exit": "85.17.180.108",
+          "status": 200,
+          "ms": 1353
+        },
+        {
+          "page": "counter",
+          "host": "bsc-testnet-dataseed.bnbchain.org",
+          "what": "eth_getTransactionReceipt",
+          "exit": "85.17.180.108",
+          "status": 200,
+          "ms": 549
+        },
+        {
+          "page": "counter",
+          "host": "bsc-testnet-dataseed.bnbchain.org",
+          "what": "eth_getTransactionReceipt",
+          "exit": "85.17.180.108",
+          "status": 200,
+          "ms": 5451
+        },
+        {
+          "page": "counter",
+          "host": "bsc-testnet-dataseed.bnbchain.org",
+          "what": "eth_getBlockByNumber",
+          "exit": "85.17.180.108",
+          "status": 200,
+          "ms": 1503
+        },
+        {
+          "page": "ride",
+          "host": "api.ipify.org",
+          "what": "which address do you see?",
+          "exit": "152.53.107.48",
+          "status": 200,
+          "ms": 7005
+        },
+        {
+          "page": "ride",
+          "host": "farebox-bnb.vercel.app",
+          "what": "test gas for the new wallet, one ticket",
+          "exit": "152.53.107.48",
+          "status": 200,
+          "ms": 8695
+        },
+        {
+          "page": "ride",
+          "host": "farebox-bnb.vercel.app",
+          "what": "the public log",
+          "exit": "152.53.107.48",
+          "status": 200,
+          "ms": 3011
+        },
+        {
+          "page": "ride",
+          "host": "farebox-bnb.vercel.app",
+          "what": "eth_getBalance, one ticket",
+          "exit": "152.53.107.48",
+          "status": 200,
+          "ms": 7980
+        },
+        {
+          "page": "ride",
+          "host": "farebox-bnb.vercel.app",
+          "what": "the row our gateway wrote about you",
+          "exit": "152.53.107.48",
+          "status": 200,
+          "ms": 7991
+        },
+        {
+          "page": "ride",
+          "host": "farebox-bnb.vercel.app",
+          "what": "the row our gateway wrote about you",
+          "exit": "152.53.107.48",
+          "status": 200,
+          "ms": 961
+        },
+        {
+          "page": "ride",
+          "host": "farebox-bnb.vercel.app",
+          "what": "eth_getTransactionCount, one ticket",
+          "exit": "152.53.107.48",
+          "status": 200,
+          "ms": 3112
+        },
+        {
+          "page": "ride",
+          "host": "farebox-bnb.vercel.app",
+          "what": "latest block, free",
+          "exit": "152.53.107.48",
+          "status": 200,
+          "ms": 2722
+        },
+        {
+          "page": "ride",
+          "host": "farebox-bnb.vercel.app",
+          "what": "the row our gateway wrote about you",
+          "exit": "152.53.107.48",
+          "status": 200,
+          "ms": 2883
+        },
+        {
+          "page": "ride",
+          "host": "farebox-bnb.vercel.app",
+          "what": "eth_sendRawTransaction, one ticket",
+          "exit": "152.53.107.48",
+          "status": 200,
+          "ms": 990
+        },
+        {
+          "page": "ride",
+          "host": "farebox-bnb.vercel.app",
+          "what": "the row our gateway wrote about you",
+          "exit": "152.53.107.48",
+          "status": 200,
+          "ms": 1155
+        },
+        {
+          "page": "ride",
+          "host": "farebox-bnb.vercel.app",
+          "what": "eth_getTransactionReceipt, one ticket",
+          "exit": "152.53.107.48",
+          "status": 200,
+          "ms": 2548
+        },
+        {
+          "page": "ride",
+          "host": "farebox-bnb.vercel.app",
+          "what": "the row our gateway wrote about you",
+          "exit": "152.53.107.48",
+          "status": 200,
+          "ms": 931
+        },
+        {
+          "page": "ride",
+          "host": "farebox-bnb.vercel.app",
+          "what": "the public log",
+          "exit": "152.53.107.48",
+          "status": 200,
+          "ms": 6534
+        },
+        {
+          "page": "ride",
+          "host": "bsc-testnet-dataseed.bnbchain.org",
+          "what": "eth_getBlockByNumber",
+          "exit": "152.53.107.48",
+          "status": 200,
+          "ms": 9054
+        },
+        {
+          "page": "ride",
+          "host": "bsc-testnet-dataseed.bnbchain.org",
+          "what": "eth_call of the ticket contract",
+          "exit": "152.53.107.48",
+          "status": 200,
+          "ms": 816
+        },
+        {
+          "page": "ride",
+          "host": "bsc-testnet-dataseed.bnbchain.org",
+          "what": "eth_call of the ticket contract",
+          "exit": "152.53.107.48",
+          "status": 200,
+          "ms": 589
+        }
+      ],
+      "gatewayRows": [
+        "exit 152.53.107.48",
+        "exit 152.53.107.48",
+        "exit 152.53.107.48",
+        "exit 152.53.107.48",
+        "exit 152.53.107.48"
+      ],
+      "outcome": "transfer sent",
+      "plantedDirectRequest": "blocked by the leak guard: WebSocket. Recorded attempts: WebSocket. The browser refused it: its security policy (connect-src) blocked a direct request to https://bsc-testnet-dataseed.bnbchain.org/. Nothing left this tab.",
+      "waysIn": 1,
+      "httpHosts": [
+        "",
+        "farebox.edycu.dev",
+        "validator.nymtech.net"
+      ],
+      "websocketHosts": [
+        "nym-exit.indonesia.turquoiselab.io:9001",
+        "vmi3547995.contaboserver.net:9001"
+      ],
+      "pageErrors": [],
+      "ourWebHost": {
+        "requestsUntilTheCounterOpened": 38,
+        "requestsAfter": []
+      }
+    }
+  ],
+  "mixnetDown": {
+    "refusedAfterS": 40.1,
+    "saysSo": true,
+    "recordedRun": "Recorded run, not live: 22 Dec 2026, 20:36 UTC"
+  }
+}

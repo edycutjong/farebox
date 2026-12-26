@@ -28,7 +28,7 @@
 
 Nym hides your IP address. But if your wallet uses an API key for its BNB node, every address it checks still lands under one customer. Farebox replaces the key with **one-use tickets**: our gateway signs them without seeing them, a BSC contract checks all 50 signatures before we are paid, and each of your wallets goes through its own Nym tunnel on its own random timer. This protects network metadata: who asks a node what, and from where. What is on the chain stays public.
 
-It is live on BSC testnet, no wallet needed: [your browser tab](https://farebox.edycu.dev) gets 50 free tickets, pays for a real transfer with them and shows you what our gateway logged, all through Nym, in a few minutes (our latest five visits took 88 to 150 seconds). Every flow, what stays outside the mixnet and why, and how we tried to catch a leak: [the routing report](docs/ROUTING-REPORT.md).
+It is live on BSC testnet, no wallet needed: [your browser tab](https://farebox.edycu.dev) gets 50 free tickets, pays for a real transfer with them and shows you what our gateway logged, all through Nym, in a few minutes (five visits on 23 December took 88 to 150 seconds). Every flow, what stays outside the mixnet and why, and how we tried to catch a leak: [the routing report](docs/ROUTING-REPORT.md).
 
 **Tickets reduced linking, they did not stop it.** We played a nosy node and guessed which wallets belong to one person. With an API key we found all 126 pairs. With farebox's rules we found **41 of 126** with 48 wallets awake, and **59 of 84** with only 14. It was a short, sped-up test with simulated people: runs of 90 seconds, timers of 18 seconds instead of 30 minutes, 5 shared exits, the client always on, tickets from a local fork. With 48 wallets, most of the drop comes from the timers, not from the tickets alone. [The table and its limits](#-2--routing-report-25).
 
@@ -147,7 +147,7 @@ A browser wallet also contacts its own default nodes, which farebox cannot hide:
 | **The local client, from nothing to a mined transfer** | **live:** `farebox buy --test`, `farebox run`, test gas, then a plain `cast send` pointed at `127.0.0.1`: [mined](https://testnet.bscscan.com/tx/0xef53d5c7b220162f597198f8524a22e6ef43699b8c79f4b05103fb91cd85bb42) 236 s after the first command, with a new wallet of ours ([evidence/journey.json](evidence/journey.json)) |
 | Your usual tools on the local endpoint | `cast` and viem on live tunnels ([evidence/apps.json](evidence/apps.json)); MetaMask through a call recorder ([evidence/wallet-session.json](evidence/wallet-session.json)) |
 | Reads on BSC and opBNB | live through the gateway, testnets and mainnets ([part 1](docs/ROUTING-REPORT.md#1-every-connection)) |
-| **The same in the browser, no install** | **live on BSC testnet over the mixnet.** In five clean browser profiles, with no wallet, each visit got a book of 50 tickets from the contract and paid with them for a real transfer, in 88 to 150 s; two of the five needed another way into the mixnet ([evidence/clean-browser.json](evidence/clean-browser.json)). All 67 books up to block 150720639 went to test wallets of ours: 66 issued, 1 refunded ([evidence/live-books.json](evidence/live-books.json)) |
+| **The same in the browser, no install** | **live on BSC testnet over the mixnet.** In five clean browser profiles, with no wallet, each visit got a book of 50 tickets from the contract and paid with them for a real transfer, in 88 to 150 s; two of the five needed another way into the mixnet ([evidence/clean-browser.json](evidence/clean-browser.json)). All 68 books up to block 150725429 went to test wallets of ours: 67 issued, 1 refunded ([evidence/live-books.json](evidence/live-books.json)) |
 | The same flow, tested on a local fork | `npm run web:e2e`, **without** the mixnet, for the states a live run cannot force: a crash after paying, a lost answer, a used-up hour. It needs our test keys, so it does not run from a fresh clone |
 
 ### 🧱 4 · Use of the BNB stack (20%)
@@ -169,7 +169,7 @@ A browser wallet also contacts its own default nodes, which farebox cannot hide:
 
 | What | Where |
 |---|---|
-| Web page | [farebox.edycu.dev](https://farebox.edycu.dev). In the measurements of 23 December it was opened at [farebox-bnb.vercel.app](https://farebox-bnb.vercel.app), which still works |
+| Web page | [farebox.edycu.dev](https://farebox.edycu.dev). In the measurements of 23 December it was opened at [farebox-bnb.vercel.app](https://farebox-bnb.vercel.app), which still works. One more visit, on 26 December at the new address, reached a transfer in 129 s ([evidence](evidence/new-address-visit.json)) |
 | Gateway (API) | `farebox-bnb.vercel.app`, the host that the client pins and the ERC-8004 record names |
 | Pitch deck, ten slides, one of them live | [farebox.edycu.dev/pitch](https://farebox.edycu.dev/pitch) |
 | ERC-8004 record, agent 3332 (registry `0x8004A818BFB912233c491871b3d84c89A494BD9e`, BSC testnet) | [register](https://testnet.bscscan.com/tx/0xf3987fd006d8d8812ccd5d19f6a87ed821ae8f661d76df206d87a659a13c69ef) · [update](https://testnet.bscscan.com/tx/0x197235706e3f2e5265952abdff359952b8dc2ab81e12002dc6ddcfa2e3029c1b) · [opened for sales](https://testnet.bscscan.com/tx/0x1508b4faf5d816829550efcd55a6cf3cb42b56612f64b8386886c5c06c5cb430) |

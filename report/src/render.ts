@@ -93,7 +93,7 @@ export function render(dir: string): { report: string; study: string } {
   const tell = (...s: string[]) => study.push(...s, '');
   const looks = read('fingerprint.json');
 
-  add('# Routing report', `Which connections farebox opens, through the mixnet or not, and what the node still learns. It covers the local client, measured on ${day} with Node ${r.node}, and the web page, measured on ${String(tab.at).slice(0, 10)} in ${tab.browser}, both against live hosts: the farebox gateway, two public BSC testnet nodes and the live Nym mixnet. **Measure it yourself, without installing anything:** open [the report page](${tab.site}/report) and press “Measure it in this tab”. The numbers of this run come from files in [\`evidence/\`](../evidence).`);
+  add('# Routing report', `Which connections farebox opens, through the mixnet or not, and what the node still learns. It covers the local client, measured on ${day} with Node ${r.node}, and the web page, measured on ${String(tab.at).slice(0, 10)} in ${tab.browser}, both against live hosts: the farebox gateway, two public BSC testnet nodes and the live Nym mixnet. **Measure it yourself, without installing anything:** open [the report page](https://farebox.edycu.dev/report) and press “Measure it in this tab”. The numbers of this run come from files in [\`evidence/\`](../evidence).`);
   add('```', 'npm run report -- BOOKFILE   # measure again, about six minutes', 'npm run report               # write this file again from the evidence', 'npm run web:report           # let the live page measure itself again, about a minute', '```');
   add('**What the track asks for, and where it is:**');
   add(table(['Required', 'Part', 'Measured in'], [

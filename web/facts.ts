@@ -79,7 +79,6 @@ export function facts(): Record<string, string> {
     'trip.at': `${new Date(trip.at).getUTCDate()} Dec 2026`, 'trip.minutes': String(Math.ceil(trip.seconds / 60)), 'trip.link': trip.transfer.link,
     'report.at': `${new Date(report.at).getUTCDate()} Dec 2026, ${report.at.slice(11, 16)} UTC`,
     'dead.code': String(dead.answers[0]!.code), 'dead.connections': String(dead.connectionsOfTheMainProcess.length),
-    'version': `v${(JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }).version}`,
     'wallet.minutes': String(wallet.minutes), 'wallet.hosts': String(Object.keys(wallet.hostsTheWalletContactedItself).length), 'wallet.tickets': String(wallet.ticketsUsed),
   };
 }
