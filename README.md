@@ -174,7 +174,7 @@ A browser wallet also contacts its own default nodes, which farebox cannot hide:
 | Pitch deck, ten slides, one of them live | [farebox.edycu.dev/pitch](https://farebox.edycu.dev/pitch) |
 | ERC-8004 record, agent 3332 (registry `0x8004A818BFB912233c491871b3d84c89A494BD9e`, BSC testnet) | [register](https://testnet.bscscan.com/tx/0xf3987fd006d8d8812ccd5d19f6a87ed821ae8f661d76df206d87a659a13c69ef) · [update](https://testnet.bscscan.com/tx/0x197235706e3f2e5265952abdff359952b8dc2ab81e12002dc6ddcfa2e3029c1b) · [opened for sales](https://testnet.bscscan.com/tx/0x1508b4faf5d816829550efcd55a6cf3cb42b56612f64b8386886c5c06c5cb430) |
 | Sponsored write through the mixnet | [transaction](https://testnet.bscscan.com/tx/0x958857ecb839d2c2049617bdd1d44ab17d7f00a33b2da7bb4d4ec1c3beff06be) |
-| `FareboxBooks` | [0xe9F0…30f2](https://testnet.bscscan.com/address/0xe9f0b06d09d53cbf105f044106460cd7746a30f2) on BSC testnet, since 23 Dec 2026. Mainnet deploy is rehearsed on a local fork only |
+| `FareboxBooks` | [0xe9F0…30f2](https://testnet.bscscan.com/address/0xe9f0b06d09d53cbf105f044106460cd7746a30f2) on BSC testnet, since 23 Dec 2026. Source verified on Sourcify, exact match: [FareboxBooks](https://repo.sourcify.dev/97/0xe9F0b06D09D53CBF105F044106460cd7746a30f2), [TestDollar](https://repo.sourcify.dev/97/0xFa408Ab62A3C21dD5C95c67f000c978b8d5C18bD). Mainnet deploy is rehearsed on a local fork only |
 
 The counter gives 20 test books an hour, and a few more are held back for the judges, opened by a link in our submission. Test gas is limited too, to 120 drops an hour. None of it is reserved for the judges, because reserving it would mean marking their requests. If the books of an hour are used up, the page shows a BSC block read through your tunnel instead.
 
@@ -184,7 +184,7 @@ The counter gives 20 test books an hour, and a few more are held back for the ju
 |---|---|
 | TypeScript tests | 196, in 22 files |
 | Contract tests (Foundry, with fuzz and invariants) | 36 |
-| CI | lint, types, tests, a web build, `npm audit`, a gitleaks scan of the whole history, slither ([no medium or high finding](docs/SECURITY-REVIEW.md)), a firewall container and a byte-for-byte reproduction of the linking scores. CodeQL starts when the repository is public |
+| CI | lint, types, tests, a web build, `npm audit`, a gitleaks scan of the whole history, slither ([no medium or high finding](docs/SECURITY-REVIEW.md)), a firewall container and a byte-for-byte reproduction of the linking scores. CodeQL runs beside it, and a green run on `main` makes the next [release](https://github.com/edycutjong/farebox/releases) from the commit messages |
 
 ### 🛡️ Safety checks, each with a test
 
