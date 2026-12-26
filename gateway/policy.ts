@@ -15,6 +15,6 @@ export const PAGE_POLICY = [
 ].join('; ');
 export const BASELINE_POLICY = PAGE_POLICY.replace(REACH, 'connect-src https://api.ipify.org');
 /** The architecture page is one file with its own styles and fonts inside, and no script at all. */
-export const DRAWING_POLICY = ["default-src 'none'", "style-src 'unsafe-inline'", 'font-src data:', 'img-src data:', "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'"].join('; ');
+export const DRAWING_POLICY = ["default-src 'none'", "style-src 'unsafe-inline'", 'font-src data:', "img-src 'self' data:", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'"].join('; ');
 /** For the local test build only: the same policy, and the two local addresses that stand in for the mixnet. */
 export const localPolicy = (origins: readonly string[]) => PAGE_POLICY.replace(REACH, `${REACH} ${origins.join(' ')}`);

@@ -193,3 +193,8 @@ details pre { max-height: 360px; overflow: auto; background: var(--card); paddin
   .scroll td:first-child { font: 600 16px/1.4 var(--body); padding-bottom: 6px; }
   .scroll td:not(:first-child)::before { content: attr(data-h) ': '; font: 600 14px var(--body); }
 }
+
+/* The punch at the counter is wider than a phone while it waits out of sight: it must not make the page wider. */
+main { overflow-x: clip; }
+/* The ride page learns only from this tab whether there is a book. Both answers take the same room, so nothing below them jumps. */
+#none, #aboard { min-height: 290px; }
