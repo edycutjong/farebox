@@ -14,6 +14,7 @@
 [![Routing report](https://img.shields.io/badge/🛰️_Routing-Report-f59e0b?style=for-the-badge)](docs/ROUTING-REPORT.md)
 [![HackQuest project](https://img.shields.io/badge/HackQuest-BNB_Privacy_·_Nym-8b5cf6?style=for-the-badge)](https://www.hackquest.io/projects/Farebox)
 [![X post](https://img.shields.io/badge/Launch-Post-000000?style=for-the-badge&logo=x&logoColor=white)](https://x.com/edycutjong/status/2136805666333642877)
+[![dev.to article](https://img.shields.io/badge/dev.to-Article-0A0A0A?style=for-the-badge&logo=devdotto&logoColor=white)](https://dev.to/edycutjong/a-mixnet-hides-your-ip-your-api-key-still-gives-all-your-wallets-away-12fj)
 
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat&logo=typescript&logoColor=white)
 ![Solidity](https://img.shields.io/badge/Solidity_0.8.28-363636?style=flat&logo=solidity)
