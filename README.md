@@ -10,6 +10,7 @@
 
 [![Live demo](https://img.shields.io/badge/🚀_Live-Demo-06b6d4?style=for-the-badge)](https://farebox.edycu.dev)
 [![Pitch deck](https://img.shields.io/badge/🎫_Pitch-Deck-f49e85?style=for-the-badge)](https://farebox.edycu.dev/pitch)
+[![Demo video](https://img.shields.io/badge/🎬_Demo-Video-ef4444?style=for-the-badge)](https://youtu.be/N9FCpQFe34c)
 [![Routing report](https://img.shields.io/badge/🛰️_Routing-Report-f59e0b?style=for-the-badge)](docs/ROUTING-REPORT.md)
 [![BNB Privacy Hackathon](https://img.shields.io/badge/HackQuest-BNB_Privacy_·_Nym-8b5cf6?style=for-the-badge)](https://www.hackquest.io/hackathons/BNB-Privacy-Hackathon)
 
@@ -39,6 +40,8 @@ It is live on BSC testnet, no wallet needed: [your browser tab](https://farebox.
 ![Split screen of the live farebox page. Left, an API key through the Nym mixnet: one card, one customer, four wallets, tied by a red pencil. Our attacker found 6 of their 6 pairs, without a wrong guess. Right, farebox: a ticket is dropped four times, and each one takes a wallet off the same card, until it says no customer, 20 tickets, no key. Our attacker still found 2 of the 6 pairs, among 42 wrong guesses. Then the lever, with all 48 wallets of that run. With the key the node names 42 pairs and all 42 are right. With farebox it names 201 and 19 are right; the wrong lines turn grey. Last sign: Tickets reduced linking. They did not stop it. All runs with 48 wallets active: 126 of 126 pairs with the key, 41 of 126 with farebox, 7.9% of its lines right (chance 3.7%). With 14 wallets active: 59 of 84, 29.8% right (chance 15.4%).](docs/broll.gif)
 
 The live page in two tabs, at real speed, cut between shots. We added the signs, the result panels, the pointer and the two lines under the left card; those cover the page’s ticket button, which nobody presses in that tab. The traffic is a recorded run over the real mixnet with our own 48 test wallets and our gateway, the only one. Out of three runs, it shows the one that was best for the node ([every run](evidence/linking/per-trace.json), [the card](evidence/linking/front-card.json)). The attacker runs in the tab. Most of the drop comes from random timing: with tickets, and no two wallets of one person on the same tunnel, 77.4% of the pairs the node named were right; adding a random timer per wallet brought that to 7.9%. The client stayed on throughout. The pairs our attacker missed are still not safe: two public rules of our client list all 126 true pairs, mixed with 1,428 false ones.
+
+**The whole project in three minutes:** [the demo video](https://youtu.be/N9FCpQFe34c). Where every picture in it comes from: [evidence/demo-video.json](evidence/demo-video.json).
 
 **Try it yourself, no wallet and no funds:** [farebox.edycu.dev](https://farebox.edycu.dev). Drop four tickets and see what is left on the node's card, then pull the lever and watch the attacker draw its links in your tab. **Try it live in this tab** opens a real Nym tunnel in the page, gets you a book of 50 tickets from the contract on BSC testnet, sends a real transfer paid with them, and shows you the rows our gateway wrote about you. Our own test visits took 88 to 150 seconds. On [the ride page](https://farebox.edycu.dev/ride), **Try to go around the mixnet** makes two direct requests on purpose, and both are stopped.
 
