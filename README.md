@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="docs/assets/icon.svg" alt="Farebox icon" width="96">
+  <img src="docs/assets/icon-animated.svg" alt="Farebox icon" width="144">
   <h1>Farebox 🎟️</h1>
   <p><em>Use a BNB node without an account that ties your wallets together.</em></p>
   <picture>
@@ -21,6 +21,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=flat)](LICENSE)
 [![CI](https://github.com/edycutjong/farebox/actions/workflows/ci.yml/badge.svg)](https://github.com/edycutjong/farebox/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/edycutjong/farebox?sort=semver)](https://github.com/edycutjong/farebox/releases/latest)
+
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/edycutjong/farebox)
 
 **Jump to:** [What it hides, and what it does not](#-honest-limits-10) · [The four judging criteria](#-nym-track-integration) · [Run it](#-getting-started)
