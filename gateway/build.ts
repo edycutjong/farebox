@@ -4,7 +4,7 @@ import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } f
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
-import { BASELINE_POLICY, PAGE_POLICY } from './policy.ts';
+import { BASELINE_POLICY, DRAWING_POLICY, PAGE_POLICY } from './policy.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const out = `${root}.vercel/output`;
@@ -16,6 +16,11 @@ cpSync(`${root}web/dist`, `${out}/static`, { recursive: true });
 const built = readdirSync(`${out}/static`, { recursive: true, withFileTypes: true }).filter((f) => f.isFile());
 const names = built.map((f) => `/${relative(`${out}/static`, join(f.parentPath, f.name))}`);
 if (names.some((n) => n.endsWith('.js') && readFileSync(`${out}/static${n}`, 'utf8').includes('127.0.0.1:86'))) throw new Error('this is the local test build');
+
+// The architecture page of docs/, opened from the picture in the README. Its links to the code point into the repository there, and to GitHub here.
+const drawing = readFileSync(`${root}docs/architecture.html`, 'utf8').replaceAll('href="../', 'href="https://github.com/edycutjong/farebox/blob/main/');
+if (/<script/i.test(drawing)) throw new Error('the architecture page has a script now: its policy allows none');
+writeFileSync(`${out}/static/architecture.html`, drawing);
 
 // The offline copy: the pages and what they need to run. Of the recorded logs only the one the ride page works with: fetched there, it
 // would show our web host the visitor's own address in the middle of a ride. The others are fetched when somebody pulls the lever at home.
@@ -37,7 +42,7 @@ await build({
 const functionConfig = { runtime: 'nodejs22.x', handler: 'index.mjs', launcherType: 'Nodejs', shouldAddHelpers: false, maxDuration: 120 };
 writeFileSync(`${out}/functions/api.func/.vc-config.json`, JSON.stringify(functionConfig));
 const headers = (policy: string) => ({ 'content-security-policy': policy, 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff' });
-const page = (name: string) => ({ src: `^/${name}$`, dest: `/${name}.html`, headers: headers(name === 'baseline' ? BASELINE_POLICY : PAGE_POLICY) });
+const page = (name: string) => ({ src: `^/${name}$`, dest: `/${name}.html`, headers: headers(name === 'baseline' ? BASELINE_POLICY : name === 'architecture' ? DRAWING_POLICY : PAGE_POLICY) });
 const config = {
   version: 3,
   // The issuer's sweep for books nobody asked about, and the 7-day purge of the log.
@@ -50,7 +55,8 @@ const config = {
     { src: '^/$', headers: headers(PAGE_POLICY), continue: true },
     { src: '^/(index|counter|ride|report|pitch)\\.html$', headers: headers(PAGE_POLICY), continue: true },
     { src: '^/baseline\\.html$', headers: headers(BASELINE_POLICY), continue: true },
-    ...['counter', 'ride', 'report', 'pitch', 'baseline'].map(page),
+    { src: '^/architecture\\.html$', headers: headers(DRAWING_POLICY), continue: true },
+    ...['counter', 'ride', 'report', 'pitch', 'baseline', 'architecture'].map(page),
     { handle: 'filesystem' },
   ],
 };

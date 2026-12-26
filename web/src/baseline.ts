@@ -1,10 +1,11 @@
 /** The one page that may talk directly, and only to show the visitor their own address. No leak guard here, by design. */
 import './counter.css';
 import { $, el } from './dom.ts';
+import { gateway } from './config.ts';
 import { sent } from './ledger.ts';
 
 // If this tab has been to the counter, its exits are still in it: the two answers belong side by side.
-const seen = [...new Map(sent().filter((s) => s.host !== location.host || s.status === 200).map((s) => [s.exit, s])).values()].slice(-3);
+const seen = [...new Map(sent().filter((s) => s.host !== new URL(gateway).host || s.status === 200).map((s) => [s.exit, s])).values()].slice(-3);
 if (seen.length)
   $('#before').append(
     el('h2', {}, 'The same tab, through Nym'),

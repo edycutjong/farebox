@@ -38,7 +38,7 @@ The lanes belong to the program on your machine. The web page shares its ticket 
 | **List of Nym nodes** | <code>validator.nymtech.net</code> | <b>Outside.</b> The tunnel needs it before it can start | <a href="../report/src/clearnet.ts">report/src/clearnet.ts</a> |
 | **Mixnet packets, name lookups for these two** | entry gateway over <code>wss</code>; the system’s resolver | <b>Outside.</b> This is the tunnel | <a href="../report/src/clearnet.ts">report/src/clearnet.ts</a> |
 | **Your wallet app’s own calls** | the hosts it picks. MetaMask contacted 12 in 10 minutes in our test | <b>Outside.</b> Farebox carries only the BNB Chain questions it is asked | <a href="../evidence/wallet-session.json">evidence/wallet-session.json</a> |
-| **The page itself, and a check for a newer one** | <code>farebox-bnb.vercel.app</code> | <b>Outside.</b> Web page only | <a href="../report/src/clearnet.ts">report/src/clearnet.ts</a> |
+| **The page itself, and a check for a newer one** | <code>farebox.edycu.dev</code> | <b>Outside.</b> Web page only | <a href="../report/src/clearnet.ts">report/src/clearnet.ts</a> |
 | **Direct tests, links, install** | <code>api.ipify.org</code> for “Your address” (<code>/baseline</code>), more hosts for the report run; explorer, GitHub, npm | <b>Outside.</b> Only when a person asks for it | <a href="../report/src/clearnet.ts">report/src/clearnet.ts</a> |
 | **Behind the gateway** | BNB Chain’s nodes for four chains; another BSC node for issuing and the relay; Postgres at Neon; Nym’s list of exits | Server side. Never carries your IP address | <a href="../gateway/src/nodes.ts">gateway/src/nodes.ts</a><br><a href="../gateway/src/env.ts">gateway/src/env.ts</a><br><a href="../gateway/src/store.ts">gateway/src/store.ts</a> |
 

@@ -6,8 +6,8 @@ import { table } from './table.ts';
 
 /** The page's security policy (gateway/policy.ts) allows these hosts and no others. */
 const OUTSIDE: [string, string, string][] = [
-  ['The files of these pages', 'farebox-bnb.vercel.app', 'A page has to come from somewhere. Our web host saw your own address when you pressed “Try it live”. The counter and this page then opened from the copy your browser took.'],
-  ['The check for a newer version', 'farebox-bnb.vercel.app/sw.js', 'Your browser asks by itself when a page opens, but at most once an hour.'],
+  ['The files of these pages', 'farebox.edycu.dev', 'A page has to come from somewhere. Our web host saw your own address when you pressed “Try it live”. The counter and this page then opened from the copy your browser took.'],
+  ['The check for a newer version', 'farebox.edycu.dev/sw.js', 'Your browser asks by itself when a page opens, but at most once an hour.'],
   ['Nym’s list of nodes', 'validator.nymtech.net', 'The tunnel needs it before it can start.'],
   ['Mixnet packets', 'one entry gateway for each tunnel', 'This is the tunnel. The entry gateway sees your address, not where a request goes.'],
   ['Links you follow', 'testnet.bscscan.com, github.com', 'Only if you open one. It leaves from your own address.'],

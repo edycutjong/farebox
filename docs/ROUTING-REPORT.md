@@ -79,7 +79,7 @@ The live page measured itself in 3 clean browser profiles side by side, each wit
 
 The ticketed read used tickets of ours.
 
-**A whole visit, from the counter to a transfer on the chain.** The page keeps a list of every request that goes into its tunnel, and shows it to the visitor on [the ride page](https://farebox-bnb.vercel.app/ride). These are the lists of 5 visits in fresh profiles on 2026-12-23, 157 requests together. 3 got no answer.
+**A whole visit, from the counter to a transfer on the chain.** The page keeps a list of every request that goes into its tunnel, and shows it to the visitor on [the ride page](https://farebox.edycu.dev/ride). These are the lists of 5 visits in fresh profiles on 2026-12-23, 157 requests together. 3 got no answer.
 
 | Visit | Address our gateway saw at the counter | Address it saw on the ride | Requests | Transfer |
 |---|---|---|---|---|
@@ -116,21 +116,21 @@ The ticketed read used tickets of ours.
 
 The gateway agrees: in 30 of the 30 rows it wrote about these rides and showed to the visitor, the address is the exit of that visit's tunnel. The 16,781 ms of the slowest order include the purchase on the chain, which the gateway waits for.
 
-**Does our own web host hear from the visitor directly?** The pages and the gateway's API share the name `farebox-bnb.vercel.app`, and our web host is us. So we let Chromium write its own network log during these visits. After the counter had opened, the whole browser sent **no request** to that host, up to the end of the visit, while the page got 95 answers from it: every one of them came through the tunnel. The pages open from a copy the browser takes at the click on “Try it live in this tab”.
+**Does our own web host hear from the visitor directly?** In these visits the pages and the gateway's API shared the name `farebox-bnb.vercel.app`, and our web host is us. Since 26 December 2026 the pages open at `farebox.edycu.dev`; the API stayed where it was, on the same host account, and these visits were not measured again. So we let Chromium write its own network log during these visits. After the counter had opened, the whole browser sent **no request** to that host, up to the end of the visit, while the page got 95 answers from it: every one of them came through the tunnel. The pages open from a copy the browser takes at the click on “Try it live in this tab”.
 
 **On the clearnet, with the reason: the web page.**
 
 | Flow | Host | Why |
 |---|---|---|
-| The page itself: text, code, fonts | `farebox-bnb.vercel.app` | A page has to come from somewhere. Our web host sees your address each time the browser loads a page or a file from it. “Try it live in this tab” takes a copy of the front page, the counter, the ride and the report into the browser, and the counter and the ride open from that copy. Questions and tickets never go there directly: they go through the tunnel, and the page’s own policy blocks `fetch()` to that host |
-| The page’s check for a newer version | `farebox-bnb.vercel.app/sw.js` | The browser does it by itself when a page opens. The copy it already has is good for an hour, so within an hour of the first click it asks nobody. Later than that, our host sees your address and the time. It carries no question and no wallet |
+| The page itself: text, code, fonts | `farebox.edycu.dev` (in these runs `farebox-bnb.vercel.app`) | A page has to come from somewhere. Our web host sees your address each time the browser loads a page or a file from it. “Try it live in this tab” takes a copy of the front page, the counter, the ride and the report into the browser, and the counter and the ride open from that copy. Questions and tickets never go there directly: they go through the tunnel, and the page’s own policy blocks `fetch()` to that host |
+| The page’s check for a newer version | `farebox.edycu.dev/sw.js` (in these runs `farebox-bnb.vercel.app/sw.js`) | The browser does it by itself when a page opens. The copy it already has is good for an hour, so within an hour of the first click it asks nobody. Later than that, our host sees your address and the time. It carries no question and no wallet |
 | Topology and exit discovery, at start | `validator.nymtech.net:443` | Belongs to the tunnel |
 | Mixnet packets | entry gateways over WebSocket, in these runs `gateway5.lunardao.net:9001`, `nym-exit.ch-14.spectredao.net:9001`, `nym-exit.node14.supermeia.com:9001`, `stake-16.turquoiselab.io:9001` | Belongs to the tunnel. The gateway is picked from the network’s list at run time, so the policy has to allow `wss:` in general |
 | DNS lookups for the rows above | the browser’s resolver | Names of the page’s host and of the tunnel’s own hosts only |
 | “Your address” page | `api.ipify.org` | On purpose and only on a click, on a page of its own (`/baseline`), to show what a direct call gives away |
 | Links to an explorer or the repository | `testnet.bscscan.com`, `github.com` | Only if a person opens them. On the counter and the bus an explorer link says so |
 
-**The browser’s own record.** Chromium writes a log of everything its network code does. In all 3 profiles together the whole browser sent requests to `https://farebox-bnb.vercel.app`, `https://validator.nymtech.net`, `wss://gateway5.lunardao.net:9001`, `wss://nym-exit.ch-14.spectredao.net:9001`, `wss://nym-exit.node14.supermeia.com:9001`, `wss://stake-16.turquoiselab.io:9001` and to nobody else. It looked up 6 names, all of them in that list, tried 27 TCP connections and sent 0 UDP packets ([`browser-report.json`](../evidence/browser-report.json)). The exits and the BSC nodes do not appear in it: those requests left inside the tunnel. The gateway’s API has the same host name as the page, so this log of the report page cannot tell the two apart. The visits above can, and the page’s content policy refuses a direct call.
+**The browser’s own record.** Chromium writes a log of everything its network code does. In all 3 profiles together the whole browser sent requests to `https://farebox-bnb.vercel.app`, `https://validator.nymtech.net`, `wss://gateway5.lunardao.net:9001`, `wss://nym-exit.ch-14.spectredao.net:9001`, `wss://nym-exit.node14.supermeia.com:9001`, `wss://stake-16.turquoiselab.io:9001` and to nobody else. It looked up 6 names, all of them in that list, tried 27 TCP connections and sent 0 UDP packets ([`browser-report.json`](../evidence/browser-report.json)). The exits and the BSC nodes do not appear in it: those requests left inside the tunnel. The gateway’s API had the same host name as the page then, so this log of the report page cannot tell the two apart. The visits above can, and the page’s content policy refuses a direct call.
 
 ## 2. Source address
 | Path | What api.ipify.org saw |

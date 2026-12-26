@@ -33,7 +33,7 @@ export function facts(): Record<string, string> {
   const spent = json<{ rounds: { sentAtOnce: number; statuses: Record<string, number> }[] }>('double-spend.json').rounds;
   if (spent.some((r) => r.sentAtOnce !== 20 || r.statuses['200'] !== 1)) throw new Error('double-spend.json changed: the page says 1 of 20');
   const { profiles, runs: tabs, browserNetworkLog: net } = json<{ profiles: number; runs: { measured: { planted: { guard: string; policy: string | null; leaked: boolean } } }[]; browserNetworkLog: { requests: Record<string, number> } }>('browser-report.json');
-  const direct_ = Object.keys(net.requests).filter((u) => !/^https:\/\/(farebox-bnb\.vercel\.app|validator\.nymtech\.net)$|^wss:/.test(u));
+  const direct_ = Object.keys(net.requests).filter((u) => !/^https:\/\/(farebox-bnb\.vercel\.app|farebox\.edycu\.dev|validator\.nymtech\.net)$|^wss:/.test(u));
   const chips = json<{ chainsWithout: { asExpected: boolean }[] }>('precompiles.json').chainsWithout;
   if (chips.length !== 2 || !chips.every((c) => c.asExpected)) throw new Error('precompiles.json: opBNB answers at the precompile addresses, and the pages say that it has none');
   const curve = json<{ results: { PAIRING: { signatures: number; allGenuine: { asExpected: boolean }; oneForged: { asExpected: boolean } } }[] }>('precompiles.json').results;

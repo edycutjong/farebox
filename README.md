@@ -8,8 +8,8 @@
     <img src="docs/assets/readme-hero-animated.svg" width="100%" alt="An API key ties four wallets to one customer; a farebox ticket is punched blind and drops into a box with no name on it.">
   </picture>
 
-[![Live demo](https://img.shields.io/badge/🚀_Live-Demo-06b6d4?style=for-the-badge)](https://farebox-bnb.vercel.app)
-[![Pitch deck](https://img.shields.io/badge/🎫_Pitch-Deck-f49e85?style=for-the-badge)](https://farebox-bnb.vercel.app/pitch)
+[![Live demo](https://img.shields.io/badge/🚀_Live-Demo-06b6d4?style=for-the-badge)](https://farebox.edycu.dev)
+[![Pitch deck](https://img.shields.io/badge/🎫_Pitch-Deck-f49e85?style=for-the-badge)](https://farebox.edycu.dev/pitch)
 [![Routing report](https://img.shields.io/badge/🛰️_Routing-Report-f59e0b?style=for-the-badge)](docs/ROUTING-REPORT.md)
 [![BNB Privacy Hackathon](https://img.shields.io/badge/HackQuest-BNB_Privacy_·_Nym-8b5cf6?style=for-the-badge)](https://www.hackquest.io/hackathons/BNB-Privacy-Hackathon)
 
@@ -19,6 +19,7 @@
 ![BNB Chain](https://img.shields.io/badge/BNB_Chain-testnet-F0B90B?style=flat&logo=bnbchain&logoColor=black)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=flat)](LICENSE)
 [![CI](https://github.com/edycutjong/farebox/actions/workflows/ci.yml/badge.svg)](https://github.com/edycutjong/farebox/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/edycutjong/farebox?sort=semver)](https://github.com/edycutjong/farebox/releases/latest)
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/edycutjong/farebox)
 
 **Jump to:** [What it hides, and what it does not](#-honest-limits-10) · [The four judging criteria](#-nym-track-integration) · [Run it](#-getting-started)
@@ -27,7 +28,7 @@
 
 Nym hides your IP address. But if your wallet uses an API key for its BNB node, every address it checks still lands under one customer. Farebox replaces the key with **one-use tickets**: our gateway signs them without seeing them, a BSC contract checks all 50 signatures before we are paid, and each of your wallets goes through its own Nym tunnel on its own random timer. This protects network metadata: who asks a node what, and from where. What is on the chain stays public.
 
-It is live on BSC testnet, no wallet needed: [your browser tab](https://farebox-bnb.vercel.app) gets 50 free tickets, pays for a real transfer with them and shows you what our gateway logged, all through Nym, in a few minutes (our latest five visits took 88 to 150 seconds). Every flow, what stays outside the mixnet and why, and how we tried to catch a leak: [the routing report](docs/ROUTING-REPORT.md).
+It is live on BSC testnet, no wallet needed: [your browser tab](https://farebox.edycu.dev) gets 50 free tickets, pays for a real transfer with them and shows you what our gateway logged, all through Nym, in a few minutes (our latest five visits took 88 to 150 seconds). Every flow, what stays outside the mixnet and why, and how we tried to catch a leak: [the routing report](docs/ROUTING-REPORT.md).
 
 **Tickets reduced linking, they did not stop it.** We played a nosy node and guessed which wallets belong to one person. With an API key we found all 126 pairs. With farebox's rules we found **41 of 126** with 48 wallets awake, and **59 of 84** with only 14. It was a short, sped-up test with simulated people: runs of 90 seconds, timers of 18 seconds instead of 30 minutes, 5 shared exits, the client always on, tickets from a local fork. With 48 wallets, most of the drop comes from the timers, not from the tickets alone. [The table and its limits](#-2--routing-report-25).
 
@@ -39,7 +40,7 @@ It is live on BSC testnet, no wallet needed: [your browser tab](https://farebox-
 
 The live page in two tabs, at real speed, cut between shots. We added the signs, the result panels, the pointer and the two lines under the left card; those cover the page’s ticket button, which nobody presses in that tab. The traffic is a recorded run over the real mixnet with our own 48 test wallets and our gateway, the only one. Out of three runs, it shows the one that was best for the node ([every run](evidence/linking/per-trace.json), [the card](evidence/linking/front-card.json)). The attacker runs in the tab. Most of the drop comes from random timing: with tickets, and no two wallets of one person on the same tunnel, 77.4% of the pairs the node named were right; adding a random timer per wallet brought that to 7.9%. The client stayed on throughout. The pairs our attacker missed are still not safe: two public rules of our client list all 126 true pairs, mixed with 1,428 false ones.
 
-**Try it yourself, no wallet and no funds:** [farebox-bnb.vercel.app](https://farebox-bnb.vercel.app). Drop four tickets and see what is left on the node's card, then pull the lever and watch the attacker draw its links in your tab. **Try it live in this tab** opens a real Nym tunnel in the page, gets you a book of 50 tickets from the contract on BSC testnet, sends a real transfer paid with them, and shows you the rows our gateway wrote about you. Our own test visits took 88 to 150 seconds. On [the ride page](https://farebox-bnb.vercel.app/ride), **Try to go around the mixnet** makes two direct requests on purpose, and both are stopped.
+**Try it yourself, no wallet and no funds:** [farebox.edycu.dev](https://farebox.edycu.dev). Drop four tickets and see what is left on the node's card, then pull the lever and watch the attacker draw its links in your tab. **Try it live in this tab** opens a real Nym tunnel in the page, gets you a book of 50 tickets from the contract on BSC testnet, sends a real transfer paid with them, and shows you the rows our gateway wrote about you. Our own test visits took 88 to 150 seconds. On [the ride page](https://farebox.edycu.dev/ride), **Try to go around the mixnet** makes two direct requests on purpose, and both are stopped.
 
 ## 💡 The Problem & Solution
 
@@ -73,7 +74,7 @@ What farebox adds: issuance checked by a BSC contract before the operator is pai
 
 ## 🏗️ Architecture & Tech Stack
 
-<a href="docs/architecture.png"><img src="docs/architecture.png" width="100%" alt="One request drawn as a railway line through a hill. Your machine puts a question and a ticket into a packet. The entry gateway sees your IP address and not your question. The three mix layers see a sealed packet. The exit gateway sees where it goes. The farebox gateway reads your question, the wallet, the time and the ticket, and gets the IP address of an exit instead of yours. The BNB node reads the question, asked by our gateway. Below run three more lanes: another wallet, questions that name no wallet of yours, and the purchase. Under them are the ticket contract on BSC testnet, what stays outside the tunnel, and what we can still work out."></a>
+<a href="https://farebox.edycu.dev/architecture"><img src="docs/architecture.png" width="100%" alt="One request drawn as a railway line through a hill. Your machine puts a question and a ticket into a packet. The entry gateway sees your IP address and not your question. The three mix layers see a sealed packet. The exit gateway sees where it goes. The farebox gateway reads your question, the wallet, the time and the ticket, and gets the IP address of an exit instead of yours. The BNB node reads the question, asked by our gateway. Below run three more lanes: another wallet, questions that name no wallet of yours, and the purchase. Under them are the ticket contract on BSC testnet, what stays outside the tunnel, and what we can still work out."></a>
 
 The same picture as tables, with the files behind each row: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -108,11 +109,11 @@ The track's four criteria, in order, each with where to check it.
 
 A browser wallet also contacts its own default nodes, which farebox cannot hide: in ten minutes MetaMask contacted 12 hosts directly. None of them is a BNB Chain node: they serve other networks, MetaMask's own services and an analytics service. All its BSC questions, 43 requests, went through farebox ([evidence/wallet-session.json](evidence/wallet-session.json)).
 
-**See it for your own visit:** [the ride page](https://farebox-bnb.vercel.app/ride) lists every request your visit sent through Nym, with the address the other end saw, and what stays outside the tunnel and why.
+**See it for your own visit:** [the ride page](https://farebox.edycu.dev/ride) lists every request your visit sent through Nym, with the address the other end saw, and what stays outside the tunnel and why.
 
 ### 📈 2 · Routing report (25%)
 
-[docs/ROUTING-REPORT.md](docs/ROUTING-REPORT.md) is generated from [evidence/](evidence) by one command. The live page can [measure itself in your tab](https://farebox-bnb.vercel.app/report).
+[docs/ROUTING-REPORT.md](docs/ROUTING-REPORT.md) is generated from [evidence/](evidence) by one command. The live page can [measure itself in your tab](https://farebox.edycu.dev/report).
 
 | Asked for | What we found |
 |---|---|
@@ -168,8 +169,9 @@ A browser wallet also contacts its own default nodes, which farebox cannot hide:
 
 | What | Where |
 |---|---|
-| Web page and gateway | [farebox-bnb.vercel.app](https://farebox-bnb.vercel.app) |
-| Pitch deck, ten slides, one of them live | [farebox-bnb.vercel.app/pitch](https://farebox-bnb.vercel.app/pitch) |
+| Web page | [farebox.edycu.dev](https://farebox.edycu.dev). In the measurements of 23 December it was opened at [farebox-bnb.vercel.app](https://farebox-bnb.vercel.app), which still works |
+| Gateway (API) | `farebox-bnb.vercel.app`, the host that the client pins and the ERC-8004 record names |
+| Pitch deck, ten slides, one of them live | [farebox.edycu.dev/pitch](https://farebox.edycu.dev/pitch) |
 | ERC-8004 record, agent 3332 (registry `0x8004A818BFB912233c491871b3d84c89A494BD9e`, BSC testnet) | [register](https://testnet.bscscan.com/tx/0xf3987fd006d8d8812ccd5d19f6a87ed821ae8f661d76df206d87a659a13c69ef) · [update](https://testnet.bscscan.com/tx/0x197235706e3f2e5265952abdff359952b8dc2ab81e12002dc6ddcfa2e3029c1b) · [opened for sales](https://testnet.bscscan.com/tx/0x1508b4faf5d816829550efcd55a6cf3cb42b56612f64b8386886c5c06c5cb430) |
 | Sponsored write through the mixnet | [transaction](https://testnet.bscscan.com/tx/0x958857ecb839d2c2049617bdd1d44ab17d7f00a33b2da7bb4d4ec1c3beff06be) |
 | `FareboxBooks` | [0xe9F0…30f2](https://testnet.bscscan.com/address/0xe9f0b06d09d53cbf105f044106460cd7746a30f2) on BSC testnet, since 23 Dec 2026. Mainnet deploy is rehearsed on a local fork only |
