@@ -12,7 +12,8 @@
 [![Pitch deck](https://img.shields.io/badge/🎫_Pitch-Deck-f49e85?style=for-the-badge)](https://farebox.edycu.dev/pitch)
 [![Demo video](https://img.shields.io/badge/🎬_Demo-Video-ef4444?style=for-the-badge)](https://youtu.be/N9FCpQFe34c)
 [![Routing report](https://img.shields.io/badge/🛰️_Routing-Report-f59e0b?style=for-the-badge)](docs/ROUTING-REPORT.md)
-[![BNB Privacy Hackathon](https://img.shields.io/badge/HackQuest-BNB_Privacy_·_Nym-8b5cf6?style=for-the-badge)](https://www.hackquest.io/hackathons/BNB-Privacy-Hackathon)
+[![HackQuest project](https://img.shields.io/badge/HackQuest-BNB_Privacy_·_Nym-8b5cf6?style=for-the-badge)](https://www.hackquest.io/projects/Farebox)
+[![X post](https://img.shields.io/badge/Launch-Post-000000?style=for-the-badge&logo=x&logoColor=white)](https://x.com/edycutjong/status/2136805666333642877)
 
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat&logo=typescript&logoColor=white)
 ![Solidity](https://img.shields.io/badge/Solidity_0.8.28-363636?style=flat&logo=solidity)
