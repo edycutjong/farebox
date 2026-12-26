@@ -1,6 +1,7 @@
 {
  "what": "What the demo video shows, where each picture comes from, and what was changed, cut or sped up for it.",
  "at": "2026-12-24",
+ "addressChanged": "On 26 December 2026 the pages moved to farebox.edycu.dev and the film was drawn again with that address on the closing card and in two lines of fine print. Nothing else was changed. The recordings are from 23 December, when the same pages were at farebox-bnb.vercel.app; that name stays where the film shows recorded hosts, and it is still the gateway's.",
  "measuredAgain": "The routing report, the browser visits and the live book count were measured again late on 23 December 2026 (UTC), after the film was finished. The film's report table, latency chart and book count (57) are from the earlier runs: evidence/routing-report.json, evidence/browser-report.json, evidence/clean-browser.json and evidence/live-books.json as of commit 1f8374f, and so is the 37 s in the latency scene's note (docs/ROUTING-REPORT.md). The files at the newest commit hold the newer numbers.",
  "film": {
   "seconds": 178.6,

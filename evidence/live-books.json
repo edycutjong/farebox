@@ -1,8 +1,8 @@
 {
   "what": "every book sold by FareboxBooks on live BSC testnet (chain 97), read back from the contract, each proven by the event in its receipt",
   "command": "node report/src/live-books.ts",
-  "at": "2026-12-23T23:11:00.934Z",
-  "upToBlock": 150237280,
+  "at": "2026-12-26T11:42:20.115Z",
+  "upToBlock": 150720639,
   "note": "Every buyer up to this block was a test wallet of ours.",
   "deploy": {
     "token": {
@@ -25,11 +25,11 @@
     }
   },
   "totals": {
-    "books": 66,
-    "issued": 65,
+    "books": 67,
+    "issued": 66,
     "refunded": 1,
     "waiting": 0,
-    "buyers": 55
+    "buyers": 56
   },
   "books": [
     {
@@ -1283,6 +1283,25 @@
         "explorer": "https://testnet.bscscan.com/tx/0xe168fbdac0fd8164ac97e78abab878c4563cdc5eca51857c8fce41f4db06b234",
         "gas": 1162893,
         "block": 150236086
+      },
+      "secondsBetween": 2
+    },
+    {
+      "id": 67,
+      "buyer": "0x48eE540e7b0a4d848bdC60dDf5C60d4cD2C2235A",
+      "paidBy": "our relay, for an order the buyer signed",
+      "outcome": "issued: the contract checked all 50 signatures, then paid the operator",
+      "buy": {
+        "tx": "0x70a0ee9f64f2858b81a8ccba9e1fb11c9a6ffcf5f7054f990d06df7297f0827f",
+        "explorer": "https://testnet.bscscan.com/tx/0x70a0ee9f64f2858b81a8ccba9e1fb11c9a6ffcf5f7054f990d06df7297f0827f",
+        "gas": 314764,
+        "block": 150719959
+      },
+      "issue": {
+        "tx": "0xc21232195df5d82496a1f165c2541a4407e8695dc7dc50c2d6ca1e2f6b62dd23",
+        "explorer": "https://testnet.bscscan.com/tx/0xc21232195df5d82496a1f165c2541a4407e8695dc7dc50c2d6ca1e2f6b62dd23",
+        "gas": 1163049,
+        "block": 150719964
       },
       "secondsBetween": 2
     }

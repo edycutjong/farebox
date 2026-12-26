@@ -18,7 +18,9 @@ const names = built.map((f) => `/${relative(`${out}/static`, join(f.parentPath, 
 if (names.some((n) => n.endsWith('.js') && readFileSync(`${out}/static${n}`, 'utf8').includes('127.0.0.1:86'))) throw new Error('this is the local test build');
 
 // The architecture page of docs/, opened from the picture in the README. Its links to the code point into the repository there, and to GitHub here.
-const drawing = readFileSync(`${root}docs/architecture.html`, 'utf8').replaceAll('href="../', 'href="https://github.com/edycutjong/farebox/blob/main/');
+const drawing = readFileSync(`${root}docs/architecture.html`, 'utf8')
+  .replaceAll('href="../', 'href="https://github.com/edycutjong/farebox/blob/main/')
+  .replace(/href="(?=[A-Z-]+\.md)/g, 'href="https://github.com/edycutjong/farebox/blob/main/docs/');
 if (/<script/i.test(drawing)) throw new Error('the architecture page has a script now: its policy allows none');
 writeFileSync(`${out}/static/architecture.html`, drawing);
 
