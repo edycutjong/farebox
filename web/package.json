@@ -9,7 +9,7 @@
     "dev": "vite --port 3000"
   },
   "devDependencies": {
-    "vite": "8.4.5"
+    "vite": "8.4.6"
   },
   "dependencies": {
     "@farebox/client": "0.1.0",
